@@ -112,7 +112,7 @@ class Player {
     if (this.chill > 0) this.chill -= dt;
     if (this.partyT > 0) this.partyT -= dt;
     if (this.riding) rideControls(game, this, fx, fz, inp, dt);
-    if (this.riding) { this.vy = 0; this.fallDist = 0; this.onGround = true; this.sprinting = false; liquidAt(world, this); }
+    if (this.riding || carnHold(game, this, fx, fz, inp, dt)) { this.vx = this.riding ? this.vx : 0; this.vz = this.riding ? this.vz : 0; this.vy = 0; this.fallDist = 0; this.onGround = true; this.sprinting = false; liquidAt(world, this); }   // (in a car and so on; or on the Ferris wheel or in a bumper car: see 12s-carnival.js)
     else {
     if ((inp.sprint || inp.joySprint) && fz > 0.5 && !this.sneaking && (this.food > 6 || creative)) this.sprinting = true;
     if (fz <= 0.2 || this.sneaking || (this.collidedH && !this.flying)) this.sprinting = false;
@@ -270,6 +270,7 @@ class Player {
     if (this.blockJolt > 0) this.blockJolt -= dt;
     if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.blocking = false; this.blockT = 0; return; }
     this.pickTarget();
+    if (carnInteract(game, this, inp)) { this.mining = null; return; }   // (playing a game at the carnival: a tap throws, or bops)
     const held = this.held(), hid = held ? held.id : 0;
     // a raised shield: held in the hand, or in the off-hand slot while the hand has nothing else to do
     const shield = shieldHand(this), tgtUse = this.target && !this.sneaking && this.isInteractive(this.target.id);
@@ -329,6 +330,12 @@ class Player {
       inp.use = false; inp.usePressed = false;
       return;
     }
+    // tap a Hogwarts student who has a quest for you (or is waiting for one you took)
+    if (inp.use && inp.usePressed && tEnt && tEnt.type === 'student' && this.useCd <= 0 && !tEnt.dead && questTalk(tEnt)) {
+      this.swing(); this.useCd = 0.4;
+      inp.use = false; inp.usePressed = false;
+      return;
+    }
     // tap your alien pet: feed it, or tell it to sit or follow
     if (inp.use && inp.usePressed && tEnt && tEnt.type === 'blip' && this.useCd <= 0 && !tEnt.dead) {
       this.swing(); petTap(game, this, tEnt, hid, creative); this.useCd = 0.4;
@@ -342,7 +349,7 @@ class Player {
       return;
     }
     if (inp.use && tEnt && tEnt.type === 'villager' && this.useCd <= 0 && !tEnt.dead) {
-      this.swing(); openTrade(tEnt); this.useCd = 0.3;
+      this.swing(); if (tEnt.prof === 'carnie') carnieTap(game, tEnt); else if (!questTalk(tEnt, ['Trade instead', () => openTrade(tEnt)])) openTrade(tEnt); this.useCd = 0.3;   // (a villager with a quest asks first; the carnival's people run its rides and games)
       inp.use = false; inp.usePressed = false;
       return;
     }

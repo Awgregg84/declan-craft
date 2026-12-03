@@ -447,3 +447,30 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .race-n.on { background: #ffd24a; border-color: #2d4ab8; }
 .race-go:disabled { opacity: 0.5; cursor: default; }
 .race-go { grid-template-columns: 1fr; text-align: center; font-size: 20px; font-weight: bold; }
+/* your helper's page */
+.buddy-panel { max-height: 92vh; overflow-y: auto; }
+.buddy-bar { height: 14px; background: #2a2a2a; border: 2px solid #000; border-radius: 7px; overflow: hidden; }
+.buddy-bar i { display: block; height: 100%; }
+.buddy-powers { margin: 0; padding-left: 20px; font-size: 15px; }
+.buddy-powers li.not { opacity: 0.55; }
+.buddy-name { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.buddy-name input { flex: 1; min-width: 0; min-height: 40px; font: inherit; font-size: 18px; padding: 4px 8px; border: 2px solid #000; border-radius: 6px; }
+.buddy-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+.buddy-color { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #000; cursor: pointer; }
+.buddy-color.on { outline: 4px solid #2d4ab8; outline-offset: 2px; }
+/* quests: the one you are on (top left), and the marks over people's heads */
+#quest-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 40px); max-width: min(46vw, 420px); padding: 4px 10px; background: rgba(40, 30, 10, 0.7); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; color: #ffe9a0; pointer-events: none; }
+#quest-hud.done { background: rgba(20, 60, 30, 0.75); color: #b8ffb0; }
+#quest-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.quest-mark { position: absolute; left: 0; top: 0; font-size: 34px; font-weight: bold; color: #ffd92a; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; will-change: transform; }
+.quest-mark.ready { color: #6aff7a; }
+
+/* the carnival: what is going on (top left, under a quest), the strength tester's bar, and the prize stall */
+#carn-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 78px); max-width: min(60vw, 520px); padding: 4px 10px; background: rgba(90, 20, 30, 0.75); color: #fff2c0; border-radius: 8px; font-size: 16px; pointer-events: none; }
+#carn-hud[hidden], #carn-meter[hidden] { display: none; }
+#carn-meter { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; width: 30px; height: min(46vh, 300px); transform: translateY(-50%); border: 3px solid #fff; border-radius: 8px; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
+#carn-meter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10%; background: rgba(255, 210, 60, 0.45); border-bottom: 2px dashed #ffd23a; }
+#carn-meter i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to top, #3ac85a, #ffd23a 70%, #e8303a); }
+.carn-prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.carn-prize { padding: 8px; min-height: 44px; font: inherit; font-size: 15px; cursor: pointer; border: 2px solid #8a5a2a; border-radius: 8px; background: #fff6dc; color: #222; }
+.carn-prize:disabled { opacity: 0.45; cursor: default; }

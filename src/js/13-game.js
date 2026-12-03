@@ -187,6 +187,7 @@ const game = {
     if (data && !data.dungeons) this.overVB = this.overVB.concat(this.gen.dungeonsTouching(mapId, this.seed, built));   // (worlds from before there were dungeons: none where anything was built)
     if (data && !data.stores) this.overVB = this.overVB.concat(this.gen.storesTouching(mapId, this.seed, built));   // (and none of the stores)
     if (data && mapId === 'marsworld' && !data.mars2) this.overVB = this.overVB.concat(this.gen.marsTouching(this.seed, built));   // (a Mars world from before the base, the ruins, the ball field and Dune Dash: none where anything was built)
+    if (data && !data.carnival) this.overVB = this.overVB.concat(this.gen.carnivalTouching(mapId, this.seed, built));   // (a world from before the carnival: it goes where nothing was built)
     this.makeWorld();
     wxLoad(data && data.weather);
     const pd = data && data.plan;   // (a plan you were building)
@@ -383,7 +384,7 @@ const game = {
     const pl = this.player = new Player();
     this.stats = {}; this.day = m.day; this.hostAfterLoad = false;
     if (m.you && m.you.kit) this.stats.hogKit = 1;   // (already given a wand and a broom at Hogwarts here)
-    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
+    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questClean(JSON.parse(m.you.q || 'null')); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
     this.worldSpawn = m.spawn && m.spawn.length === 3 ? m.spawn.slice() : this.gen.spawnPoint(this.mapId, this.seed);
     const you = m.you;
     this.setMode(you ? you.mode : m.mode);
@@ -524,7 +525,7 @@ const game = {
       v: 1, map: this.mapId, seed: this.seed, mode: this.mode, time: this.world.time, day: this.day, clock: this.world.clock,
       worldSpawn: this.worldSpawn, stats: this.stats,
       player: { x: at[0], y: at[1], z: at[2], yaw: pl.yaw, pitch: pl.pitch, health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, flying: pl.flying, xp: pl.xp || 0, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {} },
-      villages: { v: 1, blocked: this.overVB }, dungeons: 1, stores: 1, mars2: 1, players: MP.guestSaves,
+      villages: { v: 1, blocked: this.overVB }, dungeons: 1, stores: 1, mars2: 1, carnival: 1, players: MP.guestSaves,
       dim: this.dim, portals: this.portals, netherSpawn: this.netherSpawn, weather: wxSave(), moonSpawn: this.moonSpawn, planetSpawn: this.pSpawn, rocketPad: this.rocketPad, plan: PLAN.cur,
     };
     if (this.hardcore) { data.hardcore = true; data.out = this.hcOut; }
@@ -707,7 +708,13 @@ const game = {
           say('The nearest Declan-craft Store is ' + Math.round(Math.hypot(s[0] - pl.x, s[2] - pl.z)) + ' blocks away, at x ' + s[0] + ', z ' + s[2] + '.');
           break;
         }
-        if (what !== 'village') { say('Try /locate village, /locate dungeon or /locate store'); break; }
+        if (what === 'carnival') {
+          const c = carnSite();
+          if (!c) { say(this.mapId === 'valley' && this.dim === 'over' ? 'There is no carnival in this world.' : 'The carnival is in Sunny Valley.'); break; }
+          say('The carnival is ' + Math.round(Math.hypot(c.x - pl.x, c.z - pl.z)) + ' blocks ' + (compass(c.x - pl.x, c.z - pl.z) || 'away') + ', at x ' + c.x + ', z ' + c.z + '. After dark, look for its searchlights.');
+          break;
+        }
+        if (what !== 'village') { say('Try /locate village, /locate dungeon, /locate store or /locate carnival'); break; }
         const v = this.gen.findVillage(this.mapId, this.seed, pl.x, pl.z, w.villageBlock);
         if (this.dim === 'nether') { say('There are no villages in the Nether. Go back through the portal to find one.'); break; }
         if (isSpace(this.dim)) { say('There are no villages on ' + PLANETS[this.dim].name + '. Fly home in the rocket to find one.'); break; }
@@ -786,6 +793,7 @@ function setupInput() {
       case 'KeyE': openInv('inv'); break;
       case 'KeyQ': game.player.dropHeld(e.shiftKey); break;
       case 'KeyF': nextSpell(game); break;
+      case 'KeyH': openBuddyMenu(); break;
       case 'KeyV': case 'F5': game.cycleView(); break;
       case 'F3': game.debug = !game.debug; el('debug').hidden = !game.debug; break;
       case 'F1': game.hideHud = !game.hideHud; el('hud').hidden = game.hideHud; break;
@@ -931,6 +939,7 @@ function renderWorld(cam, dt, withEntities, camPass) {   // (camPass: what a sec
   game.sky = s;
   if (withEntities && hasEffect(pl, 'night_vision')) { s.minLight = [0.8, 0.8, 0.8]; s.nightVision = true; }   // everything as if lit
   else if (withEntities && inSubmarine(pl) && pl.headInWater) { s.minLight = [0.5, 0.56, 0.6]; s.subLight = true; }   // a submarine's lamps
+  if (withEntities) buddyLight(s);   // (your helper's glow)
   if (withEntities && pl.lumos) s.lumos = 1;   // (a wand lit with Lumos lights up all around)
   const rd = camPass ? Math.min(S.renderDist, S.quality ? 3 : 2) : S.renderDist, clearWater = withEntities && (hasEffect(pl, 'night_vision') || hasEffect(pl, 'water_breathing') || (pl.riding && pl.riding.type === 'submarine'));
   R.fogColor = s.fog;
@@ -966,6 +975,7 @@ function renderWorld(cam, dt, withEntities, camPass) {   // (camPass: what a sec
   terrainUniforms(s, game.t, 0.02);
   drawTerrainList(R.visT, true);
   drawQueuedGlass();   // (a submarine's dome: the water behind it shows through)
+  if (withEntities) drawSearchlights(s, cam);   // (the carnival's, sweeping the sky at night)
   if (withEntities) { drawPlan(s, cam); drawWeather(s, cam); }
   if (withEntities || camPass) drawPatronuses(s);
   if (S.clouds && !under && !s.nether && !s.moon && !s.space) {
@@ -1090,6 +1100,9 @@ function frame(ts) {
     else if (atLife()) lifeTick(game, dt);
     else { if (!RACE) hudCount(null); if (el('pke') && !el('pke').hidden) el('pke').hidden = true; }
     marsTick(game, dt);   // (a race on Mars; and flying saucers' tractor beams, in any world)
+    buddyTick(game, dt);   // (your helper)
+    questTick(game, dt);
+    carnivalTick(game, dt);   // (the carnival: see 12s-carnival.js)
     if (atHogwarts()) hogwartsTick(game, dt);
     else if (el('qscore') && el('qscore').style.display !== 'none') el('qscore').style.display = 'none';   // (the Quidditch score: only at Hogwarts)
     planTick(game, dt);

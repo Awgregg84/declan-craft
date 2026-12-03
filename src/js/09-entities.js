@@ -147,7 +147,7 @@ function spawnMob(game, type, x, y, z, opts) {
   e.w = d.w; e.h = d.h; e.hp = d.hp; e.mob = true;
   if (type === 'villager') {
     const o = opts || {};
-    e.prof = VILLAGER_PROFS.includes(o.prof) ? o.prof : VILLAGER_PROFS[randInt(0, VILLAGER_PROFS.length - 2)];   // (any job but a shopkeeper's: they keep a store)
+    e.prof = VILLAGER_PROFS.includes(o.prof) ? o.prof : VILLAGER_PROFS[randInt(0, VILLAGER_PROFS.indexOf('shopkeeper') - 1)];   // (any job but a shopkeeper's or a carnival's: they keep a store, or a stall)
     e.home = o.home || [x, z]; e.village = o.village || null; e.vseed = o.vseed !== undefined ? o.vseed : randInt(0, 99999);
   }
   if (type === 'magma') {   // small or big (see mobMaxHp)
@@ -632,6 +632,7 @@ function spawnTick(game) {
   if (world.map === 'nether') { netherSpawnTick(game); return; }
   if (isSpace(world.map)) return;   // (nothing lives on the Moon or the other planets)
   spawnerTick(game);   // (a dungeon's monster spawners)
+  carnSpawnTick(game);   // (the carnival's people: see 12s-carnival.js)
   if (world.map === 'hogwarts') { snitchTick(game); studentTick(game); qmatchTick(game); }
   if (world.map === 'falls') fallsSpawnTick(game);
   if (world.map === 'ghost') { ghostSpawnTick(game); return; }   // (spooky, but no monsters)
@@ -798,6 +799,8 @@ function drawEntities(game, s, t, cam) {
   }
   drawTraps(cam);   // (a ghost trap, open under a ghost)
   drawRace(cam, t);   // (the pickup boxes over a race track)
+  drawBuddies(game, t, cam);   // (everyone's helper, floating beside them: see 12o-buddy.js)
+  drawCarnival(game, s, t, cam);   // (the Ferris wheel and the carnival's games)
   if ((game.view > 0 || CAMS.pass) && game.player.alive) drawPlayerModel(game, s, t, cam);   // (and on a security camera's monitor)
   if (MP.remotes.size) drawRemotePlayers(game, s, t, cam);
   entityBegin(texTiles);

@@ -23,6 +23,12 @@ function genModule(B, P) {
     return h >>> 0;
   }
   const r01 = (a, b, c) => hash3(a, b, c) / 4294967296;
+  /* the carnival's layout, in blocks from its middle (x across, z from the back, where the wheel is, to the front gate):
+     wheel: x, z, how high its hub is, how far out its seats are; the booths' middles; holes: where the gnomes pop up;
+     bell: the strength tester's tower (x, z, how tall); cars: the bumper cars' floor; staff: where the seven carnival
+     people stand (wheel, cans, balloons, gnomes, bell, prizes, bumper cars) */
+  const CARNL = { hw: 23, hd: 17, wheel: [0, -10, 13, 9.5], cans: [-17, -6], darts: [17, -6], gnomes: [-17, 6], holes: [[-2, 5], [0, 5], [2, 5], [-1, 6], [1, 6], [-2, 7], [0, 7], [2, 7]],
+    bell: [-8, 7, 9], prizes: [5, 6], cars: [11, 6, 20, 14], lights: [[-22, -16], [22, -16], [-22, 16], [22, 16]], staff: [[3, -8], [-13, -3], [13, -3], [-13, 3], [-6, 5], [5, 6], [13, 4]] };
 
   /* ---- seeded simplex noise (after Stefan Gustavson, public domain) ---- */
   const GRAD3 = new Float32Array([1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1]);
@@ -348,6 +354,12 @@ function genModule(B, P) {
         if (!data) data = new Uint8Array(CVOL);
         DG.build(blocks, data, cx, cz, d);
       }
+      // the carnival beside the village nearest the start (worked out on its own as well)
+      const ca = carnivalSite(vb);
+      if (ca && [ca.bbox, ca.path].some(bb => bb[2] >= x0 && bb[0] <= x0 + 15 && bb[3] >= z0 && bb[1] <= z0 + 15)) {
+        if (!data) data = new Uint8Array(CVOL);
+        buildCarnival(blocks, data, cx, cz, ca, cols);
+      }
       if (r() < 0.16) {
         const type = MOBS[(r() * 4) | 0], count = 2 + ((r() * 3) | 0);
         for (let a = 0; a < 6; a++) {
@@ -583,6 +595,140 @@ function genModule(B, P) {
       for (let lx = -3; lx <= 2; lx++) P(lx, y + 1, 4, B.SPRUCE_PLANKS);   // the counter (a gap at the end to get behind it)
       P(0, y + H + 1, 2, B.GLOWSTONE); P(0, y + H + 1, 4, B.GLOWSTONE);
     }
+    /* ---- the carnival, beside the village nearest the start (see 12s-carnival.js) ----
+       Its grounds are 47 blocks by 35, levelled, with a striped wall round them and three gates. Two dozen spots round the
+       village are tried, the best (the flattest and nearest) first. A world from before there was a carnival keeps it off whatever was built (the
+       spots that touch something built are on its blocked list), so there it takes the best spot that is left. */
+    let carnSpots = null;
+    const CSK = 6;   // (how far out the ground slopes to meet it)
+    function carnivalSpots() {
+      if (carnSpots) return carnSpots;
+      carnSpots = [];
+      if (!spawnXZ) { const sp = spawn(); spawnXZ = [Math.floor(sp[0]), Math.floor(sp[2])]; }
+      const v = villageAt(Math.floor(spawnXZ[0] / VCELL), Math.floor(spawnXZ[1] / VCELL));
+      if (!v) return carnSpots;
+      const HW = CARNL.hw, HD = CARNL.hd, over = (a, b) => a[2] >= b[0] && a[0] <= b[2] && a[3] >= b[1] && a[1] <= b[3];
+      // on each side of the village and off each corner, right beside it and a little further out (ids: carn0 to carn23)
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([dx, dz], k) => {
+        for (let far = 0; far < 3; far++) {
+          const x = v.x + dx * (26 + HW + far * 26), z = v.z + dz * (26 + HD + far * 26), bbox = [x - HW - CSK, z - HD - CSK, x + HW + CSK, z + HD + CSK];
+          if (spawnXZ[0] >= bbox[0] - 3 && spawnXZ[0] <= bbox[2] + 3 && spawnXZ[1] >= bbox[1] - 3 && spawnXZ[1] <= bbox[3] + 3) continue;   // (never on top of where you start)
+          if (DG.near(x, z).some(d => d.S[0] >= bbox[0] - 4 && d.S[0] <= bbox[2] + 4 && d.S[1] >= bbox[1] - 4 && d.S[1] <= bbox[3] + 4) || villagesNear(x, z).some(q => over(q.bbox, bbox))) continue;   // (nor on a dungeon's tower, or another village)
+          const hs = [];
+          let wet = 0, high = 0;
+          for (let az = -HD; az <= HD; az += 4) for (let ax = -HW; ax <= HW; ax += 4) {
+            const cv = column(x + ax, z + az), h = cv & 255, bio = cv >> 8;
+            hs.push(h);
+            if (h <= SEA) wet++;
+            if (bio === PEAKS || h > 92) high++;
+          }
+          hs.sort((a, b) => a - b);
+          const n = hs.length, y = Math.max(SEA + 1, hs[n >> 1]), dev = hs.reduce((a, h) => a + Math.abs(h - y), 0) / n, range = hs[n - 1] - hs[0];
+          if (y > 94 || wet > n * 0.5 || high > n * 0.5) continue;
+          const rough = wet > n * 0.3 || high > n * 0.2 || range > 26;   // (a rougher spot will do if there is no better)
+          const path = !dx ? [v.x - 1, Math.min(v.z + dz * 17, z - dz * (HD + 1)), v.x + 1, Math.max(v.z + dz * 17, z - dz * (HD + 1))] : !dz ? [Math.min(v.x + dx * 17, x - dx * (HW + 1)), v.z - 1, Math.max(v.x + dx * 17, x - dx * (HW + 1)), v.z + 1] : [x, z, x - 1, z - 1];
+          carnSpots.push({ id: 'carn' + (k * 3 + far), x, z, y, flip: dz > 0, bbox, path, score: -dev * 3 - wet * 0.5 - range * 0.3 - far * 6 - (dx && dz ? 3 : 0) - (rough ? 1000 : 0) });   // (flip: its front gate always faces the village)
+        }
+      });
+      carnSpots.sort((a, b) => b.score - a.score);
+      return carnSpots;
+    }
+    function carnivalSite(vb) {
+      for (const c of carnivalSpots()) if (!(vb && vb.has(c.id))) return c;
+      return null;
+    }
+    function buildCarnival(blocks, data, cx, cz, c, cols) {
+      const x0 = cx * 16, z0 = cz * 16, y = c.y, L = CARNL, HW = L.hw, HD = L.hd, W = B.WOOL, RED = W + 14, WHITE = W;
+      const inC = (x, z) => x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
+      const hAt = (x, z) => cols[(z - z0) * 16 + (x - x0)] & 255;
+      const Z = lz => c.z + (c.flip ? -lz : lz);
+      const at = (lx, yy, lz) => { const x = c.x + lx, z = Z(lz); return inC(x, z) && yy >= 1 && yy < WH ? idx(x - x0, yy, z - z0) : -1; };
+      const P = (lx, yy, lz, id, dv) => { const i = at(lx, yy, lz); if (i >= 0) { blocks[i] = id; data[i] = dv || 0; } };
+      const col = (lx, lz, ya, yb, id) => { for (let yy = ya; yy <= yb; yy++) P(lx, yy, lz, typeof id === 'function' ? id(yy) : id); };
+      const stripe = (k, a, b) => (k & 1 ? a : b);
+      const soft = b => b === B.GRASS || b === B.DIRT || b === B.SAND || b === B.SNOWY_GRASS;
+      // the path from the village to the gate
+      const pa = c.path;
+      for (let z = Math.max(pa[1], z0); z <= Math.min(pa[3], z0 + 15); z++) for (let x = Math.max(pa[0], x0); x <= Math.min(pa[2], x0 + 15); x++) {
+        const h = hAt(x, z), i = idx(x - x0, h, z - z0);
+        if (h <= SEA || h + 1 >= WH || !soft(blocks[i])) continue;
+        blocks[i] = B.GRAVEL;
+        if (!OPQ[blocks[i + 256]] && blocks[i + 256] !== B.WATER) blocks[i + 256] = B.AIR;
+      }
+      // the ground: level inside, and sloping up or down to meet it round about
+      for (let lz = -HD - CSK; lz <= HD + CSK; lz++) for (let lx = -HW - CSK; lx <= HW + CSK; lx++) {
+        const x = c.x + lx, z = Z(lz);
+        if (!inC(x, z)) continue;
+        const h = hAt(x, z), out = Math.max(Math.abs(lx) - HW, Math.abs(lz) - HD, 0);
+        if (out > 0) {
+          const t = Math.round(y + (h - y) * out / (CSK + 1)), top = blocks[idx(x - x0, h, z - z0)];
+          if (t <= SEA || t === h) { if (t === h) col(lx, lz, h + 1, Math.min(WH - 1, h + 14), yy => { const b = blocks[at(lx, yy, lz)]; return b === B.WATER || b === B.GRAVEL ? b : B.AIR; }); continue; }
+          if (t > h) col(lx, lz, h + 1, t - 1, B.DIRT);
+          P(lx, t, lz, soft(top) && top !== B.DIRT ? top : top === B.STONE || top === B.SNOW || top === B.GRAVEL ? top : B.GRASS);
+          col(lx, lz, t + 1, Math.min(WH - 1, Math.max(h, t) + 14), B.AIR);
+          continue;
+        }
+        col(lx, lz, h + 1, y - 1, B.DIRT);
+        col(lx, lz, y + 1, Math.min(WH - 1, Math.max(y + 27, h + 12)), B.AIR);
+        P(lx, y, lz, Math.abs(lz) <= 1 || (Math.abs(lx) <= 1 && lz >= -8) ? B.GRAVEL : B.GRASS);
+        if (Math.abs(lx) === HW || Math.abs(lz) === HD) {   // the wall, red and white; the gates are gaps in it
+          const gate = (Math.abs(lx) === HW && Math.abs(lz) <= 1) || (lz === HD && Math.abs(lx) <= 1);
+          if (!gate) col(lx, lz, y + 1, y + ((lx + lz) % 4 === 0 ? 2 : 1), stripe(lx + lz, RED, WHITE));
+        }
+      }
+      // the gates: striped posts with a yellow beam over the top and a lamp in the middle
+      for (const [gx, gz, ax, az] of [[-HW, 0, 0, 1], [HW, 0, 0, 1], [0, HD, 1, 0]]) {
+        for (const s of [-2, 2]) col(gx + ax * s, gz + az * s, y + 1, y + 4, yy => stripe(yy, RED, WHITE));
+        for (let s = -2; s <= 2; s++) P(gx + ax * s, y + 5, gz + az * s, s ? W + 4 : B.GLOWSTONE);
+      }
+      // the Ferris wheel's legs and its hub (the wheel itself turns: it is drawn, not built)
+      const [wx, wz, wh] = L.wheel;
+      for (let k = 0; k <= wh - 1; k++) { const xx = Math.round(6 * (1 - k / (wh - 1))); for (const s of [-1, 1]) for (const dz of [-1, 1]) P(wx + s * xx, y + 1 + k, wz + dz, B.QUARTZ_BLOCK); }
+      P(wx, y + wh, wz - 1, B.IRON_BLOCK); P(wx, y + wh, wz + 1, B.IRON_BLOCK); P(wx, y + wh, wz, B.GLOWSTONE);
+      for (let lx = -3; lx <= 3; lx++) for (let dz = -1; dz <= 1; dz++) P(wx + lx, y, wz + dz, B.OAK_PLANKS);
+      P(wx - 8, y + 1, wz, B.GLOWSTONE); P(wx + 8, y + 1, wz, B.GLOWSTONE);
+      // a booth: a floor, three striped walls and a striped roof with a lamp in it, open at the front
+      const booth = (bx, sg, a, b2, counter) => {
+        for (let d = 3; d <= 8; d++) for (let lx = bx - 3; lx <= bx + 3; lx++) {
+          const lz = d * sg, side = lx === bx - 3 || lx === bx + 3;
+          P(lx, y + 4, lz, lx === bx && d === 6 ? B.GLOWSTONE : stripe(lx, a, b2));
+          if (d === 3) continue;   // (the roof hangs over the front)
+          P(lx, y, lz, B.OAK_PLANKS);
+          if (d === 8 || (side && d > 4)) col(lx, lz, y + 1, y + 3, stripe(lx + d, a, b2));
+          else if (side) col(lx, lz, y + 1, y + 3, B.OAK_LOG);
+          else if (d === 4 && counter && Math.abs(lx - bx) <= 2) P(lx, y + 1, lz, B.SPRUCE_PLANKS);
+        }
+      };
+      booth(L.cans[0], -1, RED, WHITE, true);
+      for (let lx = -1; lx <= 1; lx++) P(L.cans[0] + lx, y + 1, -7, B.OAK_PLANKS);   // (the shelf the cans stand on)
+      booth(L.darts[0], -1, W + 11, WHITE, true);
+      for (let lx = -2; lx <= 2; lx++) col(L.darts[0] + lx, -8, y + 1, y + 3, WHITE);   // (a white board behind the balloons)
+      booth(L.gnomes[0], 1, W + 5, WHITE, false);
+      for (let lx = -2; lx <= 2; lx++) for (let lz = 5; lz <= 7; lz++) P(L.gnomes[0] + lx, y + 1, lz, L.holes.some(q => q[0] === lx && q[1] === lz) ? B.COAL_BLOCK : B.OAK_PLANKS);   // (the table the gnomes pop out of)
+      booth(L.prizes[0], 1, W + 4, W + 10, true);
+      [B.BOOKSHELF, B.PUMPKIN, B.BOOKSHELF, B.JACK_O_LANTERN, B.BOOKSHELF].forEach((id, k) => { P(L.prizes[0] - 2 + k, y + 1, 7, B.BOOKSHELF); P(L.prizes[0] - 2 + k, y + 2, 7, k & 1 ? id : W + [6, 0, 3, 0, 5][k]); });   // (shelves of prizes)
+      // the strength tester: a striped tower with a golden bell on top, and a golden plate to stand by
+      col(L.bell[0], L.bell[1], y + 1, y + L.bell[2], yy => stripe(yy - y, RED, WHITE));
+      P(L.bell[0], y + L.bell[2] + 1, L.bell[1], B.GOLD_BLOCK);
+      P(L.bell[0], y, L.bell[1] - 1, B.GOLD_BLOCK);
+      // the bumper cars' floor: black and white squares, a yellow and black kerb with a way in, and a lamp at each corner
+      const [ax0, az0, ax1, az1] = L.cars;
+      for (let lz = az0 - 1; lz <= az1 + 1; lz++) for (let lx = ax0 - 1; lx <= ax1 + 1; lx++) {
+        const edge = lx < ax0 || lx > ax1 || lz < az0 || lz > az1, corner = (lx < ax0 || lx > ax1) && (lz < az0 || lz > az1);
+        P(lx, y, lz, edge ? B.STONE_BRICKS : (lx + lz) & 1 ? B.QUARTZ_BLOCK : W + 15);
+        if (corner) { col(lx, lz, y + 1, y + 3, B.OAK_LOG); P(lx, y + 4, lz, B.GLOWSTONE); }
+        else if (edge && !(lz < az0 && (lx === 15 || lx === 16))) P(lx, y + 1, lz, stripe(lx + lz, W + 4, W + 15));
+      }
+      // the searchlights at the corners, and lamp posts along the paths
+      for (const [lx, lz] of L.lights) { col(lx, lz, y + 1, y + 2, B.STONE_BRICKS); P(lx, y + 3, lz, B.IRON_BLOCK); P(lx, y + 4, lz, B.GLOWSTONE); }
+      for (const [lx, lz] of [[-10, -2], [10, -2], [-10, 2], [10, 2], [-19, 2], [19, -2], [-2, 12], [2, 12], [-4, -6], [4, -6]]) { col(lx, lz, y + 1, y + 3, B.OAK_LOG); P(lx, y + 4, lz, B.GLOWSTONE); }
+      // flowers, here and there on the grass
+      const FL = [B.DANDELION, B.POPPY, B.CORNFLOWER];
+      for (let lz = -HD + 1; lz < HD; lz++) for (let lx = -HW + 1; lx < HW; lx++) {
+        const i = at(lx, y, lz), q = r01(c.x + lx, 913, Z(lz));
+        if (i >= 0 && q < 0.07 && blocks[i] === B.GRASS && blocks[i + 256] === B.AIR) blocks[i + 256] = FL[(q * 1000 | 0) % 3];
+      }
+    }
     function villagesNear(x, z) {
       const gx = Math.floor(x / VCELL), gz = Math.floor(z / VCELL), out = [];
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const v = villageAt(gx + dx, gz + dz); if (v) out.push(v); }
@@ -614,7 +760,7 @@ function genModule(B, P) {
       }
       return [0.5, 90, 0.5];
     }
-    return { generate, spawn, column, villagesNear, nearestVillage, dungeons: DG };
+    return { generate, spawn, column, villagesNear, nearestVillage, dungeons: DG, carnivalSpots, carnivalSite };
   }
 
   /* ========== Map 2: Sky Islands ========== */
@@ -913,6 +1059,12 @@ function genModule(B, P) {
     }
     return null;
   }
+  /* the carnival (where it is in this world, if anywhere), and its spots that touch any of the given chunks */
+  function carnival(map, seed, blocked) { return map === 'valley' ? getGen(map, seed).carnivalSite(new Set(blocked || [])) : null; }
+  function carnivalTouching(map, seed, chunks) {
+    if (map !== 'valley') return [];
+    return getGen(map, seed).carnivalSpots().filter(c => chunks.some(([cx, cz]) => [c.bbox, c.path].some(bb => bb[2] >= cx * 16 && bb[0] <= cx * 16 + 15 && bb[3] >= cz * 16 && bb[1] <= cz * 16 + 15))).map(c => c.id);
+  }
   function findVillage(map, seed, x, z, blocked) { return map === 'valley' ? getGen(map, seed).nearestVillage(x, z, new Set(blocked || [])) : null; }
   /* dungeons whose tower, stairs or room overlap any of the given chunks (kept out of what was built before there were dungeons) */
   function dungeonsTouching(map, seed, chunks) {
@@ -948,5 +1100,5 @@ function genModule(B, P) {
     const bio = map === 'valley' ? getGen(map, seed).column(Math.floor(x), Math.floor(z)) >> 8 : map === 'sky' ? getGen(map, seed).biomeAt(Math.floor(x), Math.floor(z)) : PLAINS;
     return bio === DESERT ? 0 : bio === SNOWY || bio === PEAKS || bio === FROZEN ? 2 : 1;
   }
-  return { generateChunk, spawnPoint, computeLight, makeNoise, mulberry32, hash3, villagesTouching, storesTouching, findStore, planetLanding: GEN3.planetLanding, nearestRover: GEN3.nearestRover, findVillage, dungeonsTouching, findDungeon, dungeonHere, dungeonsNear, climateAt, hogwarts: GEN3.HW, falls: GEN3.FF, ghost: GEN3.GB, marsw: GEN3.MW, marsTouching: (seed, chunks) => GEN3.marsTouching(chunks), nearestRuin: GEN3.nearestRuin, marsTracks: GEN3.marsTracks, trackNear: GEN3.trackNear, marsGround: (seed, x, z) => getGen('marsworld', seed).column(Math.floor(x), Math.floor(z)), life: GEN3.LC, ghostGround: (seed, x, z) => getGen('ghost', seed).column(Math.floor(x), Math.floor(z)), fallsGround: (seed, x, z) => getGen('falls', seed).column(Math.floor(x), Math.floor(z)) };
+  return { generateChunk, spawnPoint, computeLight, makeNoise, mulberry32, hash3, villagesTouching, storesTouching, findStore, planetLanding: GEN3.planetLanding, nearestRover: GEN3.nearestRover, findVillage, carnival, carnivalTouching, carnL: CARNL, dungeonsTouching, findDungeon, dungeonHere, dungeonsNear, climateAt, hogwarts: GEN3.HW, falls: GEN3.FF, ghost: GEN3.GB, marsw: GEN3.MW, marsTouching: (seed, chunks) => GEN3.marsTouching(chunks), nearestRuin: GEN3.nearestRuin, marsTracks: GEN3.marsTracks, trackNear: GEN3.trackNear, marsGround: (seed, x, z) => getGen('marsworld', seed).column(Math.floor(x), Math.floor(z)), life: GEN3.LC, ghostGround: (seed, x, z) => getGen('ghost', seed).column(Math.floor(x), Math.floor(z)), fallsGround: (seed, x, z) => getGen('falls', seed).column(Math.floor(x), Math.floor(z)) };
 }

@@ -49,7 +49,7 @@ function humanoid(name, skin, scale, extras) {
   ].concat(extras || []));
 }
 const PLAYER_SKINS = ['declan', 'sister'];
-const VILLAGER_PROFS = ['farmer', 'butcher', 'toolsmith', 'shepherd', 'mason', 'cleric', 'librarian', 'armorer', 'fisherman', 'shopkeeper'];   // (new jobs go on the end: playing together sends their numbers)
+const VILLAGER_PROFS = ['farmer', 'butcher', 'toolsmith', 'shepherd', 'mason', 'cleric', 'librarian', 'armorer', 'fisherman', 'shopkeeper', 'carnie'];   // (new jobs go on the end: playing together sends their numbers)
 function playerModelFor(skin) { return MODELS['player_' + skin] || MODELS.player; }
 function buildModels() {
   humanoid('player', 'declan', 0.9375 / 16);
@@ -159,7 +159,7 @@ function buildModels() {
   buildModels5();
   buildModels6();
   buildModels7();
-  buildModels8();
+  buildModels8(); buildCarnivalModels();
   defModel('pig', 'pig', 1 / 16, [
     { name: 'head', box: [-4, 8, 6, 8, 8, 8], uv: [0, 0], pivot: [0, 12, 6] },
     { name: 'snout', box: [-2, 9, 14, 4, 3, 1], uv: [32, 0], pivot: [0, 12, 6], follow: 'head' },

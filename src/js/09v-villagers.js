@@ -1,5 +1,5 @@
 /* ===================== Villagers and trading ===================== */
-const PROF_NAMES = { farmer: 'Farmer', butcher: 'Butcher', toolsmith: 'Toolsmith', shepherd: 'Shepherd', mason: 'Mason', cleric: 'Cleric', librarian: 'Librarian', armorer: 'Armorer', fisherman: 'Fisherman', shopkeeper: 'Shopkeeper' };
+const PROF_NAMES = { farmer: 'Farmer', butcher: 'Butcher', toolsmith: 'Toolsmith', shepherd: 'Shepherd', mason: 'Mason', cleric: 'Cleric', librarian: 'Librarian', armorer: 'Armorer', fisherman: 'Fisherman', shopkeeper: 'Shopkeeper', carnie: 'Carnival Helper' };
 
 /* Each job buys something easy to collect for emeralds, and sells useful things for emeralds. */
 function tradesFor(prof, vseed) {
@@ -127,7 +127,7 @@ function villagerSteer(game, e, dt) {
     return [-Math.sin(e.yaw), -Math.cos(e.yaw), 1.8];
   }
   if (e.tradeT > 0 && near) { e.yaw = Math.atan2(-(near.x - e.x), -(near.z - e.z)); e.moving = false; return [0, 0, 0]; }
-  if (e.prof === 'shopkeeper' && e.home) {   // a shopkeeper stays behind the counter, looking at whoever comes in
+  if ((e.prof === 'shopkeeper' || e.prof === 'carnie') && e.home) {   // a shopkeeper stays behind the counter, looking at whoever comes in (and the carnival's people keep to their stalls)
     e.moving = false;
     const hx = e.home[0] - e.x, hz = e.home[1] - e.z, hd = Math.hypot(hx, hz);
     if (hd > 0.6) { e.moving = true; e.yaw = Math.atan2(-hx, -hz); return [hx / hd, hz / hd, 0.4]; }

@@ -1076,6 +1076,7 @@ function buildSkins() {
     armorer: { robe: C('#3a3a42'), robeDk: C('#24242a'), apron: C('#5a5a5a'), belt: C('#8a6a3c'), hat: 'cap' },
     fisherman: { robe: C('#3a7a78'), robeDk: C('#285a58'), hat: 'straw', belt: C('#5a3a1a') },
     shopkeeper: { robe: C('#2a6ad0'), robeDk: C('#1a4a9a'), apron: C('#f2d24a'), hat: 'cap' },
+    carnie: { robe: C('#d8303a'), robeDk: C('#a01c28'), apron: C('#f6f6f6'), trim: C('#ffd23a'), hat: 'straw' },   // (the carnival's people: red and white, with a straw hat)
   };
   for (const prof in VILLAGER_LOOKS) addSkin('villager_' + prof, S => paintVillager(S, VILLAGER_LOOKS[prof]));
   // --- Endermen: tall and black, purple eyes; the jaw drops when one is angry ---
@@ -1186,7 +1187,7 @@ function buildSkins() {
   buildSkins5();
   buildSkins6();
   buildSkins7();
-  buildSkins8();
+  buildSkins8(); buildCarnivalSkins();
   addSkin('item_glint', S => { /* reserved */ });
 }
 /* a player's face as a small picture, for menus */

@@ -844,6 +844,7 @@ function setupTouch() {
   el('chat-input').addEventListener('blur', () => { if (game.touchOn) setTimeout(() => { if (game.chatOpen && document.activeElement !== el('chat-input')) game.closeChat(); }, 200); });
   hold('tb-inv', () => game.toggleInventory());
   hold('tb-view', () => game.cycleView());
+  el('tb-buddy').addEventListener('click', e => { e.preventDefault(); openBuddyMenu(); });   // (a plain tap, so the iPad keyboard may open for its name)
   hold('tb-pause', () => game.pause());
   hold('tb-spell', () => nextSpell(game));
   hold('tb-fly', () => { if (game.mode === 'creative') { game.player.flying = !game.player.flying; toast(game.player.flying ? 'Flying' : 'Walking', 1); } });

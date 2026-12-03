@@ -36,7 +36,7 @@ const I = {
   JOURNAL: 424, PINE_CAP: 425, SWEATER: 426, // 426..430 sweaters, in SWEATERS order
   FEZ: 431, GOLF_CART: 432, PIZZA: 433,
   TALE: 434, // 434..441 story books of old tales, in TALES order
-  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453, PORTAL_KIT: 454,
+  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453, PORTAL_KIT: 454, POPCORN: 455, COTTON_CANDY: 456,
   POTION: 370, // 370..381 potions, 390..401 splash potions, in POTIONS order
   SPLASH: 390,
   ARMOR: 350, // 350..365 = material*4 + slot
@@ -319,6 +319,8 @@ SWEATERS.forEach(([n], i) => defItem(I.SWEATER + i, n + ' Sweater', { tex: 'swea
 defItem(I.FEZ, 'Fez', { tex: 'fez', stack: 1, armor: { slot: 0, def: 1, mat: 0, model: 'fez' } });
 defItem(I.GOLF_CART, 'Golf Cart', { tex: 'golf_cart', stack: 1 });
 defItem(I.PIZZA, 'Pizza', { tex: 'pizza', food: 7 });
+defItem(I.POPCORN, 'Popcorn', { tex: 'popcorn', food: 3 });   // (prizes at the carnival: see 12s-carnival.js)
+defItem(I.COTTON_CANDY, 'Cotton Candy', { tex: 'cotton_candy', food: 4 });
 defItem(I.WAND, 'Magic Wand', { tex: 'wand', stack: 1 });   // (see 09x-wand.js)
 defItem(I.PLAN_BOOK, 'Book of Building Plans', { tex: 'plan_book', stack: 1 });   // (see 09q-plans.js)
 defItem(I.ROBOT, 'Robot', { tex: 'robot', stack: 1 });   // (see 09z-robots.js)
@@ -602,7 +604,7 @@ const CREATIVE_LIST = [
   I.PAPER, I.BOOK, I.WRITABLE_BOOK, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => I.TALE + k), I.PLAN_BOOK, I.ROBOT, I.SUGAR, I.XP_BOTTLE, I.MAGMA_CREAM, I.GLASS_BOTTLE,
   ...POTIONS.map((pt, k) => potionId(k, false)), ...POTIONS.map((pt, k) => potionId(k, true)),
   I.APPLE, I.BREAD, I.PORKCHOP, I.COOKED_PORKCHOP, I.BEEF, I.STEAK, I.CHICKEN, I.COOKED_CHICKEN, I.ROTTEN_FLESH,
-  I.COD, I.COOKED_COD, I.SALMON, I.COOKED_SALMON, I.TROPICAL_FISH, I.PUFFERFISH, I.CHEESE, I.PIZZA,
+  I.COD, I.COOKED_COD, I.SALMON, I.COOKED_SALMON, I.TROPICAL_FISH, I.PUFFERFISH, I.CHEESE, I.PIZZA, I.POPCORN, I.COTTON_CANDY,
   I.JOURNAL, I.PINE_CAP, I.FEZ, ...SWEATERS.map((s, i) => I.SWEATER + i),
   ...EGG_MOBS.map((m, i) => I.EGG + i),
 ];

@@ -94,6 +94,7 @@ function martianSteer(game, e, dt) {
 function martianTap(game, pl, e, hid, creative) {
   if (e.marshal !== undefined) { openRaceMenu(e.marshal); return; }
   e.waveT = 1.5;
+  if (!MARS_FOOD().includes(hid) && questTalk(e)) return;   // (a Martian with a quest, when you are not holding a present for it)
   if (!MARS_FOOD().includes(hid)) { sfx('martianHi', e.x, e.y + 1, e.z); toast('Martians love things from Earth! Give one an apple, some bread or a flower and it gives you a present.', 3.5); return; }
   if (e.fedAt > game.t) { sfx('martianHi', e.x, e.y + 1, e.z); toast('This Martian is still admiring the last present. Ooooh!', 2.5); return; }
   if (!creative) pl.consumeHeld(1);

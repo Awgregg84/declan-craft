@@ -102,6 +102,26 @@ Build a frame of obsidian 4 wide and 5 tall (the corners can be left out) and li
 - **Dune Dash.** A third race track, with its own garage and marshal.
 - A Mars world from before gets all of this except where something was already built.
 
+## The eighth wish list
+
+- **An easier way to the Nether.** The Book of Building Plans has a Nether Portal page: put the obsidian where the ghost blocks show and the portal lights itself. A Portal Kit (four obsidian and a flint and steel, or $30 at a store) builds a lit portal in one tap. Obsidian can be dug with an iron pickaxe.
+- **Your helper.** Everyone has a little glowing helper of their own that floats along beside them. It belongs to the player, not to a world: it is kept on their own iPad and comes along to every world, their own or anyone else's. The Helper button (or H) opens its page: give it a name, pick its colour (six to choose from), see how far it is to the next level, or let it have a rest. It never gets any bigger, so it fits wherever you do; growing shows as a halo, then wings, a sash and a crown. It grows by doing things together (time, digging, making things, seeing off monsters, quests, carnival games), and each level brings a new way of helping:
+  1. lights up dark places, and keeps you company
+  2. warns you when a monster is near (and which way), and knows the way home
+  3. brings things lying on the ground over to you
+  4. mends your hearts little by little, and catches you when you fall
+  5. dazzles monsters that come too close, so they stand still for a moment
+
+  It is always friendly, and it hurts nothing.
+- **Quests.** About half the villagers, Martians and Hogwarts students have something they would like help with: an exclamation mark floats over their heads. Tap one and it asks: bring some things, dig a while, see off some monsters, or, on Mars, find some ruins or finish a race. You have one quest at a time, shown at the top left. When it is done, go back to anyone of the same kind (question marks show who) for the reward: emeralds and coins every time and something more as well (iron tools, a sword, a bow, a shield, armour, a diamond), and every fifth quest something enchanted. Each player has their own quests. A villager with a quest still trades ("Trade instead"), and a Martian still takes a present if you are holding one.
+- **The carnival.** Beside the village nearest the start of a Sunny Valley world:
+  - a **Ferris wheel** that turns. Tap the helper in red beside it to ride all the way round, far above the ground (Sneak gets you off early). After dark it is lit up, with coloured lights chasing round the rim.
+  - four **searchlights** that sweep the sky from dusk till dawn. They can be seen from anywhere in the world, however far away, so they always show the way back (and `/locate carnival` tells you how far and which way).
+  - five games that win **tickets**: Knock Down the Cans (5 balls: look and tap to throw), Pop the Balloons (6 darts), Bop the Gnome (they pop up out of a table for 30 seconds, and think it is very funny), Ring the Bell (tap when the bar is at the top), and the Bumper Cars (a minute of bumping the gnomes' cars and each other's). Games are free, and everyone wins at least one ticket.
+  - a **prize stall** that swaps tickets for prizes: popcorn, cotton candy, pizza, Party TNT, glowstone, coins, an emerald, a fez, a pine tree cap, a diamond, and (for 30 tickets) a robot.
+
+  Each player plays their own game and has their own tickets, and nothing at the carnival can hurt anybody. A world from before the carnival gets one too, on whichever side of the village nothing was built (and none at all if every side was built on).
+
 ## Playing together
 
 Both devices need the internet.
@@ -136,7 +156,7 @@ Requires Node.js.
   - `07e-art5.js`, `11d-audio5.js`: pictures, skins, models and sounds for the fifth wish list
   - `07f-art6.js`, `11e-audio6.js`: pictures, skins, models and sounds for the sixth wish list
   - `07g-art7.js`, `11f-audio7.js`: pictures, skins, models and sounds for the seventh wish list
-  - `07h-art8.js`: pictures, skins and models for the eighth wish list
+  - `07h-art8.js`, `11g-audio8.js`: pictures, skins, models and sounds for the eighth wish list
   - `08c-dyntex.js`: live pictures (sign words, coloring boards, TV shows)
   - `09a-armor.js`: armor and shields
   - `09b-books.js`: paper, books, story books and signs
@@ -179,8 +199,11 @@ Requires Node.js.
   - `12m-mars.js`: the Mars world: the Martians and their presents, canyon racing, and the flying saucer's tractor beam
   - `12mb-mars2.js`: more Mars: Air Makers and greening, the alien pet, ruins, meteor showers, dust storms, bounce ball and the sandboard
   - `12n-net.js`: room codes and direct connections
+  - `12o-buddy.js`: everyone's helper
   - `12p-mp.js`: playing together (host and guest)
   - `12q-portal.js`: Nether portals (frames, linking, building the other side)
+  - `12r-quests.js`: quests from villagers, Martians and students
+  - `12s-carnival.js`: the carnival: the Ferris wheel, the searchlights, the games, tickets and prizes (its grounds are built in `02-gen.js`)
 - `src/style.css`, `src/body.html`: screens and controls
 - `src/site/`: offline support (`sw.js`) and the Home Screen app manifest
 - `assets/`: icons and link-preview picture
