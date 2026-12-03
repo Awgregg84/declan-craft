@@ -980,7 +980,7 @@ const I = {
   JOURNAL: 424, PINE_CAP: 425, SWEATER: 426, // 426..430 sweaters, in SWEATERS order
   FEZ: 431, GOLF_CART: 432, PIZZA: 433,
   TALE: 434, // 434..441 story books of old tales, in TALES order
-  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453,
+  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453, PORTAL_KIT: 454,
   POTION: 370, // 370..381 potions, 390..401 splash potions, in POTIONS order
   SPLASH: 390,
   ARMOR: 350, // 350..365 = material*4 + slot
@@ -1064,7 +1064,7 @@ defBlock(B.CLAY, 'Clay', { tex: 'clay', hardness: 0.6, tool: 'shovel', sound: 'g
 defBlock(B.BRICKS, 'Bricks', { tex: 'bricks', hardness: 2, tool: 'pickaxe', tier: 1 });
 defBlock(B.STONE_BRICKS, 'Stone Bricks', { tex: 'stone_bricks', hardness: 1.5, tool: 'pickaxe', tier: 1 });
 defBlock(B.MOSSY_COBBLE, 'Mossy Cobblestone', { tex: 'mossy_cobblestone', hardness: 2, tool: 'pickaxe', tier: 1 });
-defBlock(B.OBSIDIAN, 'Obsidian', { tex: 'obsidian', hardness: 25, tool: 'pickaxe', tier: 4, blast: 1e9 });
+defBlock(B.OBSIDIAN, 'Obsidian', { tex: 'obsidian', hardness: 15, tool: 'pickaxe', tier: 3, blast: 1e9 });   // (an iron pickaxe is enough: the Nether should not be hard to reach)
 defBlock(B.GLOWSTONE, 'Glowstone', { tex: 'glowstone', emit: 15, hardness: 0.3, sound: 'glass' });
 defBlock(B.TNT, 'TNT', { tex: { top: 'tnt_top', bottom: 'tnt_bottom', side: 'tnt_side' }, hardness: 0, sound: 'grass', tnt: 'normal' });
 defBlock(B.CRAFTING_TABLE, 'Crafting Table', { tex: { top: 'crafting_table_top', bottom: 'oak_planks', side: 'crafting_table_side', front: 'crafting_table_front' }, hardness: 2.5, tool: 'axe', sound: 'wood', facing: true, fuel: 7.5 });
@@ -1400,6 +1400,7 @@ shapeless(B.MOSSY_COBBLE, 1, [B.COBBLE, B.OAK_LEAVES]);
 shaped(B.WOOL, 1, ['FF', 'FF'], { F: I.FEATHER });
 shaped(B.GLOWSTONE, 1, ['TGT', 'GTG', 'TGT'], { T: B.TORCH, G: B.GLASS });
 shapeless(I.FLINT_AND_STEEL, 1, [I.IRON_INGOT, I.FLINT]);
+shapeless(I.PORTAL_KIT, 1, [B.OBSIDIAN, B.OBSIDIAN, B.OBSIDIAN, B.OBSIDIAN, I.FLINT_AND_STEEL]);   // (four obsidian and a flint and steel: see usePortalKit in 12q-portal.js)
 shaped(B.QUARTZ_BLOCK, 1, ['QQ', 'QQ'], { Q: I.QUARTZ });
 shaped(B.NETHER_BRICKS, 1, ['NN', 'NN'], { N: I.NETHER_BRICK });
 shapeless(I.STRING, 4, ['wool']);
@@ -1538,7 +1539,7 @@ const CREATIVE_LIST = [
   B.WATER, B.LAVA, B.CORAL_RED, B.CORAL_YELLOW, B.CORAL_BLUE, B.MOON_DUST, B.MOON_ROCK, B.MOON_CHEESE, B.MARS_DUST, B.MARS_ROCK, B.CLOUD, B.URANUS_ICE, B.TRACK, B.BOOST, B.AIR_MAKER, B.METEORITE, B.FLAG, B.SLATE, B.STAINED_GLASS, B.CANDLE, B.SORTING_HAT,
   ...TAGS.wool,
   toolId(0, 0), toolId(0, 1), toolId(0, 2), toolId(0, 3), toolId(1, 0), toolId(1, 1), toolId(1, 2), toolId(1, 3),
-  toolId(2, 0), toolId(2, 1), toolId(2, 2), toolId(2, 3), toolId(3, 0), toolId(3, 1), toolId(3, 2), toolId(3, 3), I.FLINT_AND_STEEL,
+  toolId(2, 0), toolId(2, 1), toolId(2, 2), toolId(2, 3), toolId(3, 0), toolId(3, 1), toolId(3, 2), toolId(3, 3), I.FLINT_AND_STEEL, I.PORTAL_KIT,
   I.BOW, I.CROSSBOW, I.ARROW, I.FIRE_CHARGE, I.ENDER_PEARL, I.SHIELD, I.FISHING_ROD, I.WAND, I.LASER, I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR,
   ...[0, 1, 2, 3].flatMap(m => [0, 1, 2, 3].map(k => armorId(m, k))),
   I.STICK, I.COAL, I.IRON_INGOT, I.GOLD_INGOT, I.DIAMOND, I.EMERALD, I.MARS_CRYSTAL, I.ALIEN_EGG, I.COIN, I.BILL, I.LAPIS, I.FLINT, I.QUARTZ, I.NETHER_BRICK, I.GUNPOWDER, I.FEATHER, I.LEATHER, I.STRING, I.GHAST_TEAR,
@@ -4398,12 +4399,14 @@ function buildTiles() {
   buildBlockTiles3();
   buildBlockTiles6();
   buildBlockTiles7();
+  buildBlockTiles8();
   buildItemTiles();
   buildNewItemTiles();
   buildItemTiles3();
   buildItemTiles5();
   buildItemTiles6();
   buildItemTiles7();
+  buildItemTiles8();
 }
 
 /* ---------- item sprites ---------- */
@@ -4989,6 +4992,7 @@ function buildSkins() {
   buildSkins5();
   buildSkins6();
   buildSkins7();
+  buildSkins8();
   addSkin('item_glint', S => { /* reserved */ });
 }
 /* a player's face as a small picture, for menus */
@@ -7386,6 +7390,7 @@ function buildModels() {
   buildModels5();
   buildModels6();
   buildModels7();
+  buildModels8();
   defModel('pig', 'pig', 1 / 16, [
     { name: 'head', box: [-4, 8, 6, 8, 8, 8], uv: [0, 0], pivot: [0, 12, 6] },
     { name: 'snout', box: [-2, 9, 14, 4, 3, 1], uv: [32, 0], pivot: [0, 12, 6], follow: 'head' },
@@ -8451,6 +8456,24 @@ function buildModels7() {
   defModel('marsball', 'marsball', 1 / 16, [{ name: 'ball', box: [-5, 1, -5, 10, 10, 10], uv: [0, 0], pivot: [0, 6, 0] }]);
   defModel('sandboard', 'sandboard', 2 / 16, [{ name: 'body', boxes: [[-2, 0, -7, 4, 1, 14, 0, 0], [-1, 1, 6, 2, 1, 2, 0, 16]] }]);
   defModel('itembox', 'itembox', 1 / 16, [{ name: 'box', box: [-5, -5, -5, 10, 10, 10], uv: [0, 0] }]);
+}
+
+/* ---- 07h-art8.js ---- */
+/* ===================== Pictures, skins and models for the eighth wish list ===================== */
+function buildBlockTiles8() {
+}
+function buildItemTiles8() {
+  // the Portal Kit: a little obsidian frame with the purple swirl inside, and a spark
+  addTile('portal_kit', p => {
+    p.rect(3, 2, 10, 13, C('#1c1426'));
+    for (let y = 2; y < 15; y++) for (let x = 3; x < 13; x++) if ((x * 3 + y * 5) % 7 === 0) p.px(x, y, C('#3a2a52'));
+    for (let y = 4; y < 13; y++) for (let x = 5; x < 11; x++) p.px(x, y, (x + y * 2) % 5 < 2 ? C('#c86aff') : (x * y) % 3 ? C('#8a2ae0') : C('#5a12a8'));
+    p.px(12, 2, C('#ffe04a')); p.px(13, 1, C('#fff6c0')); p.px(13, 3, C('#ff9a2a'));
+  });
+}
+function buildSkins8() {
+}
+function buildModels8() {
 }
 
 /* ---- 08-render.js ---- */
@@ -13221,6 +13244,8 @@ const PLANS = [
     for (const [x, z] of [[-5, 0], [5, 0], [-5, 10], [5, 10]]) { S.box(x - 1, 0, z - 1, x + 1, 7, z + 1, B.STONE_BRICKS); S.box(x - 1, 8, z - 1, x + 1, 8, z + 1, B.WOOL + 14); S.put(x, 9, z, B.TORCH); }
     S.clear(-1, 1, 0, 1, 3, 0);
   } },
+  // (a Nether portal's frame: ten obsidian. When the last block goes in, it lights by itself)
+  { key: 'portal', name: 'Nether Portal', make: S => { S.box(0, 0, 1, 1, 0, 1, B.OBSIDIAN); S.box(0, 4, 1, 1, 4, 1, B.OBSIDIAN); S.box(-1, 1, 1, -1, 3, 1, B.OBSIDIAN); S.box(2, 1, 1, 2, 3, 1, B.OBSIDIAN); } },
 ];
 for (const p of PLANS) p.blocks = planShape(p.make);
 
@@ -13275,6 +13300,10 @@ function planTick(game, dt) {
     chat(playerName() + ' built the ' + plan.name + '!', '#ffd24a');
     if (game.net) MP.system(playerName() + ' built the ' + plan.name + '!');
     game.stats.plans = (game.stats.plans || 0) + 1;
+    if (p.key === 'portal') {   // the portal lights up by itself (no flint and steel needed)
+      const f = [[0, -1], [-1, 0], [0, 1], [1, 0]][p.rot & 3];
+      if (lightPortalAt(game, p.x + f[0], p.y + 1, p.z + f[1])) { sfx('portalLight', p.x + f[0] + 0.5, p.y + 1.5, p.z + f[1] + 0.5); toast('The portal lights up! Stand in it for a moment to go to the Nether.', 5); }
+    }
     setPlan(null);
   }
 }
@@ -14321,7 +14350,7 @@ const SHOP_BUY = [
   [B.WOOL + 14, 4, 3], [B.WOOL + 11, 4, 3], [toolId(2, 0), 1, 15], [toolId(2, 3), 1, 12], [I.BOW, 1, 10], [I.ARROW, 16, 4], [I.FISHING_ROD, 1, 6],
   [B.RAIL, 16, 10], [I.MINECART, 1, 12], [B.PARTY_TNT, 1, 8], [I.WRITABLE_BOOK, 1, 3],
   ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => [I.TALE + k, 1, 5]),
-  [I.LASER, 1, 40], [I.WAND, 1, 30], [I.SPACE_HELMET, 1, 20], [I.ROBOT, 1, 50], [I.CAR, 1, 45], [I.GOLF_CART, 1, 60], [I.PLANE, 1, 80],
+  [I.LASER, 1, 40], [I.WAND, 1, 30], [I.SPACE_HELMET, 1, 20], [I.ROBOT, 1, 50], [I.CAR, 1, 45], [I.GOLF_CART, 1, 60], [I.PLANE, 1, 80], [I.PORTAL_KIT, 1, 30],
 ];
 const SHOP_SELL = [
   [B.COBBLE, 16, 1], [B.DIRT, 32, 1], [B.OAK_LOG, 8, 2], [B.WOOL, 4, 2], [I.COAL, 8, 2], [I.IRON_INGOT, 1, 3], [I.GOLD_INGOT, 1, 5],
@@ -15904,6 +15933,11 @@ class Player {
       if (!creative) this.damageTool(1);
       return true;
     }
+    if (hid === I.PORTAL_KIT && t.face === 2) {   // a Portal Kit: a lit portal is built where you tap
+      this.swing();
+      if (usePortalKit(game, this, t.x, t.y + 1, t.z) && !creative) this.consumeHeld(1);
+      return true;
+    }
     if (hid === I.ALIEN_EGG && t.face === 2) {   // set a Blip's egg down (on top of a block): it hatches after a little while
       const rx = t.x + 0.5, ry = t.y + 1, rz = t.z + 0.5;
       if (!boxFree(world, rx, ry, rz, 0.3, 0.6)) return false;
@@ -16200,6 +16234,7 @@ const HELD_TIPS = {
   [I.SAUCER]: ['Tap the ground to put the flying saucer down, then tap it to get in. In the air, tap for the tractor beam!', 'Right-click the ground to put the flying saucer down, then right-click it to get in. In the air, click for the tractor beam!'],
   [I.MARS_CRYSTAL]: ['A present from a Martian! A store will buy it for a good price.', 'A present from a Martian! A store will buy it for a good price.'],
   [I.ALIEN_EGG]: ['Tap the ground to set the egg down. Wait a little while, and a baby Blip hatches!', 'Right-click the ground to set the egg down. Wait a little while, and a baby Blip hatches!'],
+  [I.PORTAL_KIT]: ['Tap the ground in front of you: a Nether portal is built there, already lit!', 'Right-click the ground in front of you: a Nether portal is built there, already lit!'],
   [I.SANDBOARD]: ['Tap the ground to put the sandboard down, then tap it to stand on it. Slide down the dunes!', 'Right-click the ground to put the sandboard down, then right-click it to stand on it. Slide down the dunes!'],
   [B.AIR_MAKER]: ['Put it down: it makes a bubble of air you can breathe in, and slowly turns Mars dust green.', 'Put it down: it makes a bubble of air you can breathe in, and slowly turns Mars dust green.'],
   [B.STATION]: ['Put the Train Station right beside the track: it builds a platform with a sign, and trains stop there.', 'Put the Train Station right beside the track: it builds a platform with a sign, and trains stop there.'],
@@ -20409,13 +20444,14 @@ class Link {
    The host's iPad runs the world: creatures, falling sand, water, furnaces, time of day.
    Guests build the same terrain from the seed, send their own moves and block changes,
    and show the host's creatures. A guest's things are saved inside the host's world. */
-const MP_PROTO = 9;   // 2: bows, new TNT, endermen, ghasts, dispensers, minecarts and cars; 3: armor, enchanting, books, signs, potions, fish, boats, made characters, TVs, boards, Hardcore;
+const MP_PROTO = 10;   // 2: bows, new TNT, endermen, ghasts, dispensers, minecarts and cars; 3: armor, enchanting, books, signs, potions, fish, boats, made characters, TVs, boards, Hardcore;
                       // 4: weather, golems, Snorks, the flying car and broom, the rocket and the Moon, wands, Hogwarts, plans, cameras, dungeons, robots;
                       // 5: more doors (iron, glass, airlock, garage), planes with passenger seats, parachutes
                       // 6: tanks, Hogwarts students and Quidditch teams, Declan Falls;
                       // 7: lasers, money and stores, trains, planets, the Ghostbusters and Life Cycle worlds
                       // 8: the Mars world: Martians, the rover buggy and the flying saucer, races
                       // 9: more Mars: Air Makers, alien pets, ruins, meteors, the bounce ball, the sandboard
+                      // 10: the Portal Kit (in the stores)
 const MP_MAX_GUESTS = 3;
 const r2 = v => Math.round(v * 100) / 100;
 const okXYZ = a => Array.isArray(a) && a.length === 3 && a.every(v => typeof v === 'number' && isFinite(v));
@@ -21775,6 +21811,35 @@ function lightPortalAt(game, x, y, z) {
   const rec = Object.assign({ d: game.dim }, f);
   game.addPortal(rec);
   return rec;
+}
+
+/* ---- the Portal Kit: tap the ground and a lit portal is built there, facing you ---- */
+defItem(I.PORTAL_KIT, 'Portal Kit', { tex: 'portal_kit', stack: 1 });
+function usePortalKit(game, pl, x, y, z) {
+  const w = game.world;
+  if (isSpace(game.dim)) { toast("A portal won't work out in space. Fly home in the rocket first!", 4); return false; }
+  const a = Math.abs(Math.sin(pl.yaw)) > Math.abs(Math.cos(pl.yaw)) ? 1 : 0, [hx, hz] = portalAxis(a), px = hz, pz = hx;   // (across the way you are facing)
+  const safe = b => b !== B.UNLOADED && b !== B.BEDROCK && b !== B.NETHER_PORTAL && (solidGround(b) || roomy(b) || LIQUID[b]);
+  const fits = sp => {
+    for (let i = -1; i <= 2; i++) {
+      const bx = sp.x + hx * i, bz = sp.z + hz * i;
+      if (!safe(w.getBlock(bx, sp.y - 1, bz)) || w.getTile(bx, sp.y - 1, bz)) return false;   // (never where a chest or the like is)
+      for (let j = 0; j <= 3; j++) if (!roomy(w.getBlock(bx, sp.y + j, bz))) return false;
+    }
+    for (const s of [-1, 1]) for (let i = 0; i <= 1; i++) for (let j = 0; j <= 2; j++) if (!roomy(w.getBlock(sp.x + hx * i + px * s, sp.y + j, sp.z + hz * i + pz * s))) return false;
+    return true;
+  };
+  if (Math.abs((pl.x - x - 0.5) * px + (pl.z - z - 0.5) * pz) < 1.2) { toast('Stand back a little, and tap the ground in front of you.', 3); return false; }
+  for (const off of [0, -1]) {
+    const sp = { x: x + hx * off, y, z: z + hz * off, a };
+    if (!fits(sp)) continue;
+    game.addPortal(buildPortal(w, sp, game.dim));
+    sfx('portalLight', x + 0.5, y + 1, z + 0.5);
+    toast(game.dim === 'nether' ? 'A portal home! Stand in it for a moment.' : 'A Nether portal! Stand in it for a moment to go to the Nether.', 5);
+    return true;
+  }
+  toast('There is not room for a portal here. Try some open, flat ground.', 3.5);
+  return false;
 }
 
 /* ---- 13-game.js ---- */
