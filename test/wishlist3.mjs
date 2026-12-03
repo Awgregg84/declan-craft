@@ -497,14 +497,14 @@ const FRONT_FACE_OF = d => [4, 1, 5, 0][d & 3];
     await E(Q => { T.stage(Q.x, Q.y, Q.z, 14, 16); T.clearMobs(); T.put(Q.x + 0.5, Q.y, Q.z + 6.5, { yaw: 0, pitch: 0 }); game.setMode('survival'); game.player.health = 20; for (let i = 0; i < 41; i++) game.player.inv[i] = null; game.world.time = 0.3; game.runCommand('/weather clear'); setPlan(null); game.stats.plans = 0; }, Q);
     await sleep(300);
     const it = await E(() => ({ name: itemName(I.PLAN_BOOK), icon: !!ICONS[I.PLAN_BOOK], creative: CREATIVE_LIST.includes(I.PLAN_BOOK), recipe: RECIPES.some(r => r.out === I.PLAN_BOOK), plans: PLANS.length }));
-    check('there is a Book of Building Plans with ten plans in it', it.name === 'Book of Building Plans' && it.icon && it.creative && it.recipe && it.plans === 10, it);
+    check('there is a Book of Building Plans with its plans in it (ten, and the Nether Portal)', it.name === 'Book of Building Plans' && it.icon && it.creative && it.recipe && it.plans === 11, it);
     await E(() => { T.hold(I.PLAN_BOOK, 1); PLANUI.page = 0; T.tap(); });
     check('tap with the book: it opens', await waitFor(() => ui.screen === 'scr-plans', 3000));
     const pg = await E(() => { const a = { name: el('plan-name').textContent, num: el('plan-num').textContent, prevOff: el('btn-plan-prev').disabled, allHidden: el('btn-plan-all').hidden, stopHidden: el('btn-plan-stop').hidden, needs: el('plan-needs').textContent };
       el('btn-plan-next').click(); a.next = el('plan-name').textContent + ' / ' + el('plan-num').textContent; el('btn-plan-prev').click(); a.back = el('plan-name').textContent;
       const c = el('plan-pic'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; a.picture = n; return a; });
-    check('each page has the plan\'s name, a picture and what you need', pg.name === 'Snowman' && pg.num === 'Plan 1 of 10' && /2 Snow Block|2 Snow/.test(pg.needs) && /Pumpkin/.test(pg.needs) && pg.picture > 500 && pg.prevOff, pg);
-    check('Next and Back turn the pages', pg.next === 'Pixel Heart / Plan 2 of 10' && pg.back === 'Snowman', pg);
+    check('each page has the plan\'s name, a picture and what you need', pg.name === 'Snowman' && pg.num === 'Plan 1 of 11' && /2 Snow Block|2 Snow/.test(pg.needs) && /Pumpkin/.test(pg.needs) && pg.picture > 500 && pg.prevOff, pg);
+    check('Next and Back turn the pages', pg.next === 'Pixel Heart / Plan 2 of 11' && pg.back === 'Snowman', pg);
     check('Build it all now is only there in Creative', pg.allHidden && pg.stopHidden, pg);
     await shot('plans-book');
     // build it here: an outline appears in front of you

@@ -593,12 +593,14 @@ function buildTiles() {
   buildBlockTiles3();
   buildBlockTiles6();
   buildBlockTiles7();
+  buildBlockTiles8();
   buildItemTiles();
   buildNewItemTiles();
   buildItemTiles3();
   buildItemTiles5();
   buildItemTiles6();
   buildItemTiles7();
+  buildItemTiles8();
 }
 
 /* ---------- item sprites ---------- */
@@ -1184,6 +1186,7 @@ function buildSkins() {
   buildSkins5();
   buildSkins6();
   buildSkins7();
+  buildSkins8();
   addSkin('item_glint', S => { /* reserved */ });
 }
 /* a player's face as a small picture, for menus */

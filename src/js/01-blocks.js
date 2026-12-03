@@ -36,7 +36,7 @@ const I = {
   JOURNAL: 424, PINE_CAP: 425, SWEATER: 426, // 426..430 sweaters, in SWEATERS order
   FEZ: 431, GOLF_CART: 432, PIZZA: 433,
   TALE: 434, // 434..441 story books of old tales, in TALES order
-  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453,
+  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453, PORTAL_KIT: 454,
   POTION: 370, // 370..381 potions, 390..401 splash potions, in POTIONS order
   SPLASH: 390,
   ARMOR: 350, // 350..365 = material*4 + slot
@@ -120,7 +120,7 @@ defBlock(B.CLAY, 'Clay', { tex: 'clay', hardness: 0.6, tool: 'shovel', sound: 'g
 defBlock(B.BRICKS, 'Bricks', { tex: 'bricks', hardness: 2, tool: 'pickaxe', tier: 1 });
 defBlock(B.STONE_BRICKS, 'Stone Bricks', { tex: 'stone_bricks', hardness: 1.5, tool: 'pickaxe', tier: 1 });
 defBlock(B.MOSSY_COBBLE, 'Mossy Cobblestone', { tex: 'mossy_cobblestone', hardness: 2, tool: 'pickaxe', tier: 1 });
-defBlock(B.OBSIDIAN, 'Obsidian', { tex: 'obsidian', hardness: 25, tool: 'pickaxe', tier: 4, blast: 1e9 });
+defBlock(B.OBSIDIAN, 'Obsidian', { tex: 'obsidian', hardness: 15, tool: 'pickaxe', tier: 3, blast: 1e9 });   // (an iron pickaxe is enough: the Nether should not be hard to reach)
 defBlock(B.GLOWSTONE, 'Glowstone', { tex: 'glowstone', emit: 15, hardness: 0.3, sound: 'glass' });
 defBlock(B.TNT, 'TNT', { tex: { top: 'tnt_top', bottom: 'tnt_bottom', side: 'tnt_side' }, hardness: 0, sound: 'grass', tnt: 'normal' });
 defBlock(B.CRAFTING_TABLE, 'Crafting Table', { tex: { top: 'crafting_table_top', bottom: 'oak_planks', side: 'crafting_table_side', front: 'crafting_table_front' }, hardness: 2.5, tool: 'axe', sound: 'wood', facing: true, fuel: 7.5 });
@@ -456,6 +456,7 @@ shapeless(B.MOSSY_COBBLE, 1, [B.COBBLE, B.OAK_LEAVES]);
 shaped(B.WOOL, 1, ['FF', 'FF'], { F: I.FEATHER });
 shaped(B.GLOWSTONE, 1, ['TGT', 'GTG', 'TGT'], { T: B.TORCH, G: B.GLASS });
 shapeless(I.FLINT_AND_STEEL, 1, [I.IRON_INGOT, I.FLINT]);
+shapeless(I.PORTAL_KIT, 1, [B.OBSIDIAN, B.OBSIDIAN, B.OBSIDIAN, B.OBSIDIAN, I.FLINT_AND_STEEL]);   // (four obsidian and a flint and steel: see usePortalKit in 12q-portal.js)
 shaped(B.QUARTZ_BLOCK, 1, ['QQ', 'QQ'], { Q: I.QUARTZ });
 shaped(B.NETHER_BRICKS, 1, ['NN', 'NN'], { N: I.NETHER_BRICK });
 shapeless(I.STRING, 4, ['wool']);
@@ -594,7 +595,7 @@ const CREATIVE_LIST = [
   B.WATER, B.LAVA, B.CORAL_RED, B.CORAL_YELLOW, B.CORAL_BLUE, B.MOON_DUST, B.MOON_ROCK, B.MOON_CHEESE, B.MARS_DUST, B.MARS_ROCK, B.CLOUD, B.URANUS_ICE, B.TRACK, B.BOOST, B.AIR_MAKER, B.METEORITE, B.FLAG, B.SLATE, B.STAINED_GLASS, B.CANDLE, B.SORTING_HAT,
   ...TAGS.wool,
   toolId(0, 0), toolId(0, 1), toolId(0, 2), toolId(0, 3), toolId(1, 0), toolId(1, 1), toolId(1, 2), toolId(1, 3),
-  toolId(2, 0), toolId(2, 1), toolId(2, 2), toolId(2, 3), toolId(3, 0), toolId(3, 1), toolId(3, 2), toolId(3, 3), I.FLINT_AND_STEEL,
+  toolId(2, 0), toolId(2, 1), toolId(2, 2), toolId(2, 3), toolId(3, 0), toolId(3, 1), toolId(3, 2), toolId(3, 3), I.FLINT_AND_STEEL, I.PORTAL_KIT,
   I.BOW, I.CROSSBOW, I.ARROW, I.FIRE_CHARGE, I.ENDER_PEARL, I.SHIELD, I.FISHING_ROD, I.WAND, I.LASER, I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR,
   ...[0, 1, 2, 3].flatMap(m => [0, 1, 2, 3].map(k => armorId(m, k))),
   I.STICK, I.COAL, I.IRON_INGOT, I.GOLD_INGOT, I.DIAMOND, I.EMERALD, I.MARS_CRYSTAL, I.ALIEN_EGG, I.COIN, I.BILL, I.LAPIS, I.FLINT, I.QUARTZ, I.NETHER_BRICK, I.GUNPOWDER, I.FEATHER, I.LEATHER, I.STRING, I.GHAST_TEAR,

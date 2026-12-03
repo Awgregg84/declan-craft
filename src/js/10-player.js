@@ -565,6 +565,11 @@ class Player {
       if (!creative) this.damageTool(1);
       return true;
     }
+    if (hid === I.PORTAL_KIT && t.face === 2) {   // a Portal Kit: a lit portal is built where you tap
+      this.swing();
+      if (usePortalKit(game, this, t.x, t.y + 1, t.z) && !creative) this.consumeHeld(1);
+      return true;
+    }
     if (hid === I.ALIEN_EGG && t.face === 2) {   // set a Blip's egg down (on top of a block): it hatches after a little while
       const rx = t.x + 0.5, ry = t.y + 1, rz = t.z + 0.5;
       if (!boxFree(world, rx, ry, rz, 0.3, 0.6)) return false;
@@ -861,6 +866,7 @@ const HELD_TIPS = {
   [I.SAUCER]: ['Tap the ground to put the flying saucer down, then tap it to get in. In the air, tap for the tractor beam!', 'Right-click the ground to put the flying saucer down, then right-click it to get in. In the air, click for the tractor beam!'],
   [I.MARS_CRYSTAL]: ['A present from a Martian! A store will buy it for a good price.', 'A present from a Martian! A store will buy it for a good price.'],
   [I.ALIEN_EGG]: ['Tap the ground to set the egg down. Wait a little while, and a baby Blip hatches!', 'Right-click the ground to set the egg down. Wait a little while, and a baby Blip hatches!'],
+  [I.PORTAL_KIT]: ['Tap the ground in front of you: a Nether portal is built there, already lit!', 'Right-click the ground in front of you: a Nether portal is built there, already lit!'],
   [I.SANDBOARD]: ['Tap the ground to put the sandboard down, then tap it to stand on it. Slide down the dunes!', 'Right-click the ground to put the sandboard down, then right-click it to stand on it. Slide down the dunes!'],
   [B.AIR_MAKER]: ['Put it down: it makes a bubble of air you can breathe in, and slowly turns Mars dust green.', 'Put it down: it makes a bubble of air you can breathe in, and slowly turns Mars dust green.'],
   [B.STATION]: ['Put the Train Station right beside the track: it builds a platform with a sign, and trains stop there.', 'Put the Train Station right beside the track: it builds a platform with a sign, and trains stop there.'],

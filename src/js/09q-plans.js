@@ -89,6 +89,8 @@ const PLANS = [
     for (const [x, z] of [[-5, 0], [5, 0], [-5, 10], [5, 10]]) { S.box(x - 1, 0, z - 1, x + 1, 7, z + 1, B.STONE_BRICKS); S.box(x - 1, 8, z - 1, x + 1, 8, z + 1, B.WOOL + 14); S.put(x, 9, z, B.TORCH); }
     S.clear(-1, 1, 0, 1, 3, 0);
   } },
+  // (a Nether portal's frame: ten obsidian. When the last block goes in, it lights by itself)
+  { key: 'portal', name: 'Nether Portal', make: S => { S.box(0, 0, 1, 1, 0, 1, B.OBSIDIAN); S.box(0, 4, 1, 1, 4, 1, B.OBSIDIAN); S.box(-1, 1, 1, -1, 3, 1, B.OBSIDIAN); S.box(2, 1, 1, 2, 3, 1, B.OBSIDIAN); } },
 ];
 for (const p of PLANS) p.blocks = planShape(p.make);
 
@@ -143,6 +145,10 @@ function planTick(game, dt) {
     chat(playerName() + ' built the ' + plan.name + '!', '#ffd24a');
     if (game.net) MP.system(playerName() + ' built the ' + plan.name + '!');
     game.stats.plans = (game.stats.plans || 0) + 1;
+    if (p.key === 'portal') {   // the portal lights up by itself (no flint and steel needed)
+      const f = [[0, -1], [-1, 0], [0, 1], [1, 0]][p.rot & 3];
+      if (lightPortalAt(game, p.x + f[0], p.y + 1, p.z + f[1])) { sfx('portalLight', p.x + f[0] + 0.5, p.y + 1.5, p.z + f[1] + 0.5); toast('The portal lights up! Stand in it for a moment to go to the Nether.', 5); }
+    }
     setPlan(null);
   }
 }

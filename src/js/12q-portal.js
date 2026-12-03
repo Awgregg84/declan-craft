@@ -121,3 +121,32 @@ function lightPortalAt(game, x, y, z) {
   game.addPortal(rec);
   return rec;
 }
+
+/* ---- the Portal Kit: tap the ground and a lit portal is built there, facing you ---- */
+defItem(I.PORTAL_KIT, 'Portal Kit', { tex: 'portal_kit', stack: 1 });
+function usePortalKit(game, pl, x, y, z) {
+  const w = game.world;
+  if (isSpace(game.dim)) { toast("A portal won't work out in space. Fly home in the rocket first!", 4); return false; }
+  const a = Math.abs(Math.sin(pl.yaw)) > Math.abs(Math.cos(pl.yaw)) ? 1 : 0, [hx, hz] = portalAxis(a), px = hz, pz = hx;   // (across the way you are facing)
+  const safe = b => b !== B.UNLOADED && b !== B.BEDROCK && b !== B.NETHER_PORTAL && (solidGround(b) || roomy(b) || LIQUID[b]);
+  const fits = sp => {
+    for (let i = -1; i <= 2; i++) {
+      const bx = sp.x + hx * i, bz = sp.z + hz * i;
+      if (!safe(w.getBlock(bx, sp.y - 1, bz)) || w.getTile(bx, sp.y - 1, bz)) return false;   // (never where a chest or the like is)
+      for (let j = 0; j <= 3; j++) if (!roomy(w.getBlock(bx, sp.y + j, bz))) return false;
+    }
+    for (const s of [-1, 1]) for (let i = 0; i <= 1; i++) for (let j = 0; j <= 2; j++) if (!roomy(w.getBlock(sp.x + hx * i + px * s, sp.y + j, sp.z + hz * i + pz * s))) return false;
+    return true;
+  };
+  if (Math.abs((pl.x - x - 0.5) * px + (pl.z - z - 0.5) * pz) < 1.2) { toast('Stand back a little, and tap the ground in front of you.', 3); return false; }
+  for (const off of [0, -1]) {
+    const sp = { x: x + hx * off, y, z: z + hz * off, a };
+    if (!fits(sp)) continue;
+    game.addPortal(buildPortal(w, sp, game.dim));
+    sfx('portalLight', x + 0.5, y + 1, z + 0.5);
+    toast(game.dim === 'nether' ? 'A portal home! Stand in it for a moment.' : 'A Nether portal! Stand in it for a moment to go to the Nether.', 5);
+    return true;
+  }
+  toast('There is not room for a portal here. Try some open, flat ground.', 3.5);
+  return false;
+}

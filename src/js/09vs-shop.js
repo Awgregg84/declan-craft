@@ -12,7 +12,7 @@ const SHOP_BUY = [
   [B.WOOL + 14, 4, 3], [B.WOOL + 11, 4, 3], [toolId(2, 0), 1, 15], [toolId(2, 3), 1, 12], [I.BOW, 1, 10], [I.ARROW, 16, 4], [I.FISHING_ROD, 1, 6],
   [B.RAIL, 16, 10], [I.MINECART, 1, 12], [B.PARTY_TNT, 1, 8], [I.WRITABLE_BOOK, 1, 3],
   ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => [I.TALE + k, 1, 5]),
-  [I.LASER, 1, 40], [I.WAND, 1, 30], [I.SPACE_HELMET, 1, 20], [I.ROBOT, 1, 50], [I.CAR, 1, 45], [I.GOLF_CART, 1, 60], [I.PLANE, 1, 80],
+  [I.LASER, 1, 40], [I.WAND, 1, 30], [I.SPACE_HELMET, 1, 20], [I.ROBOT, 1, 50], [I.CAR, 1, 45], [I.GOLF_CART, 1, 60], [I.PLANE, 1, 80], [I.PORTAL_KIT, 1, 30],
 ];
 const SHOP_SELL = [
   [B.COBBLE, 16, 1], [B.DIRT, 32, 1], [B.OAK_LOG, 8, 2], [B.WOOL, 4, 2], [I.COAL, 8, 2], [I.IRON_INGOT, 1, 3], [I.GOLD_INGOT, 1, 5],
