@@ -334,6 +334,10 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 #touch .tb.on { background: rgba(255, 255, 255, 0.4); }
 #touch .tb.small { position: static; width: 50px; height: 50px; font-size: 13px; }
 .tb-top { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: max(10px, env(safe-area-inset-top, 0px)); display: flex; gap: 8px; pointer-events: none; }
+@media (max-width: 520px) {   /* (a phone held upright: the row of small buttons must stay clear of the room code on the left) */
+  #touch .tb.small { width: 44px; height: 44px; font-size: 11px; }
+  .tb-top { gap: 4px; }
+}
 #tb-jump { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
 #tb-sneak { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 80px); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
 #tb-mine { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(var(--hs) * 2.3 + 110px + env(safe-area-inset-bottom, 0px)); }
@@ -477,6 +481,34 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .race-n.on { background: #ffd24a; border-color: #2d4ab8; }
 .race-go:disabled { opacity: 0.5; cursor: default; }
 .race-go { grid-template-columns: 1fr; text-align: center; font-size: 20px; font-weight: bold; }
+/* your helper's page */
+.buddy-panel { max-height: 92vh; overflow-y: auto; }
+.buddy-bar { height: 14px; background: #2a2a2a; border: 2px solid #000; border-radius: 7px; overflow: hidden; }
+.buddy-bar i { display: block; height: 100%; }
+.buddy-powers { margin: 0; padding-left: 20px; font-size: 15px; }
+.buddy-powers li.not { opacity: 0.55; }
+.buddy-name { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.buddy-name input { flex: 1; min-width: 0; min-height: 40px; font: inherit; font-size: 18px; padding: 4px 8px; border: 2px solid #000; border-radius: 6px; }
+.buddy-colors { display: flex; gap: 8px; flex-wrap: wrap; }
+.buddy-color { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #000; cursor: pointer; }
+.buddy-color.on { outline: 4px solid #2d4ab8; outline-offset: 2px; }
+/* quests: the one you are on (top left), and the marks over people's heads */
+#quest-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 40px); max-width: min(46vw, 420px); padding: 4px 10px; background: rgba(40, 30, 10, 0.7); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; color: #ffe9a0; pointer-events: none; }
+#quest-hud.done { background: rgba(20, 60, 30, 0.75); color: #b8ffb0; }
+#quest-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.quest-mark { position: absolute; left: 0; top: 0; font-size: 34px; font-weight: bold; color: #ffd92a; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; will-change: transform; }
+.quest-mark.ready { color: #6aff7a; }
+
+/* the carnival: what is going on (top left, under a quest), the strength tester's bar, and the prize stall */
+#carn-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 78px); max-width: min(60vw, 520px); padding: 4px 10px; background: rgba(90, 20, 30, 0.75); color: #fff2c0; border-radius: 8px; font-size: 16px; pointer-events: none; }
+#carn-hud[hidden], #carn-meter[hidden] { display: none; }
+#carn-meter { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; width: 30px; height: min(46vh, 300px); transform: translateY(-50%); border: 3px solid #fff; border-radius: 8px; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
+#carn-meter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10%; background: rgba(255, 210, 60, 0.45); border-bottom: 2px dashed #ffd23a; }
+#carn-meter i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to top, #3ac85a, #ffd23a 70%, #e8303a); }
+.carn-prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.carn-prize { padding: 8px; min-height: 44px; font: inherit; font-size: 15px; cursor: pointer; border: 2px solid #8a5a2a; border-radius: 8px; background: #fff6dc; color: #222; }
+.carn-prize:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 520px) { #quest-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 62px); max-width: 70vw; } #carn-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 100px); max-width: 80vw; } }
 </style>
 </head>
 <body>
@@ -526,6 +558,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
         <button type="button" class="tb small" id="tb-spell" aria-label="Spell" hidden>Lumos</button>
         <button type="button" class="tb small" id="tb-fly" aria-label="Toggle flying" hidden>Fly</button>
         <button type="button" class="tb small" id="tb-chat" aria-label="Chat" hidden>Chat</button>
+        <button type="button" class="tb small" id="tb-buddy" aria-label="Your helper" hidden>Helper</button>
         <button type="button" class="tb small" id="tb-inv" aria-label="Inventory">Bag</button>
         <button type="button" class="tb small" id="tb-view" aria-label="Change camera">View</button>
         <button type="button" class="tb small" id="tb-pause" aria-label="Pause">| |</button>
@@ -980,7 +1013,7 @@ const I = {
   JOURNAL: 424, PINE_CAP: 425, SWEATER: 426, // 426..430 sweaters, in SWEATERS order
   FEZ: 431, GOLF_CART: 432, PIZZA: 433,
   TALE: 434, // 434..441 story books of old tales, in TALES order
-  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453, PORTAL_KIT: 454,
+  LASER: 442, COIN: 443, BILL: 444, TRAIN: 445, PROTON_PACK: 446, GHOST_TRAP: 447, GHOST_DETECTOR: 448, BUGGY: 449, SAUCER: 450, MARS_CRYSTAL: 451, ALIEN_EGG: 452, SANDBOARD: 453, PORTAL_KIT: 454, POPCORN: 455, COTTON_CANDY: 456,
   POTION: 370, // 370..381 potions, 390..401 splash potions, in POTIONS order
   SPLASH: 390,
   ARMOR: 350, // 350..365 = material*4 + slot
@@ -1263,6 +1296,8 @@ SWEATERS.forEach(([n], i) => defItem(I.SWEATER + i, n + ' Sweater', { tex: 'swea
 defItem(I.FEZ, 'Fez', { tex: 'fez', stack: 1, armor: { slot: 0, def: 1, mat: 0, model: 'fez' } });
 defItem(I.GOLF_CART, 'Golf Cart', { tex: 'golf_cart', stack: 1 });
 defItem(I.PIZZA, 'Pizza', { tex: 'pizza', food: 7 });
+defItem(I.POPCORN, 'Popcorn', { tex: 'popcorn', food: 3 });   // (prizes at the carnival: see 12s-carnival.js)
+defItem(I.COTTON_CANDY, 'Cotton Candy', { tex: 'cotton_candy', food: 4 });
 defItem(I.WAND, 'Magic Wand', { tex: 'wand', stack: 1 });   // (see 09x-wand.js)
 defItem(I.PLAN_BOOK, 'Book of Building Plans', { tex: 'plan_book', stack: 1 });   // (see 09q-plans.js)
 defItem(I.ROBOT, 'Robot', { tex: 'robot', stack: 1 });   // (see 09z-robots.js)
@@ -1546,7 +1581,7 @@ const CREATIVE_LIST = [
   I.PAPER, I.BOOK, I.WRITABLE_BOOK, ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => I.TALE + k), I.PLAN_BOOK, I.ROBOT, I.SUGAR, I.XP_BOTTLE, I.MAGMA_CREAM, I.GLASS_BOTTLE,
   ...POTIONS.map((pt, k) => potionId(k, false)), ...POTIONS.map((pt, k) => potionId(k, true)),
   I.APPLE, I.BREAD, I.PORKCHOP, I.COOKED_PORKCHOP, I.BEEF, I.STEAK, I.CHICKEN, I.COOKED_CHICKEN, I.ROTTEN_FLESH,
-  I.COD, I.COOKED_COD, I.SALMON, I.COOKED_SALMON, I.TROPICAL_FISH, I.PUFFERFISH, I.CHEESE, I.PIZZA,
+  I.COD, I.COOKED_COD, I.SALMON, I.COOKED_SALMON, I.TROPICAL_FISH, I.PUFFERFISH, I.CHEESE, I.PIZZA, I.POPCORN, I.COTTON_CANDY,
   I.JOURNAL, I.PINE_CAP, I.FEZ, ...SWEATERS.map((s, i) => I.SWEATER + i),
   ...EGG_MOBS.map((m, i) => I.EGG + i),
 ];
@@ -1580,6 +1615,12 @@ function genModule(B, P) {
     return h >>> 0;
   }
   const r01 = (a, b, c) => hash3(a, b, c) / 4294967296;
+  /* the carnival's layout, in blocks from its middle (x across, z from the back, where the wheel is, to the front gate):
+     wheel: x, z, how high its hub is, how far out its seats are; the booths' middles; holes: where the gnomes pop up;
+     bell: the strength tester's tower (x, z, how tall); cars: the bumper cars' floor; staff: where the seven carnival
+     people stand (wheel, cans, balloons, gnomes, bell, prizes, bumper cars) */
+  const CARNL = { hw: 23, hd: 17, wheel: [0, -10, 13, 9.5], cans: [-17, -6], darts: [17, -6], gnomes: [-17, 6], holes: [[-2, 5], [0, 5], [2, 5], [-1, 6], [1, 6], [-2, 7], [0, 7], [2, 7]],
+    bell: [-8, 7, 9], prizes: [5, 6], cars: [11, 6, 20, 14], lights: [[-22, -16], [22, -16], [-22, 16], [22, 16]], staff: [[3, -8], [-13, -3], [13, -3], [-13, 3], [-6, 5], [5, 6], [13, 4]] };
 
   /* ---- seeded simplex noise (after Stefan Gustavson, public domain) ---- */
   const GRAD3 = new Float32Array([1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1]);
@@ -1905,6 +1946,12 @@ function genModule(B, P) {
         if (!data) data = new Uint8Array(CVOL);
         DG.build(blocks, data, cx, cz, d);
       }
+      // the carnival beside the village nearest the start (worked out on its own as well)
+      const ca = carnivalSite(vb);
+      if (ca && [ca.bbox, ca.path].some(bb => bb[2] >= x0 && bb[0] <= x0 + 15 && bb[3] >= z0 && bb[1] <= z0 + 15)) {
+        if (!data) data = new Uint8Array(CVOL);
+        buildCarnival(blocks, data, cx, cz, ca, cols);
+      }
       if (r() < 0.16) {
         const type = MOBS[(r() * 4) | 0], count = 2 + ((r() * 3) | 0);
         for (let a = 0; a < 6; a++) {
@@ -2140,6 +2187,140 @@ function genModule(B, P) {
       for (let lx = -3; lx <= 2; lx++) P(lx, y + 1, 4, B.SPRUCE_PLANKS);   // the counter (a gap at the end to get behind it)
       P(0, y + H + 1, 2, B.GLOWSTONE); P(0, y + H + 1, 4, B.GLOWSTONE);
     }
+    /* ---- the carnival, beside the village nearest the start (see 12s-carnival.js) ----
+       Its grounds are 47 blocks by 35, levelled, with a striped wall round them and three gates. Two dozen spots round the
+       village are tried, the best (the flattest and nearest) first. A world from before there was a carnival keeps it off whatever was built (the
+       spots that touch something built are on its blocked list), so there it takes the best spot that is left. */
+    let carnSpots = null;
+    const CSK = 6;   // (how far out the ground slopes to meet it)
+    function carnivalSpots() {
+      if (carnSpots) return carnSpots;
+      carnSpots = [];
+      if (!spawnXZ) { const sp = spawn(); spawnXZ = [Math.floor(sp[0]), Math.floor(sp[2])]; }
+      const v = villageAt(Math.floor(spawnXZ[0] / VCELL), Math.floor(spawnXZ[1] / VCELL));
+      if (!v) return carnSpots;
+      const HW = CARNL.hw, HD = CARNL.hd, over = (a, b) => a[2] >= b[0] && a[0] <= b[2] && a[3] >= b[1] && a[1] <= b[3];
+      // on each side of the village and off each corner, right beside it and a little further out (ids: carn0 to carn23)
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([dx, dz], k) => {
+        for (let far = 0; far < 3; far++) {
+          const x = v.x + dx * (26 + HW + far * 26), z = v.z + dz * (26 + HD + far * 26), bbox = [x - HW - CSK, z - HD - CSK, x + HW + CSK, z + HD + CSK];
+          if (spawnXZ[0] >= bbox[0] - 3 && spawnXZ[0] <= bbox[2] + 3 && spawnXZ[1] >= bbox[1] - 3 && spawnXZ[1] <= bbox[3] + 3) continue;   // (never on top of where you start)
+          if (DG.near(x, z).some(d => d.S[0] >= bbox[0] - 4 && d.S[0] <= bbox[2] + 4 && d.S[1] >= bbox[1] - 4 && d.S[1] <= bbox[3] + 4) || villagesNear(x, z).some(q => over(q.bbox, bbox))) continue;   // (nor on a dungeon's tower, or another village)
+          const hs = [];
+          let wet = 0, high = 0;
+          for (let az = -HD; az <= HD; az += 4) for (let ax = -HW; ax <= HW; ax += 4) {
+            const cv = column(x + ax, z + az), h = cv & 255, bio = cv >> 8;
+            hs.push(h);
+            if (h <= SEA) wet++;
+            if (bio === PEAKS || h > 92) high++;
+          }
+          hs.sort((a, b) => a - b);
+          const n = hs.length, y = Math.max(SEA + 1, hs[n >> 1]), dev = hs.reduce((a, h) => a + Math.abs(h - y), 0) / n, range = hs[n - 1] - hs[0];
+          if (y > 94 || wet > n * 0.5 || high > n * 0.5) continue;
+          const rough = wet > n * 0.3 || high > n * 0.2 || range > 26;   // (a rougher spot will do if there is no better)
+          const path = !dx ? [v.x - 1, Math.min(v.z + dz * 17, z - dz * (HD + 1)), v.x + 1, Math.max(v.z + dz * 17, z - dz * (HD + 1))] : !dz ? [Math.min(v.x + dx * 17, x - dx * (HW + 1)), v.z - 1, Math.max(v.x + dx * 17, x - dx * (HW + 1)), v.z + 1] : [x, z, x - 1, z - 1];
+          carnSpots.push({ id: 'carn' + (k * 3 + far), x, z, y, flip: dz > 0, bbox, path, score: -dev * 3 - wet * 0.5 - range * 0.3 - far * 6 - (dx && dz ? 3 : 0) - (rough ? 1000 : 0) });   // (flip: its front gate always faces the village)
+        }
+      });
+      carnSpots.sort((a, b) => b.score - a.score);
+      return carnSpots;
+    }
+    function carnivalSite(vb) {
+      for (const c of carnivalSpots()) if (!(vb && vb.has(c.id))) return c;
+      return null;
+    }
+    function buildCarnival(blocks, data, cx, cz, c, cols) {
+      const x0 = cx * 16, z0 = cz * 16, y = c.y, L = CARNL, HW = L.hw, HD = L.hd, W = B.WOOL, RED = W + 14, WHITE = W;
+      const inC = (x, z) => x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
+      const hAt = (x, z) => cols[(z - z0) * 16 + (x - x0)] & 255;
+      const Z = lz => c.z + (c.flip ? -lz : lz);
+      const at = (lx, yy, lz) => { const x = c.x + lx, z = Z(lz); return inC(x, z) && yy >= 1 && yy < WH ? idx(x - x0, yy, z - z0) : -1; };
+      const P = (lx, yy, lz, id, dv) => { const i = at(lx, yy, lz); if (i >= 0) { blocks[i] = id; data[i] = dv || 0; } };
+      const col = (lx, lz, ya, yb, id) => { for (let yy = ya; yy <= yb; yy++) P(lx, yy, lz, typeof id === 'function' ? id(yy) : id); };
+      const stripe = (k, a, b) => (k & 1 ? a : b);
+      const soft = b => b === B.GRASS || b === B.DIRT || b === B.SAND || b === B.SNOWY_GRASS;
+      // the path from the village to the gate
+      const pa = c.path;
+      for (let z = Math.max(pa[1], z0); z <= Math.min(pa[3], z0 + 15); z++) for (let x = Math.max(pa[0], x0); x <= Math.min(pa[2], x0 + 15); x++) {
+        const h = hAt(x, z), i = idx(x - x0, h, z - z0);
+        if (h <= SEA || h + 1 >= WH || !soft(blocks[i])) continue;
+        blocks[i] = B.GRAVEL;
+        if (!OPQ[blocks[i + 256]] && blocks[i + 256] !== B.WATER) blocks[i + 256] = B.AIR;
+      }
+      // the ground: level inside, and sloping up or down to meet it round about
+      for (let lz = -HD - CSK; lz <= HD + CSK; lz++) for (let lx = -HW - CSK; lx <= HW + CSK; lx++) {
+        const x = c.x + lx, z = Z(lz);
+        if (!inC(x, z)) continue;
+        const h = hAt(x, z), out = Math.max(Math.abs(lx) - HW, Math.abs(lz) - HD, 0);
+        if (out > 0) {
+          const t = Math.round(y + (h - y) * out / (CSK + 1)), top = blocks[idx(x - x0, h, z - z0)];
+          if (t <= SEA || t === h) { if (t === h) col(lx, lz, h + 1, Math.min(WH - 1, h + 14), yy => { const b = blocks[at(lx, yy, lz)]; return b === B.WATER || b === B.GRAVEL ? b : B.AIR; }); continue; }
+          if (t > h) col(lx, lz, h + 1, t - 1, B.DIRT);
+          P(lx, t, lz, soft(top) && top !== B.DIRT ? top : top === B.STONE || top === B.SNOW || top === B.GRAVEL ? top : B.GRASS);
+          col(lx, lz, t + 1, Math.min(WH - 1, Math.max(h, t) + 14), B.AIR);
+          continue;
+        }
+        col(lx, lz, h + 1, y - 1, B.DIRT);
+        col(lx, lz, y + 1, Math.min(WH - 1, Math.max(y + 27, h + 12)), B.AIR);
+        P(lx, y, lz, Math.abs(lz) <= 1 || (Math.abs(lx) <= 1 && lz >= -8) ? B.GRAVEL : B.GRASS);
+        if (Math.abs(lx) === HW || Math.abs(lz) === HD) {   // the wall, red and white; the gates are gaps in it
+          const gate = (Math.abs(lx) === HW && Math.abs(lz) <= 1) || (lz === HD && Math.abs(lx) <= 1);
+          if (!gate) col(lx, lz, y + 1, y + ((lx + lz) % 4 === 0 ? 2 : 1), stripe(lx + lz, RED, WHITE));
+        }
+      }
+      // the gates: striped posts with a yellow beam over the top and a lamp in the middle
+      for (const [gx, gz, ax, az] of [[-HW, 0, 0, 1], [HW, 0, 0, 1], [0, HD, 1, 0]]) {
+        for (const s of [-2, 2]) col(gx + ax * s, gz + az * s, y + 1, y + 4, yy => stripe(yy, RED, WHITE));
+        for (let s = -2; s <= 2; s++) P(gx + ax * s, y + 5, gz + az * s, s ? W + 4 : B.GLOWSTONE);
+      }
+      // the Ferris wheel's legs and its hub (the wheel itself turns: it is drawn, not built)
+      const [wx, wz, wh] = L.wheel;
+      for (let k = 0; k <= wh - 1; k++) { const xx = Math.round(6 * (1 - k / (wh - 1))); for (const s of [-1, 1]) for (const dz of [-1, 1]) P(wx + s * xx, y + 1 + k, wz + dz, B.QUARTZ_BLOCK); }
+      P(wx, y + wh, wz - 1, B.IRON_BLOCK); P(wx, y + wh, wz + 1, B.IRON_BLOCK); P(wx, y + wh, wz, B.GLOWSTONE);
+      for (let lx = -3; lx <= 3; lx++) for (let dz = -1; dz <= 1; dz++) P(wx + lx, y, wz + dz, B.OAK_PLANKS);
+      P(wx - 8, y + 1, wz, B.GLOWSTONE); P(wx + 8, y + 1, wz, B.GLOWSTONE);
+      // a booth: a floor, three striped walls and a striped roof with a lamp in it, open at the front
+      const booth = (bx, sg, a, b2, counter) => {
+        for (let d = 3; d <= 8; d++) for (let lx = bx - 3; lx <= bx + 3; lx++) {
+          const lz = d * sg, side = lx === bx - 3 || lx === bx + 3;
+          P(lx, y + 4, lz, lx === bx && d === 6 ? B.GLOWSTONE : stripe(lx, a, b2));
+          if (d === 3) continue;   // (the roof hangs over the front)
+          P(lx, y, lz, B.OAK_PLANKS);
+          if (d === 8 || (side && d > 4)) col(lx, lz, y + 1, y + 3, stripe(lx + d, a, b2));
+          else if (side) col(lx, lz, y + 1, y + 3, B.OAK_LOG);
+          else if (d === 4 && counter && Math.abs(lx - bx) <= 2) P(lx, y + 1, lz, B.SPRUCE_PLANKS);
+        }
+      };
+      booth(L.cans[0], -1, RED, WHITE, true);
+      for (let lx = -1; lx <= 1; lx++) P(L.cans[0] + lx, y + 1, -7, B.OAK_PLANKS);   // (the shelf the cans stand on)
+      booth(L.darts[0], -1, W + 11, WHITE, true);
+      for (let lx = -2; lx <= 2; lx++) col(L.darts[0] + lx, -8, y + 1, y + 3, WHITE);   // (a white board behind the balloons)
+      booth(L.gnomes[0], 1, W + 5, WHITE, false);
+      for (let lx = -2; lx <= 2; lx++) for (let lz = 5; lz <= 7; lz++) P(L.gnomes[0] + lx, y + 1, lz, L.holes.some(q => q[0] === lx && q[1] === lz) ? B.COAL_BLOCK : B.OAK_PLANKS);   // (the table the gnomes pop out of)
+      booth(L.prizes[0], 1, W + 4, W + 10, true);
+      [B.BOOKSHELF, B.PUMPKIN, B.BOOKSHELF, B.JACK_O_LANTERN, B.BOOKSHELF].forEach((id, k) => { P(L.prizes[0] - 2 + k, y + 1, 7, B.BOOKSHELF); P(L.prizes[0] - 2 + k, y + 2, 7, k & 1 ? id : W + [6, 0, 3, 0, 5][k]); });   // (shelves of prizes)
+      // the strength tester: a striped tower with a golden bell on top, and a golden plate to stand by
+      col(L.bell[0], L.bell[1], y + 1, y + L.bell[2], yy => stripe(yy - y, RED, WHITE));
+      P(L.bell[0], y + L.bell[2] + 1, L.bell[1], B.GOLD_BLOCK);
+      P(L.bell[0], y, L.bell[1] - 1, B.GOLD_BLOCK);
+      // the bumper cars' floor: black and white squares, a yellow and black kerb with a way in, and a lamp at each corner
+      const [ax0, az0, ax1, az1] = L.cars;
+      for (let lz = az0 - 1; lz <= az1 + 1; lz++) for (let lx = ax0 - 1; lx <= ax1 + 1; lx++) {
+        const edge = lx < ax0 || lx > ax1 || lz < az0 || lz > az1, corner = (lx < ax0 || lx > ax1) && (lz < az0 || lz > az1);
+        P(lx, y, lz, edge ? B.STONE_BRICKS : (lx + lz) & 1 ? B.QUARTZ_BLOCK : W + 15);
+        if (corner) { col(lx, lz, y + 1, y + 3, B.OAK_LOG); P(lx, y + 4, lz, B.GLOWSTONE); }
+        else if (edge && !(lz < az0 && (lx === 15 || lx === 16))) P(lx, y + 1, lz, stripe(lx + lz, W + 4, W + 15));
+      }
+      // the searchlights at the corners, and lamp posts along the paths
+      for (const [lx, lz] of L.lights) { col(lx, lz, y + 1, y + 2, B.STONE_BRICKS); P(lx, y + 3, lz, B.IRON_BLOCK); P(lx, y + 4, lz, B.GLOWSTONE); }
+      for (const [lx, lz] of [[-10, -2], [10, -2], [-10, 2], [10, 2], [-19, 2], [19, -2], [-2, 12], [2, 12], [-4, -6], [4, -6]]) { col(lx, lz, y + 1, y + 3, B.OAK_LOG); P(lx, y + 4, lz, B.GLOWSTONE); }
+      // flowers, here and there on the grass
+      const FL = [B.DANDELION, B.POPPY, B.CORNFLOWER];
+      for (let lz = -HD + 1; lz < HD; lz++) for (let lx = -HW + 1; lx < HW; lx++) {
+        const i = at(lx, y, lz), q = r01(c.x + lx, 913, Z(lz));
+        if (i >= 0 && q < 0.07 && blocks[i] === B.GRASS && blocks[i + 256] === B.AIR) blocks[i + 256] = FL[(q * 1000 | 0) % 3];
+      }
+    }
     function villagesNear(x, z) {
       const gx = Math.floor(x / VCELL), gz = Math.floor(z / VCELL), out = [];
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const v = villageAt(gx + dx, gz + dz); if (v) out.push(v); }
@@ -2171,7 +2352,7 @@ function genModule(B, P) {
       }
       return [0.5, 90, 0.5];
     }
-    return { generate, spawn, column, villagesNear, nearestVillage, dungeons: DG };
+    return { generate, spawn, column, villagesNear, nearestVillage, dungeons: DG, carnivalSpots, carnivalSite };
   }
 
   /* ========== Map 2: Sky Islands ========== */
@@ -2470,6 +2651,12 @@ function genModule(B, P) {
     }
     return null;
   }
+  /* the carnival (where it is in this world, if anywhere), and its spots that touch any of the given chunks */
+  function carnival(map, seed, blocked) { return map === 'valley' ? getGen(map, seed).carnivalSite(new Set(blocked || [])) : null; }
+  function carnivalTouching(map, seed, chunks) {
+    if (map !== 'valley') return [];
+    return getGen(map, seed).carnivalSpots().filter(c => chunks.some(([cx, cz]) => [c.bbox, c.path].some(bb => bb[2] >= cx * 16 && bb[0] <= cx * 16 + 15 && bb[3] >= cz * 16 && bb[1] <= cz * 16 + 15))).map(c => c.id);
+  }
   function findVillage(map, seed, x, z, blocked) { return map === 'valley' ? getGen(map, seed).nearestVillage(x, z, new Set(blocked || [])) : null; }
   /* dungeons whose tower, stairs or room overlap any of the given chunks (kept out of what was built before there were dungeons) */
   function dungeonsTouching(map, seed, chunks) {
@@ -2505,7 +2692,7 @@ function genModule(B, P) {
     const bio = map === 'valley' ? getGen(map, seed).column(Math.floor(x), Math.floor(z)) >> 8 : map === 'sky' ? getGen(map, seed).biomeAt(Math.floor(x), Math.floor(z)) : PLAINS;
     return bio === DESERT ? 0 : bio === SNOWY || bio === PEAKS || bio === FROZEN ? 2 : 1;
   }
-  return { generateChunk, spawnPoint, computeLight, makeNoise, mulberry32, hash3, villagesTouching, storesTouching, findStore, planetLanding: GEN3.planetLanding, nearestRover: GEN3.nearestRover, findVillage, dungeonsTouching, findDungeon, dungeonHere, dungeonsNear, climateAt, hogwarts: GEN3.HW, falls: GEN3.FF, ghost: GEN3.GB, marsw: GEN3.MW, marsTouching: (seed, chunks) => GEN3.marsTouching(chunks), nearestRuin: GEN3.nearestRuin, marsTracks: GEN3.marsTracks, trackNear: GEN3.trackNear, marsGround: (seed, x, z) => getGen('marsworld', seed).column(Math.floor(x), Math.floor(z)), life: GEN3.LC, ghostGround: (seed, x, z) => getGen('ghost', seed).column(Math.floor(x), Math.floor(z)), fallsGround: (seed, x, z) => getGen('falls', seed).column(Math.floor(x), Math.floor(z)) };
+  return { generateChunk, spawnPoint, computeLight, makeNoise, mulberry32, hash3, villagesTouching, storesTouching, findStore, planetLanding: GEN3.planetLanding, nearestRover: GEN3.nearestRover, findVillage, carnival, carnivalTouching, carnL: CARNL, dungeonsTouching, findDungeon, dungeonHere, dungeonsNear, climateAt, hogwarts: GEN3.HW, falls: GEN3.FF, ghost: GEN3.GB, marsw: GEN3.MW, marsTouching: (seed, chunks) => GEN3.marsTouching(chunks), nearestRuin: GEN3.nearestRuin, marsTracks: GEN3.marsTracks, trackNear: GEN3.trackNear, marsGround: (seed, x, z) => getGen('marsworld', seed).column(Math.floor(x), Math.floor(z)), life: GEN3.LC, ghostGround: (seed, x, z) => getGen('ghost', seed).column(Math.floor(x), Math.floor(z)), fallsGround: (seed, x, z) => getGen('falls', seed).column(Math.floor(x), Math.floor(z)) };
 }
 
 /* ---- 02b-gen3.js ---- */
@@ -4882,6 +5069,7 @@ function buildSkins() {
     armorer: { robe: C('#3a3a42'), robeDk: C('#24242a'), apron: C('#5a5a5a'), belt: C('#8a6a3c'), hat: 'cap' },
     fisherman: { robe: C('#3a7a78'), robeDk: C('#285a58'), hat: 'straw', belt: C('#5a3a1a') },
     shopkeeper: { robe: C('#2a6ad0'), robeDk: C('#1a4a9a'), apron: C('#f2d24a'), hat: 'cap' },
+    carnie: { robe: C('#d8303a'), robeDk: C('#a01c28'), apron: C('#f6f6f6'), trim: C('#ffd23a'), hat: 'straw' },   // (the carnival's people: red and white, with a straw hat)
   };
   for (const prof in VILLAGER_LOOKS) addSkin('villager_' + prof, S => paintVillager(S, VILLAGER_LOOKS[prof]));
   // --- Endermen: tall and black, purple eyes; the jaw drops when one is angry ---
@@ -4992,7 +5180,7 @@ function buildSkins() {
   buildSkins5();
   buildSkins6();
   buildSkins7();
-  buildSkins8();
+  buildSkins8(); buildCarnivalSkins();
   addSkin('item_glint', S => { /* reserved */ });
 }
 /* a player's face as a small picture, for menus */
@@ -7280,7 +7468,7 @@ function humanoid(name, skin, scale, extras) {
   ].concat(extras || []));
 }
 const PLAYER_SKINS = ['declan', 'sister'];
-const VILLAGER_PROFS = ['farmer', 'butcher', 'toolsmith', 'shepherd', 'mason', 'cleric', 'librarian', 'armorer', 'fisherman', 'shopkeeper'];   // (new jobs go on the end: playing together sends their numbers)
+const VILLAGER_PROFS = ['farmer', 'butcher', 'toolsmith', 'shepherd', 'mason', 'cleric', 'librarian', 'armorer', 'fisherman', 'shopkeeper', 'carnie'];   // (new jobs go on the end: playing together sends their numbers)
 function playerModelFor(skin) { return MODELS['player_' + skin] || MODELS.player; }
 function buildModels() {
   humanoid('player', 'declan', 0.9375 / 16);
@@ -7390,7 +7578,7 @@ function buildModels() {
   buildModels5();
   buildModels6();
   buildModels7();
-  buildModels8();
+  buildModels8(); buildCarnivalModels();
   defModel('pig', 'pig', 1 / 16, [
     { name: 'head', box: [-4, 8, 6, 8, 8, 8], uv: [0, 0], pivot: [0, 12, 6] },
     { name: 'snout', box: [-2, 9, 14, 4, 3, 1], uv: [32, 0], pivot: [0, 12, 6], follow: 'head' },
@@ -8470,10 +8658,86 @@ function buildItemTiles8() {
     for (let y = 4; y < 13; y++) for (let x = 5; x < 11; x++) p.px(x, y, (x + y * 2) % 5 < 2 ? C('#c86aff') : (x * y) % 3 ? C('#8a2ae0') : C('#5a12a8'));
     p.px(12, 2, C('#ffe04a')); p.px(13, 1, C('#fff6c0')); p.px(13, 3, C('#ff9a2a'));
   });
+  // prizes at the carnival: a striped box of popcorn, and pink cotton candy on a stick
+  addTile('popcorn', p => {
+    for (let y = 7; y < 15; y++) for (let x = 4 + (y > 12 ? 1 : 0); x < 12 - (y > 12 ? 1 : 0); x++) p.px(x, y, (x & 1) ? C('#e8303a') : C('#f6f6f6'));
+    for (const [x, y] of [[4, 6], [6, 5], [8, 6], [10, 5], [11, 6], [5, 4], [7, 3], [9, 4], [6, 6], [9, 6], [7, 5], [5, 6]]) p.px(x, y, (x + y) % 3 ? C('#fff2b8') : C('#ffe07a'));
+  });
+  addTile('cotton_candy', p => {
+    for (let y = 9; y < 15; y++) p.px(7 + (y > 11 ? 1 : 0), y, C('#e8dcc0'));
+    for (let y = 1; y < 10; y++) for (let x = 3; x < 13; x++) { const dx = x - 7.5, dy = y - 5; if (dx * dx + dy * dy * 1.2 < 20) p.px(x, y, (x * 5 + y * 3) % 4 === 0 ? C('#ffd0ea') : (x + y) % 5 === 0 ? C('#e86ab8') : C('#ff9ad4')); }
+  });
 }
 function buildSkins8() {
+  // your helper: a round little light with a friendly face (painted pale, and tinted its own colour); its halo and
+  // sash are gold rings, its wings white, and its crown gold with a red gem
+  addSkin('buddy', S => {
+    paintBox(S, 0, 0, 6, 6, 6, (f, x, y, fw, fh) => {
+      if (f === 'front') {
+        if ((x === 1 || x === 4) && (y === 2 || y === 3)) return y === 2 ? C('#3a3a48') : C('#16161e');
+        if (y === 4 && x >= 2 && x <= 3) return C('#5a4a4a');
+        if (y === 3 && (x === 0 || x === 5)) return C('#ffd0d8');
+      }
+      return f === 'top' ? C('#ffffff') : f === 'bottom' ? C('#c8c8d0') : y === 0 ? C('#ffffff') : y === fh - 1 ? C('#d4d4dc') : S.jit(C('#f0f0f4'), 4);
+    });
+    paintBox(S, 0, 14, 8, 1, 8, (f, x, y, fw, fh) => (f === 'top' || f === 'bottom') && x > 0 && x < fw - 1 && y > 0 && y < fh - 1 ? null : (x + y) % 3 === 0 ? C('#fff6b0') : C('#ffd23a'));
+    paintBox(S, 0, 24, 1, 4, 3, (f, x, y) => y === 3 ? C('#c8d8f0') : C('#ffffff'));
+    paintBox(S, 10, 24, 4, 2, 4, (f, x, y) => f === 'top' || f === 'bottom' ? C('#e8b830') : y === 0 && x % 2 ? null : f === 'front' && y === 1 && (x === 1 || x === 2) ? C('#e83a4a') : C('#ffd23a'));
+  });
+}
+function buildCarnivalSkins() {
+  // the carnival (see 12s-carnival.js): the Ferris wheel's girders, bulbs and seats, and the things in the games
+  addSkin('carnival', S => {
+    const W = () => S.jit(C('#f2f2f2'), 3);
+    paintBox(S, 0, 0, 16, 2, 2, W);   // a girder (tinted)
+    paintBox(S, 40, 0, 3, 3, 3, () => C('#ffffff'));   // a bulb (tinted)
+    paintBox(S, 0, 6, 5, 6, 5, (f, x, y) => f === 'top' || f === 'bottom' ? C('#b8bcc4') : y === 0 || y === 5 ? C('#c8ccd4') : y === 2 || y === 3 ? C('#f6f6f6') : C('#d8303a'));   // a can
+    paintBox(S, 24, 6, 3, 3, 3, (f, x, y) => (x + y) & 1 ? C('#ffffff') : C('#e6e6e6'));   // a ball, or a dart (tinted)
+    paintBox(S, 40, 6, 6, 3, 4, (f, x, y) => y === 1 ? C('#ffd23a') : C('#d8303a'));   // the strength tester's puck
+    paintBox(S, 0, 18, 8, 9, 8, (f, x, y, fw, fh) => (f === 'front' || f === 'right') && x >= 1 && x <= 2 && y >= 1 && y <= 2 ? C('#ffffff') : y === fh - 1 && f !== 'top' && f !== 'bottom' ? C('#c8c8c8') : C('#ececec'));   // a balloon (tinted)
+    paintBox(S, 34, 18, 1, 6, 1, () => C('#9a9a9a'));   // its string
+    paintBox(S, 40, 18, 1, 15, 1, () => C('#8a8e96'));   // a seat's corner post
+    paintBox(S, 46, 18, 1, 3, 1, () => C('#6a6e76'));   // what it hangs by
+    paintBox(S, 0, 36, 12, 5, 7, (f, x, y) => f === 'top' ? C('#7a5a3a') : y === 1 ? C('#ffffff') : C('#e0e0e0'));   // a seat's tub (tinted)
+    paintBox(S, 0, 48, 14, 1, 9, (f, x, y) => f === 'top' || f === 'bottom' ? ((x >> 1) & 1 ? C('#ffffff') : C('#d8d8d8')) : C('#ffffff'));   // its roof (tinted)
+  });
+  // a bumper car, and a searchlight's beam
+  addSkin('carncar', S => {
+    paintBox(S, 0, 0, 9, 3, 12, (f, x, y, fw, fh) => f === 'top' ? (x >= 2 && x <= 6 && y >= 4 && y <= 9 ? C('#3a3a42') : y <= 1 ? C('#ffffff') : C('#e8e8e8')) : y === 1 ? C('#ffffff') : C('#dcdcdc'));   // the body (tinted)
+    paintBox(S, 44, 0, 1, 12, 1, () => C('#8a8e96'));   // the pole at the back
+    paintBox(S, 48, 0, 3, 1, 3, () => C('#26262c'));   // the steering wheel
+    paintBox(S, 48, 6, 7, 4, 1, () => C('#4a4a52'));   // the seat's back
+    paintBox(S, 0, 16, 11, 1, 14, () => C('#26262c'));   // the rubber bumper all round
+    paintBox(S, 0, 40, 2, 16, 2, () => C('#ffffff'));
+    paintBox(S, 8, 40, 4, 16, 4, () => C('#ffffff'));
+    paintBox(S, 24, 40, 6, 16, 6, () => C('#ffffff'));
+  });
+}
+function buildCarnivalModels() {
+  defModel('carn_beam', 'carnival', 1 / 16, [{ name: 'b', box: [0, -1, -1, 16, 2, 2], uv: [0, 0], tint: true }]);
+  defModel('carn_bulb', 'carnival', 1 / 16, [{ name: 'b', box: [-1.5, -1.5, -1.5, 3, 3, 3], uv: [40, 0], tint: true }]);
+  defModel('carn_can', 'carnival', 1 / 16, [{ name: 'b', box: [-2.5, 0, -2.5, 5, 6, 5], uv: [0, 6], pivot: [0, 3, 0] }]);
+  defModel('carn_ball', 'carnival', 1 / 16, [{ name: 'b', box: [-1.5, -1.5, -1.5, 3, 3, 3], uv: [24, 6], tint: true }]);
+  defModel('carn_puck', 'carnival', 1 / 16, [{ name: 'b', box: [-3, 0, -2, 6, 3, 4], uv: [40, 6] }]);
+  defModel('carn_balloon', 'carnival', 1 / 16, [{ name: 'b', box: [-4, 0, -4, 8, 9, 8], uv: [0, 18], tint: true }, { name: 's', box: [-0.5, -6, -0.5, 1, 6, 1], uv: [34, 18] }]);
+  defModel('carn_seat', 'carnival', 1 / 8, [
+    { name: 'tub', box: [-6, -22, -3.5, 12, 5, 7], uv: [0, 36], tint: true },
+    { name: 'roof', box: [-7, -2, -4.5, 14, 1, 9], uv: [0, 48], tint: true },
+    { name: 'posts', boxes: [[-6, -17, -3.5, 1, 15, 1, 40, 18], [5, -17, -3.5, 1, 15, 1, 40, 18], [-6, -17, 2.5, 1, 15, 1, 40, 18], [5, -17, 2.5, 1, 15, 1, 40, 18], [-0.5, -1, -0.5, 1, 1, 1, 46, 18]] },
+  ]);
+  defModel('carn_car', 'carncar', 1 / 8, [
+    { name: 'body', box: [-4.5, 1, -6, 9, 3, 12], uv: [0, 0], tint: true },
+    { name: 'trim', boxes: [[-5.5, 0, -7, 11, 1, 14, 0, 16], [-0.5, 4, 5, 1, 12, 1, 44, 0], [-1.5, 4, -3.5, 3, 1, 3, 48, 0], [-3.5, 4, 3, 7, 4, 1, 48, 6]] },
+  ]);
+  defModel('carn_ray', 'carncar', 1, [{ name: 'r', boxes: [[-1, 0, -1, 2, 16, 2, 0, 40], [-2, 16, -2, 4, 16, 4, 8, 40], [-3, 32, -3, 6, 16, 6, 24, 40]] }]);
 }
 function buildModels8() {
+  const body = { name: 'body', box: [-3, 0, -3, 6, 6, 6], uv: [0, 0], tint: true };
+  const halo = { name: 'halo', box: [-4, 8, -4, 8, 1, 8], uv: [0, 14], pivot: [0, 8, 0] };
+  const wings = [{ name: 'lwing', box: [-4, 2, -1, 1, 4, 3], uv: [0, 24], pivot: [-3, 4, 0] }, { name: 'rwing', box: [3, 2, -1, 1, 4, 3], uv: [0, 24], pivot: [3, 4, 0] }];
+  const sash = { name: 'sash', box: [-4, 1, -4, 8, 1, 8], uv: [0, 14], pivot: [0, 1, 0] };
+  const crown = { name: 'crown', box: [-2, 6, -2, 4, 2, 4], uv: [10, 24] };
+  [[body], [body, halo], [body, halo].concat(wings), [body, halo, sash].concat(wings), [body, halo, sash, crown].concat(wings)].forEach((parts, k) => defModel('buddy_' + (k + 1), 'buddy', 0.6 / 16, parts));   // (one for each level)
 }
 
 /* ---- 08-render.js ---- */
@@ -8965,7 +9229,7 @@ function spawnMob(game, type, x, y, z, opts) {
   e.w = d.w; e.h = d.h; e.hp = d.hp; e.mob = true;
   if (type === 'villager') {
     const o = opts || {};
-    e.prof = VILLAGER_PROFS.includes(o.prof) ? o.prof : VILLAGER_PROFS[randInt(0, VILLAGER_PROFS.length - 2)];   // (any job but a shopkeeper's: they keep a store)
+    e.prof = VILLAGER_PROFS.includes(o.prof) ? o.prof : VILLAGER_PROFS[randInt(0, VILLAGER_PROFS.indexOf('shopkeeper') - 1)];   // (any job but a shopkeeper's or a carnival's: they keep a store, or a stall)
     e.home = o.home || [x, z]; e.village = o.village || null; e.vseed = o.vseed !== undefined ? o.vseed : randInt(0, 99999);
   }
   if (type === 'magma') {   // small or big (see mobMaxHp)
@@ -9450,6 +9714,7 @@ function spawnTick(game) {
   if (world.map === 'nether') { netherSpawnTick(game); return; }
   if (isSpace(world.map)) return;   // (nothing lives on the Moon or the other planets)
   spawnerTick(game);   // (a dungeon's monster spawners)
+  carnSpawnTick(game);   // (the carnival's people: see 12s-carnival.js)
   if (world.map === 'hogwarts') { snitchTick(game); studentTick(game); qmatchTick(game); }
   if (world.map === 'falls') fallsSpawnTick(game);
   if (world.map === 'ghost') { ghostSpawnTick(game); return; }   // (spooky, but no monsters)
@@ -9616,6 +9881,8 @@ function drawEntities(game, s, t, cam) {
   }
   drawTraps(cam);   // (a ghost trap, open under a ghost)
   drawRace(cam, t);   // (the pickup boxes over a race track)
+  drawBuddies(game, t, cam);   // (everyone's helper, floating beside them: see 12o-buddy.js)
+  drawCarnival(game, s, t, cam);   // (the Ferris wheel and the carnival's games)
   if ((game.view > 0 || CAMS.pass) && game.player.alive) drawPlayerModel(game, s, t, cam);   // (and on a security camera's monitor)
   if (MP.remotes.size) drawRemotePlayers(game, s, t, cam);
   entityBegin(texTiles);
@@ -14170,7 +14437,7 @@ function drawTank(e, base) {
 
 /* ---- 09v-villagers.js ---- */
 /* ===================== Villagers and trading ===================== */
-const PROF_NAMES = { farmer: 'Farmer', butcher: 'Butcher', toolsmith: 'Toolsmith', shepherd: 'Shepherd', mason: 'Mason', cleric: 'Cleric', librarian: 'Librarian', armorer: 'Armorer', fisherman: 'Fisherman', shopkeeper: 'Shopkeeper' };
+const PROF_NAMES = { farmer: 'Farmer', butcher: 'Butcher', toolsmith: 'Toolsmith', shepherd: 'Shepherd', mason: 'Mason', cleric: 'Cleric', librarian: 'Librarian', armorer: 'Armorer', fisherman: 'Fisherman', shopkeeper: 'Shopkeeper', carnie: 'Carnival Helper' };
 
 /* Each job buys something easy to collect for emeralds, and sells useful things for emeralds. */
 function tradesFor(prof, vseed) {
@@ -14298,7 +14565,7 @@ function villagerSteer(game, e, dt) {
     return [-Math.sin(e.yaw), -Math.cos(e.yaw), 1.8];
   }
   if (e.tradeT > 0 && near) { e.yaw = Math.atan2(-(near.x - e.x), -(near.z - e.z)); e.moving = false; return [0, 0, 0]; }
-  if (e.prof === 'shopkeeper' && e.home) {   // a shopkeeper stays behind the counter, looking at whoever comes in
+  if ((e.prof === 'shopkeeper' || e.prof === 'carnie') && e.home) {   // a shopkeeper stays behind the counter, looking at whoever comes in (and the carnival's people keep to their stalls)
     e.moving = false;
     const hx = e.home[0] - e.x, hz = e.home[1] - e.z, hd = Math.hypot(hx, hz);
     if (hd > 0.6) { e.moving = true; e.yaw = Math.atan2(-hx, -hz); return [hx / hd, hz / hd, 0.4]; }
@@ -15480,7 +15747,7 @@ class Player {
     if (this.chill > 0) this.chill -= dt;
     if (this.partyT > 0) this.partyT -= dt;
     if (this.riding) rideControls(game, this, fx, fz, inp, dt);
-    if (this.riding) { this.vy = 0; this.fallDist = 0; this.onGround = true; this.sprinting = false; liquidAt(world, this); }
+    if (this.riding || carnHold(game, this, fx, fz, inp, dt)) { this.vx = this.riding ? this.vx : 0; this.vz = this.riding ? this.vz : 0; this.vy = 0; this.fallDist = 0; this.onGround = true; this.sprinting = false; liquidAt(world, this); }   // (in a car and so on; or on the Ferris wheel or in a bumper car: see 12s-carnival.js)
     else {
     if ((inp.sprint || inp.joySprint) && fz > 0.5 && !this.sneaking && (this.food > 6 || creative)) this.sprinting = true;
     if (fz <= 0.2 || this.sneaking || (this.collidedH && !this.flying)) this.sprinting = false;
@@ -15638,6 +15905,7 @@ class Player {
     if (this.blockJolt > 0) this.blockJolt -= dt;
     if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.blocking = false; this.blockT = 0; return; }
     this.pickTarget();
+    if (carnInteract(game, this, inp)) { this.mining = null; return; }   // (playing a game at the carnival: a tap throws, or bops)
     const held = this.held(), hid = held ? held.id : 0;
     // a raised shield: held in the hand, or in the off-hand slot while the hand has nothing else to do
     const shield = shieldHand(this), tgtUse = this.target && !this.sneaking && this.isInteractive(this.target.id);
@@ -15697,6 +15965,12 @@ class Player {
       inp.use = false; inp.usePressed = false;
       return;
     }
+    // tap a Hogwarts student who has a quest for you (or is waiting for one you took)
+    if (inp.use && inp.usePressed && tEnt && tEnt.type === 'student' && this.useCd <= 0 && !tEnt.dead && questTalk(tEnt)) {
+      this.swing(); this.useCd = 0.4;
+      inp.use = false; inp.usePressed = false;
+      return;
+    }
     // tap your alien pet: feed it, or tell it to sit or follow
     if (inp.use && inp.usePressed && tEnt && tEnt.type === 'blip' && this.useCd <= 0 && !tEnt.dead) {
       this.swing(); petTap(game, this, tEnt, hid, creative); this.useCd = 0.4;
@@ -15710,7 +15984,7 @@ class Player {
       return;
     }
     if (inp.use && tEnt && tEnt.type === 'villager' && this.useCd <= 0 && !tEnt.dead) {
-      this.swing(); openTrade(tEnt); this.useCd = 0.3;
+      this.swing(); if (tEnt.prof === 'carnie') carnieTap(game, tEnt); else if (!questTalk(tEnt, ['Trade instead', () => openTrade(tEnt)])) openTrade(tEnt); this.useCd = 0.3;   // (a villager with a quest asks first; the carnival's people run its rides and games)
       inp.use = false; inp.usePressed = false;
       return;
     }
@@ -16787,6 +17061,29 @@ Object.assign(SFX, {
   meteorThump: (v, p) => { tone({ f: 90, fEnd: 40, dur: 0.5, type: 'sine', vol: 0.2 * v, pan: p }); nz({ f: 300, fEnd: 100, q: 0.7, dur: 0.6, vol: 0.16 * v, pan: p }); },
 });
 
+/* ---- 11g-audio8.js ---- */
+/* ===================== Sounds for the eighth wish list (added to SFX; see 11-audio.js) ===================== */
+Object.assign(SFX, {
+  // your helper: a little chirp when it talks, a fanfare when it grows, a ping of warning, and a sparkle when it dazzles a monster
+  buddyChirp: (v, p) => { [1568, 2093].forEach((f, i) => tone({ f, fEnd: f * 1.1, dur: 0.07, type: 'sine', vol: 0.04 * v, when: i * 0.08, pan: p })); },
+  buddyLevel: (v, p) => { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone({ f, dur: 0.16, type: 'triangle', vol: 0.07 * v, when: i * 0.09, pan: p })); },
+  buddyWarn: (v, p) => { [1320, 1320].forEach((f, i) => tone({ f, dur: 0.09, type: 'square', vol: 0.035 * v, lp: 3000, when: i * 0.14, pan: p })); },
+  questTake: (v, p) => { [659, 880, 1319].forEach((f, i) => tone({ f, dur: 0.14, type: 'triangle', vol: 0.07 * v, when: i * 0.1, pan: p })); },
+  // the carnival: a throw, a can going over, a balloon popping, a gnome popping up and being bopped, the strength
+  // tester's thud and its bell, bumper cars bumping, tickets won, and a snatch of the organ's tune
+  carnThrow: (v, p) => { nz({ f: 1800, q: 1, dur: 0.12, vol: 0.06 * v, pan: p }); },
+  carnCan: (v, p) => { [820, 1240].forEach((f, i) => tone({ f: f + Math.random() * 60, fEnd: f * 0.7, dur: 0.12, type: 'square', vol: 0.05 * v, lp: 2600, when: i * 0.03, pan: p })); nz({ f: 3000, q: 2, dur: 0.08, vol: 0.05 * v, pan: p }); },
+  carnPop: (v, p) => { nz({ f: 2400, q: 0.7, dur: 0.07, vol: 0.14 * v, pan: p }); tone({ f: 520, fEnd: 120, dur: 0.07, type: 'square', vol: 0.05 * v, pan: p }); },
+  carnUp: (v, p) => { tone({ f: 500, fEnd: 900, dur: 0.09, type: 'sine', vol: 0.04 * v, pan: p }); },
+  carnBop: (v, p) => { tone({ f: 260, fEnd: 110, dur: 0.12, type: 'triangle', vol: 0.1 * v, pan: p }); [1320, 1760].forEach((f, i) => tone({ f, dur: 0.06, type: 'sine', vol: 0.04 * v, when: 0.08 + i * 0.07, pan: p })); },
+  carnThud: (v, p) => { tone({ f: 150, fEnd: 60, dur: 0.16, type: 'sine', vol: 0.14 * v, pan: p }); nz({ f: 400, q: 1, dur: 0.08, vol: 0.06 * v, pan: p }); },
+  carnBell: (v, p) => { [2093, 2637, 4186].forEach(f => tone({ f, dur: 0.9, type: 'sine', vol: 0.06 * v, pan: p })); },
+  carnBump: (v, p) => { tone({ f: 180, fEnd: 420, dur: 0.14, type: 'triangle', vol: 0.1 * v, pan: p }); nz({ f: 900, q: 1, dur: 0.06, vol: 0.05 * v, pan: p }); },
+  carnWin: (v, p) => { [784, 988, 1175, 1568].forEach((f, i) => tone({ f, dur: 0.13, type: 'square', vol: 0.045 * v, lp: 3200, when: i * 0.08, pan: p })); },
+  carnTune: (v, p) => { [523, 659, 784, 659, 698, 880, 784, 0, 659, 587, 523].forEach((f, i) => { if (f) { tone({ f, dur: 0.2, type: 'square', vol: 0.016 * v, lp: 1800, when: i * 0.22, pan: p }); tone({ f: f / 2, dur: 0.2, type: 'triangle', vol: 0.02 * v, when: i * 0.22, pan: p }); } }); },
+  buddyZap: (v, p) => { tone({ f: 2400, fEnd: 900, dur: 0.25, type: 'sine', vol: 0.06 * v, pan: p }); nz({ f: 5000, q: 2, dur: 0.15, vol: 0.05 * v, pan: p }); },
+});
+
 /* ---- 12-ui.js ---- */
 /* ===================== Interface ===================== */
 const ui = { dirty: true, cursor: null, screen: 'scr-title', inv: null, hoverRef: null, hbEls: [], hearts: -1, food: -1, air: -1, armor: -1, xp: -1, nameT: 0, toastT: 0, back: 'scr-title', px: 0, py: 0 };
@@ -17634,6 +17931,7 @@ function setupTouch() {
   el('chat-input').addEventListener('blur', () => { if (game.touchOn) setTimeout(() => { if (game.chatOpen && document.activeElement !== el('chat-input')) game.closeChat(); }, 200); });
   hold('tb-inv', () => game.toggleInventory());
   hold('tb-view', () => game.cycleView());
+  el('tb-buddy').addEventListener('click', e => { e.preventDefault(); openBuddyMenu(); });   // (a plain tap, so the iPad keyboard may open for its name)
   hold('tb-pause', () => game.pause());
   hold('tb-spell', () => nextSpell(game));
   hold('tb-fly', () => { if (game.mode === 'creative') { game.player.flying = !game.player.flying; toast(game.player.flying ? 'Flying' : 'Walking', 1); } });
@@ -19313,6 +19611,7 @@ function martianSteer(game, e, dt) {
 function martianTap(game, pl, e, hid, creative) {
   if (e.marshal !== undefined) { openRaceMenu(e.marshal); return; }
   e.waveT = 1.5;
+  if (!MARS_FOOD().includes(hid) && questTalk(e)) return;   // (a Martian with a quest, when you are not holding a present for it)
   if (!MARS_FOOD().includes(hid)) { sfx('martianHi', e.x, e.y + 1, e.z); toast('Martians love things from Earth! Give one an apple, some bread or a flower and it gives you a present.', 3.5); return; }
   if (e.fedAt > game.t) { sfx('martianHi', e.x, e.y + 1, e.z); toast('This Martian is still admiring the last present. Ooooh!', 2.5); return; }
   if (!creative) pl.consumeHeld(1);
@@ -20439,12 +20738,215 @@ class Link {
   }
 }
 
+/* ---- 12o-buddy.js ---- */
+/* ===================== Your helper (the eighth wish list) ===================== */
+// Everyone has a little glowing helper of their own that floats along beside them, in a colour they pick and with a
+// name they give it. It belongs to the player, not to a world: it is kept on their own iPad and comes along to every
+// world, their own or someone else's. It never gets bigger (it fits wherever you do, and is never in the way: it is
+// only drawn beside you); growing shows as a halo, wings, a sash and a crown. It grows by doing things together, and
+// each level brings a new way of helping:
+//   1  lights up dark places, and keeps you company
+//   2  warns you when a monster is near, and knows the way home
+//   3  brings things lying on the ground over to you
+//   4  mends your hearts little by little, and catches you when you fall
+//   5  dazzles monsters that come too close
+// It is always friendly. The round Helper button (or H) opens its page: name, colour, how far to the next level, the
+// way home, and "have a rest" to put it away.
+const BUDDY_COLORS = [['Gold', '#ffd24a'], ['Blue', '#5ab4ff'], ['Pink', '#ff8ad0'], ['Green', '#6ae07a'], ['Purple', '#b98aff'], ['Orange', '#ff9a4a']];   // (new colours go on the end)
+const BUDDY_SPARK = [5, 2, 4, 1, 3, 0];   // (which sparkle goes with each colour)
+const BUDDY_LEVELS = [0, 60, 180, 400, 800];   // what it takes to be level 1, 2, 3, 4 and 5
+const BUDDY_POWERS = ['Lights up dark places, and keeps you company', 'Warns you when a monster is near, and knows the way home', 'Brings things lying on the ground over to you', 'Mends your hearts little by little, and catches you when you fall', 'Dazzles monsters that come too close'];
+const BUDDY_CHAT = ['What shall we build today, %?', 'I like it here.', 'You are doing really well, %!', 'Ooh, what is over there?', 'I am right beside you.', 'This is fun!', 'Have you had something to eat, %?', 'I wonder what is under that hill.'];
+const BUD = { x: 0, y: 0, z: 0, set: false, sayT: 50, warnT: 0, scanT: 0, healT: 0, zapT: 0, xpT: 0, saveT: 0, mined: -1, kills: -1, crafted: -1, hp: 20, hurtAt: -99, caught: false, dirty: false, level: 0 };
+function buddy() {
+  let b = PROFILE.buddy;
+  if (!b || typeof b !== 'object') b = PROFILE.buddy = { on: 1, c: randInt(0, BUDDY_COLORS.length - 1), xp: 0, name: '' };
+  b.c = clamp(b.c | 0, 0, BUDDY_COLORS.length - 1); b.xp = clamp(+b.xp || 0, 0, 1e6); b.name = cleanName(b.name).slice(0, 12);
+  return b;
+}
+const buddyName = () => buddy().name || 'Glim';
+const buddyLevelOf = xp => { let l = 1; for (let i = 1; i < BUDDY_LEVELS.length; i++) if (xp >= BUDDY_LEVELS[i]) l = i + 1; return l; };
+const buddyLevel = () => buddyLevelOf(buddy().xp);
+const buddyOut = () => !!buddy().on && game.state === 'playing' && game.player.alive;
+const buddyHex = () => BUDDY_COLORS[buddy().c][1];
+/* what the others are told about your helper, along with where you are: is it out, its colour and its level */
+const buddyState = () => { const b = buddy(); return b.on ? 1 | (b.c << 1) | ((buddyLevel() - 1) << 4) : 0; };
+function buddySay(text, quiet) {
+  chat(buddyName() + ': ' + text.replace('%', playerName()), buddyHex());
+  if (!quiet) sfx('buddyChirp', BUD.x, BUD.y, BUD.z);
+}
+function buddyXp(n) {
+  const b = buddy(), before = buddyLevelOf(b.xp);
+  b.xp += n; BUD.dirty = true;
+  const now = buddyLevelOf(b.xp);
+  if (now > before) {   // it grew!
+    saveProfile(); BUD.dirty = false;
+    bigText(buddyName() + ' grew! Level ' + now, 2.5);
+    sfx('buddyLevel'); partyEffect(BUD.x, BUD.y, BUD.z);
+    buddySay('I can do something new! ' + BUDDY_POWERS[now - 1] + '.', true);
+  }
+}
+/* where it floats: ahead of you and off to your right (at the edge of what you see, never in the way), bobbing */
+function buddySpot(x, y, z, yaw, t, ph) {
+  return [x - Math.sin(yaw) * 1.5 + Math.cos(yaw) * 1.0, y + 1.3 + Math.sin(t * 2.2 + ph) * 0.08, z - Math.cos(yaw) * 1.5 - Math.sin(yaw) * 1.0];
+}
+const aMonster = type => { const n = mobName(type).toLowerCase(); return (/^[aeiou]/.test(n) ? 'An ' : 'A ') + n; };
+function buddyTick(game, dt) {
+  const b = buddy(), pl = game.player, w = game.world;
+  if (game.state !== 'playing' || !w) return;
+  const tb = el('tb-buddy');
+  if (tb && tb.hidden) tb.hidden = false;
+  if (!b.met) {
+    b.met = 1; saveProfile();
+    chat('A little light floats up to you. It is your very own helper! Tap the Helper button' + (game.touchOn ? '' : ' (or press H)') + ' to give it a name and pick its colour. The more you do together, the more it can help you.', buddyHex());
+  }
+  if (!buddyOut()) { BUD.set = false; return; }
+  // floating along beside you
+  const [tx, ty, tz] = buddySpot(pl.x, pl.y, pl.z, pl.yaw, game.t, 0), k = Math.min(1, dt * 5);
+  if (!BUD.set || Math.hypot(tx - BUD.x, ty - BUD.y, tz - BUD.z) > 14) { BUD.x = tx; BUD.y = ty; BUD.z = tz; BUD.set = true; }
+  else { BUD.x += (tx - BUD.x) * k; BUD.y += (ty - BUD.y) * k; BUD.z += (tz - BUD.z) * k; }
+  if (Math.random() < dt * 5 && PARTICLES.length < 1400) PARTICLES.push({ x: BUD.x + randRange(-0.15, 0.15), y: BUD.y + randRange(-0.05, 0.25), z: BUD.z + randRange(-0.15, 0.15), vx: 0, vy: -0.25, vz: 0, life: 0.6, tile: TILE['laser_' + BUDDY_SPARK[b.c]], u: 0, v: 0, us: 16, size: 0.035, grav: 0, bright: 1 });
+  // growing: time together, and the things you do
+  const S = game.stats, lvl = buddyLevel();
+  if (BUD.mined < 0) { BUD.mined = S.mined | 0; BUD.kills = S.kills | 0; BUD.crafted = S.crafted | 0; BUD.hp = pl.health; }
+  if ((BUD.xpT += dt) >= 10) { BUD.xpT = 0; buddyXp(1); }
+  const dm = (S.mined | 0) - BUD.mined, dk = (S.kills | 0) - BUD.kills, dc = (S.crafted | 0) - BUD.crafted;
+  if (dm > 0) buddyXp(Math.min(dm, 5) * 0.25);
+  if (dk > 0) buddyXp(Math.min(dk, 3) * 3);
+  if (dc > 0) buddyXp(Math.min(dc, 4) * 0.5);
+  BUD.mined = S.mined | 0; BUD.kills = S.kills | 0; BUD.crafted = S.crafted | 0;
+  if ((BUD.saveT += dt) > 30) { BUD.saveT = 0; if (BUD.dirty) { BUD.dirty = false; saveProfile(); } }
+  if (pl.health < BUD.hp) BUD.hurtAt = game.t;
+  BUD.hp = pl.health;
+  const busy = game.uiOpen || game.paused || !!RACE;
+  // 1: company
+  if ((BUD.sayT -= dt) <= 0 && !busy) {
+    BUD.sayT = randRange(100, 220);
+    const night = game.dim === 'over' && w.time > 0.52 && w.time < 0.6;
+    buddySay(pl.health <= 8 ? 'You are hurt, %. Eat something and stay close to me.' : pl.food <= 6 ? 'I can hear your tummy rumbling, %! Time for a snack.' : night ? 'It is getting dark. Shall we find somewhere cosy?' : BUDDY_CHAT[randInt(0, BUDDY_CHAT.length - 1)]);
+  }
+  // 2: a monster is near
+  if (BUD.warnT > 0) BUD.warnT -= dt;
+  if (lvl >= 2 && (BUD.scanT -= dt) <= 0) {
+    BUD.scanT = 0.5;
+    let near = null, nd = 12;
+    for (const e of game.entities) { if (!e.mob || e.dead || e.removed || !MOB_DEFS[e.type].hostile || e.stun > 0) continue; const d = Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z); if (d < nd) { nd = d; near = e; } }
+    if (near && BUD.warnT <= 0 && game.mode === 'survival') {
+      BUD.warnT = 25;
+      const a = ((Math.atan2(-(near.x - pl.x), -(near.z - pl.z)) - pl.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      buddySay('Careful! ' + aMonster(near.type) + ' is ' + (Math.abs(a) < 0.8 ? 'just ahead' : Math.abs(a) > 2.3 ? 'behind you' : a > 0 ? 'on your left' : 'on your right') + '!', true);
+      sfx('buddyWarn', BUD.x, BUD.y, BUD.z);
+    }
+    // 5: too close, and it is dazzled
+    if (lvl >= 5 && near && nd < 5 && BUD.zapT <= 0) {
+      BUD.zapT = 6;
+      for (const e of game.entities) {
+        if (!e.mob || e.dead || e.removed || !MOB_DEFS[e.type].hostile || Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) > 6) continue;
+        if (e.proxy) MP.send({ t: 'bzap', e: e.nid }); else buddyDazzle(e);
+        for (let i = 0; i < 6 && PARTICLES.length < 1400; i++) PARTICLES.push({ x: e.x + randRange(-0.3, 0.3), y: e.y + e.h * randRange(0.3, 1), z: e.z + randRange(-0.3, 0.3), vx: 0, vy: 0.8, vz: 0, life: 0.5, tile: TILE['laser_' + BUDDY_SPARK[b.c]], u: 0, v: 0, us: 16, size: 0.08, grav: 0, bright: 1 });
+      }
+      sfx('buddyZap', BUD.x, BUD.y, BUD.z);
+    }
+  }
+  if (BUD.zapT > 0) BUD.zapT -= dt;
+  // 4: mending, and catching
+  if (lvl >= 4) {
+    if (pl.health < 20 && game.t - BUD.hurtAt > 8 && (BUD.healT += dt) >= 5) { BUD.healT = 0; pl.health = Math.min(20, pl.health + 1); BUD.hp = pl.health; ui.hearts = -2; }
+    if (!pl.onGround && pl.fallDist > 4.5 && !pl.flying && !pl.riding && !pl.chute && game.mode === 'survival') {
+      pl.partyT = Math.max(pl.partyT || 0, 0.8); pl.vy = Math.max(pl.vy, -8);
+      if (!BUD.caught) { BUD.caught = true; buddySay('Got you!', true); sfx('buddyChirp', BUD.x, BUD.y, BUD.z); }
+    } else if (pl.onGround) BUD.caught = false;
+  }
+  // 3: things on the ground come over (things lying about are each player's own, so this is the same for a guest)
+  if (lvl >= 3) for (const e of game.entities) if (e.type === 'item' && !e.removed && e.pickup <= 0 && !(e.reel > 0) && Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) < 6) e.reel = 0.6;
+}
+function buddyDazzle(e) { e.frozen = Math.max(e.frozen || 0, 3); e.stun = 3; e.fuse = 0; }
+/* (the host) a guest's helper dazzled a monster */
+function buddyZapMsg(game, r, m) {
+  const e = game.entities.find(q => q.nid === m.e && q.mob && !q.dead && !q.removed);
+  if (e && MOB_DEFS[e.type].hostile && ((r.buddy >> 4) & 7) >= 4 && Math.hypot(e.x - r.tx, e.z - r.tz) < 9) buddyDazzle(e);
+}
+/* the light it gives: dark places are never quite dark while it is out */
+function buddyLight(s) {
+  if (!buddyOut()) return;
+  const k = 0.2 + buddyLevel() * 0.04, m = s.minLight || [0.035, 0.035, 0.035];
+  s.minLight = [Math.max(m[0], k), Math.max(m[1], k), Math.max(m[2], k * 0.92)];
+}
+
+/* ---- drawing: yours, and everyone else's beside them ---- */
+const _bm = M4.create();
+function drawBuddy(x, y, z, yaw, c, level, t, cam) {
+  const m = MODELS['buddy_' + clamp(level, 1, 5)], P = PROG.entity;
+  if (!m) return;
+  gl.uniform1f(P.u.uBright, 1);
+  gl.uniform4fv(P.u.uTint, [0, 0, 0, 0]);
+  M4.identity(_bm); M4.translate(_bm, _bm, x - cam.x, y - cam.y, z - cam.z); M4.rotY(_bm, _bm, yaw + Math.PI); M4.scale(_bm, _bm, m.scale, m.scale, m.scale);
+  const f = Math.sin(t * 9) * 0.5;
+  drawModel(m, _bm, { lwing: [0, 0, 0.5 + f], rwing: [0, 0, -0.5 - f], halo: [0, t * 1.5, 0], sash: [0, -t, 0] }, hexRGB(BUDDY_COLORS[clamp(c, 0, BUDDY_COLORS.length - 1)][1]).map(v => v / 255));
+}
+function drawBuddies(game, t, cam) {
+  const pl = game.player;
+  if (buddyOut() && BUD.set) drawBuddy(BUD.x, BUD.y, BUD.z, Math.atan2(-(pl.x - BUD.x), -(pl.z - BUD.z)), buddy().c, buddyLevel(), t, cam);   // (yours looks at you)
+  for (const r of MP.remotes.values()) {
+    if (!r.has || !r.alive || !(r.buddy & 1) || r.riding === 'rocket') continue;
+    const [x, y, z] = buddySpot(r.x, r.y, r.z, r.yaw || 0, t, 1.7);
+    if ((x - cam.x) * (x - cam.x) + (z - cam.z) * (z - cam.z) > R.fogEnd * R.fogEnd) continue;
+    drawBuddy(x, y, z, (r.yaw || 0) + Math.PI, (r.buddy >> 1) & 7, ((r.buddy >> 4) & 7) + 1, t, cam);
+  }
+}
+
+/* ---- its page ---- */
+function openBuddyMenu() {
+  if (game.state !== 'playing' || game.uiOpen) return;
+  const root = el('buddy-menu') || document.body.appendChild(h('div', { id: 'buddy-menu', class: 'planet-pick', role: 'dialog', 'aria-label': 'Your helper' }));
+  const close = () => { root.hidden = true; game.uiOpen = false; saveProfile(); if (!game.touchOn && !game.dragLook) game.requestPointer(); };
+  const draw = () => {
+    const b = buddy(), lvl = buddyLevel(), next = BUDDY_LEVELS[lvl], pl = game.player;
+    root.textContent = '';
+    const box = h('div', { class: 'panel buddy-panel' });
+    box.appendChild(h('h3', { text: buddyName() + ', your helper' }));
+    box.appendChild(h('p', { class: 'race-info', id: 'buddy-level', text: 'Level ' + lvl + ' of 5' + (next ? ': ' + Math.floor(b.xp - BUDDY_LEVELS[lvl - 1]) + ' of ' + (next - BUDDY_LEVELS[lvl - 1]) + ' to the next level' : ': all grown up!') }));
+    const bar = h('div', { class: 'buddy-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(next ? Math.round((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100) : 100) });
+    bar.appendChild(h('i', { style: 'width:' + (next ? clamp((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100, 0, 100) : 100) + '%;background:' + buddyHex() }));
+    box.appendChild(bar);
+    const ul = h('ul', { class: 'buddy-powers' });
+    BUDDY_POWERS.forEach((p, i) => ul.appendChild(h('li', { class: i < lvl ? 'got' : 'not', text: (i < lvl ? 'Level ' + (i + 1) + ': ' + p : 'Level ' + (i + 1) + ': a surprise!') })));
+    box.appendChild(ul);
+    const nameRow = h('label', { class: 'buddy-name' });
+    nameRow.appendChild(h('span', { text: 'Its name:' }));
+    const inp = h('input', { type: 'text', id: 'buddy-name', maxlength: '12', value: b.name, placeholder: 'Glim', autocomplete: 'off' });
+    inp.addEventListener('change', () => { b.name = cleanName(inp.value).slice(0, 12); saveProfile(); draw(); });
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
+    nameRow.appendChild(inp);
+    box.appendChild(nameRow);
+    const cols = h('div', { class: 'buddy-colors', role: 'group', 'aria-label': 'Colour' });
+    BUDDY_COLORS.forEach(([n, hex], i) => { const c = h('button', { type: 'button', class: 'buddy-color' + (i === b.c ? ' on' : ''), 'aria-label': n, 'aria-pressed': i === b.c ? 'true' : 'false', style: 'background:' + hex }); c.addEventListener('click', () => { b.c = i; sfx('click'); saveProfile(); draw(); }); cols.appendChild(c); });
+    box.appendChild(cols);
+    if (lvl >= 2) {
+      const home = h('button', { type: 'button', class: 'planet-cancel', id: 'buddy-home', text: 'Which way is home?' });
+      home.addEventListener('click', () => { close(); const s = game.spawnPos(), d = Math.round(Math.hypot(s[0] - pl.x, s[2] - pl.z)); buddySay(d < 6 ? 'You are home already, %!' : 'Home is ' + d + ' blocks to the ' + (compass(s[0] - pl.x, s[2] - pl.z) || 'side') + '. Follow me!'); });
+      box.appendChild(home);
+    }
+    const rest = h('button', { type: 'button', class: 'planet-cancel', id: 'buddy-rest', text: b.on ? 'Have a rest (put it away)' : 'Come out again!' });
+    rest.addEventListener('click', () => { b.on = b.on ? 0 : 1; sfx('click'); close(); if (b.on) buddySay('Here I am, %!'); else toast(buddyName() + ' is having a rest. The Helper button brings it back.', 3); });
+    box.appendChild(rest);
+    const ok = h('button', { type: 'button', class: 'planet-btn race-go', id: 'buddy-ok', text: 'Done' });
+    ok.addEventListener('click', () => { sfx('click'); close(); });
+    box.appendChild(ok);
+    root.appendChild(box);
+  };
+  draw();
+  root.hidden = false;
+  game.releasePointer();
+  game.uiOpen = true;
+}
+
 /* ---- 12p-mp.js ---- */
 /* ===================== Playing together =====================
    The host's iPad runs the world: creatures, falling sand, water, furnaces, time of day.
    Guests build the same terrain from the seed, send their own moves and block changes,
    and show the host's creatures. A guest's things are saved inside the host's world. */
-const MP_PROTO = 10;   // 2: bows, new TNT, endermen, ghasts, dispensers, minecarts and cars; 3: armor, enchanting, books, signs, potions, fish, boats, made characters, TVs, boards, Hardcore;
+const MP_PROTO = 11;   // 2: bows, new TNT, endermen, ghasts, dispensers, minecarts and cars; 3: armor, enchanting, books, signs, potions, fish, boats, made characters, TVs, boards, Hardcore;
                       // 4: weather, golems, Snorks, the flying car and broom, the rocket and the Moon, wands, Hogwarts, plans, cameras, dungeons, robots;
                       // 5: more doors (iron, glass, airlock, garage), planes with passenger seats, parachutes
                       // 6: tanks, Hogwarts students and Quidditch teams, Declan Falls;
@@ -20452,6 +20954,7 @@ const MP_PROTO = 10;   // 2: bows, new TNT, endermen, ghasts, dispensers, mineca
                       // 8: the Mars world: Martians, the rover buggy and the flying saucer, races
                       // 9: more Mars: Air Makers, alien pets, ruins, meteors, the bounce ball, the sandboard
                       // 10: the Portal Kit (in the stores)
+                      // 11: everyone's helper; quests; the carnival (its people, its seats, tickets)
 const MP_MAX_GUESTS = 3;
 const r2 = v => Math.round(v * 100) / 100;
 const okXYZ = a => Array.isArray(a) && a.length === 3 && a.every(v => typeof v === 'number' && isFinite(v));
@@ -20480,14 +20983,14 @@ class RemotePlayer {
   lookDir() { const cp = Math.cos(this.pitch); return [-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp]; }
 }
 /* a player's state, ten times a second: [x, y, z, yaw, pitch, body yaw, flags, held item, swings, armor ids, ...] */
-const STATE_LEN = 13;
+const STATE_LEN = 16;   // (what is passed on about each player to the others)
 function encodeState(p) {
   const rd = p.riding, aim = p.drawT > 0 || p.loadT > 0 || p.heldId() === I.CROSSBOW_LOADED, sh = shieldHand(p);
   const f = (p.sneaking ? 1 : 0) | (p.flying ? 2 : 0) | (p.alive ? 4 : 0) | (game.mode === 'creative' ? 8 : 0) | (game.sleeping > 0 ? 16 : 0) |
     (rd ? 32 : 0) | (rd && (rd.type === 'car' || rd.type === 'flycar' || rd.type === 'tank' || rd.type === 'golfcart' || rd.type === 'buggy' || rd.type === 'saucer' || isPlane(rd)) ? 64 : 0) | (aim ? 128 : 0) | (sh === 'off' ? 256 : 0) | (p.blocking ? 512 : 0) |
-    (rd && rd.type === 'boat' ? 1024 : 0) | (rd && rd.type === 'submarine' ? 2048 : 0) | (rd && rd.type === 'broom' ? 4096 : 0) | (rd && rd.type === 'rocket' ? 8192 : 0) | (p.chute ? 16384 : 0) | ((p.seat & 7) << 15) | (rd && hasSeats(rd) ? 1 << 18 : 0) | (rd && rd.type === 'sandboard' ? 1 << 19 : 0);   // (in a plane, and which seat: 1-5 behind the pilot)
+    (rd && rd.type === 'boat' ? 1024 : 0) | (rd && rd.type === 'submarine' ? 2048 : 0) | (rd && rd.type === 'broom' ? 4096 : 0) | (rd && rd.type === 'rocket' ? 8192 : 0) | (p.chute ? 16384 : 0) | ((p.seat & 7) << 15) | (rd && hasSeats(rd) ? 1 << 18 : 0) | (rd && rd.type === 'sandboard' ? 1 << 19 : 0) | carnFlags();   // (in a plane, and which seat: 1-5 behind the pilot)
   const b = p.bobber && !p.bobber.removed ? [r2(p.bobber.x), r2(p.bobber.y), r2(p.bobber.z)] : 0;
-  return [r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), r2(p.bodyYaw), f, p.heldId(), p.swings || 0, wornArmor(p), wornGlint(p), effectBits(p), b, fallsChar(), lifeStageNum()];
+  return [r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.pitch), r2(p.bodyYaw), f, p.heldId(), p.swings || 0, wornArmor(p), wornGlint(p), effectBits(p), b, fallsChar(), lifeStageNum(), buddyState()];
 }
 function applyState(r, a) {
   if (!Array.isArray(a) || a.length < 9 || !a.slice(0, 6).every(v => typeof v === 'number' && isFinite(v))) return;
@@ -20497,7 +21000,7 @@ function applyState(r, a) {
   const was = r.alive;
   r.sneaking = !!(f & 1); r.flying = !!(f & 2); r.alive = !!(f & 4); r.mode = (f & 8) ? 'creative' : 'survival';
   if (was && !r.alive) markOut(r);
-  r.riding = (f & 32) ? ((f & (1 << 19)) ? 'board' : (f & 64) ? 'car' : (f & 1024) ? 'boat' : (f & 2048) ? 'sub' : (f & 4096) ? 'broom' : (f & 8192) ? 'rocket' : 'cart') : null; r.aiming = !!(f & 128); r.chute = !(f & 32) && !!(f & 16384); r.seat = (f >> 15) & 7; r.inPlane = !!(f & (1 << 18));
+  r.riding = (f & 32) ? ((f & (1 << 19)) ? 'board' : (f & 64) ? 'car' : (f & 1024) ? 'boat' : (f & 2048) ? 'sub' : (f & 4096) ? 'broom' : (f & 8192) ? 'rocket' : 'cart') : null; r.aiming = !!(f & 128); r.chute = !(f & 32) && !!(f & 16384); r.seat = (f >> 15) & 7; r.inPlane = !!(f & (1 << 18)); r.carn = (f >> 20) & 3; if (r.carn) r.riding = 'car';   // (carn: 1 on the Ferris wheel, 2 in a bumper car)
   const held = a[7] | 0;
   r.held = held > 0 && itemDef(held) ? held : 0;
   r.shield = r.held === I.SHIELD ? 'main' : (f & 256) ? 'off' : null; r.blocking = !!(f & 512) && !!r.shield;
@@ -20505,6 +21008,7 @@ function applyState(r, a) {
   r.glint = (a[10] | 0) & 31;
   r.fc = clamp(a[13] | 0, 0, FALLS_CHARS.length);   // (who they are in Declan Falls)
   r.life = clamp(a[14] | 0, 0, LIFE_STAGES.length);   // (how grown-up they are, in the Life Cycle world)
+  r.buddy = (a[15] | 0) & 127;   // (their helper: out or not, its colour and its level)
   r.fxBits = (a[11] | 0) & ((1 << EFFECTS.length) - 1);
   r.bobberAt = okXYZ(a[12]) && r.held === I.FISHING_ROD && Math.hypot(a[12][0] - a[0], a[12][2] - a[2]) < 40 ? a[12] : null;   // their fishing bobber
   if ((a[8] | 0) !== r.swings) { r.swings = a[8] | 0; r.swingP = 0; }
@@ -20607,7 +21111,7 @@ function cleanGuestSave(d) {
     mode: d.mode === 'creative' ? 'creative' : 'survival', flying: !!d.flying, dim: okDim(d.dim),
     xp: num(d.xp, 0, 1e7, 0), enchSeed: num(d.enchSeed, 0, 2147483647, 0) | 0, kit: d.kit ? 1 : 0,
     fc: num(d.fc | 0, 0, FALLS_CHARS.length, 0), myst: num(d.myst | 0, 0, 63, 0), seen: num(d.seen | 0, 0, 255, 0),   // (Declan Falls: who they are, the mysteries and creatures they have found)
-    gh: num(d.gh | 0, 0, 1e6, 0), gk: d.gk ? 1 : 0, lb: num(d.lb | 0, 0, 1e7, 0), ls: num(d.ls | 0, 0, 99, 0), rb: Array.isArray(d.rb) ? d.rb.slice(0, 8).map(v => num(v, 0, 9999, 0)) : [], ru: num(d.ru | 0, 0, 31, 0),   // (Life Cycle: the day they were born, and the last birthday they were told about)   // (Ghostbusters: how many ghosts they have caught, and whether they have had their equipment)
+    gh: num(d.gh | 0, 0, 1e6, 0), gk: d.gk ? 1 : 0, lb: num(d.lb | 0, 0, 1e7, 0), ls: num(d.ls | 0, 0, 99, 0), rb: Array.isArray(d.rb) ? d.rb.slice(0, 8).map(v => num(v, 0, 9999, 0)) : [], ru: num(d.ru | 0, 0, 31, 0), q: typeof d.q === 'string' && d.q.length < 600 ? d.q : '', qn: num(d.qn | 0, 0, 1e6, 0), tk: num(d.tk | 0, 0, 1e6, 0),   // (their quest, and how many they have done)   // (Life Cycle: the day they were born, and the last birthday they were told about)   // (Ghostbusters: how many ghosts they have caught, and whether they have had their equipment)
     effects: d.effects && typeof d.effects === 'object' ? Object.fromEntries(EFFECTS.filter(k => +d.effects[k] > 0).map(k => [k, Math.min(600, +d.effects[k])])) : {},
   };
 }
@@ -20770,6 +21274,7 @@ const MP = {
       }
       case 'laser': laserMsg(game, r, m); break;   // a guest fired a laser
       case 'shop': shopMsg(game, r, m); break;   // a guest wants to buy or sell at a store
+      case 'bzap': buddyZapMsg(game, r, m); break;   // a guest's helper dazzled a monster
       case 'race': raceHostMsg(game, r, m); break;   // a race on Mars: a guest starts one, or says how far round they are
       case 'pet+': {   // a guest set a Blip's egg down
         const x = +m.x, y = +m.y, z = +m.z;
@@ -21150,7 +21655,7 @@ const MP = {
   sendSave() {
     if (this.role !== 'guest' || !this.welcomed) return;
     const pl = game.player, at = pl.alive ? restPos(pl) : game.spawnPos();
-    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0 } });
+    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: game.stats.quest ? JSON.stringify(game.stats.quest) : '', qn: game.stats.quests | 0, tk: game.stats.tickets | 0 } });
   },
   guestMsg(m) {
     if (this.role !== 'guest') return;
@@ -21842,6 +22347,644 @@ function usePortalKit(game, pl, x, y, z) {
   return false;
 }
 
+/* ---- 12r-quests.js ---- */
+/* ===================== Quests (the eighth wish list) ===================== */
+// Villagers, Martians and Hogwarts students sometimes have something they would like help with: an exclamation mark
+// floats over their heads. Tap one and it asks: bring some things, dig a while, see off some monsters (when there
+// are any), or, on Mars, find some ruins or finish a race. You have one quest at a time, shown at the top left; when
+// it is done, go back to anyone of the same kind (any villager, any Martian, any student: a question mark shows who)
+// for the reward: emeralds and coins every time, and something better as well (tools, a sword, a bow, armour, a
+// diamond; and every fifth quest something enchanted). Each player has their own quests.
+const QUEST_KINDS = { villager: 'a villager', martian: 'a Martian', student: 'a student' };
+const QUEST_FETCH = () => ({
+  villager: [[B.OAK_LOG, 8], [B.COBBLE, 16], [I.COAL, 6], [I.IRON_INGOT, 3], [I.APPLE, 3], [I.BREAD, 3], [I.COD, 3], [B.DANDELION, 4], [I.LEATHER, 2], [I.FEATHER, 4], [B.PUMPKIN, 2], [B.SUGAR_CANE, 6], [B.WOOL, 4]],
+  martian: [[B.OAK_LOG, 6], [B.GLASS, 6], [I.BOOK, 1], [B.WOOL, 4], [B.TORCH, 8], [I.COAL, 5], [I.MARS_CRYSTAL, 3], [B.OAK_SAPLING, 2]],
+  student: [[I.BOOK, 2], [I.PAPER, 4], [I.FEATHER, 3], [I.GLASS_BOTTLE, 2], [B.TORCH, 6], [I.APPLE, 3], [B.POPPY, 3]],
+});
+const QUEST_WHY = { villager: ['My roof needs mending.', 'I am baking for the whole village.', 'The winter is coming.', 'My workshop has run out.'], martian: ['We have none of those on Mars!', 'It is for my collection.', 'My dome needs brightening up.'], student: ['It is for my homework.', 'Professor will be cross if I forget.', 'It is for a potion.'] };
+const plural = (id, n) => n + ' ' + itemName(id) + (n > 1 && !/s$/.test(itemName(id)) ? 's' : '');
+const questBits = n => { let c = 0; for (let v = n | 0; v; v >>= 1) c += v & 1; return c; };
+/* who can give quests (and take them back): 'villager', 'martian', 'student', or null */
+function questGiver(e) {
+  if (!e || e.dead || e.removed) return null;
+  if (e.type === 'villager') return e.prof === 'shopkeeper' || e.prof === 'carnie' || e.caretaker ? null : 'villager';
+  if (e.type === 'martian') return e.marshal !== undefined ? null : 'martian';
+  return e.type === 'student' ? 'student' : null;
+}
+/* has this one something to ask? (about half of them, the same ones every time) */
+const questHasOffer = e => { const g = questGiver(e); return !!g && ((g === 'villager' ? (e.vseed | 0) : (e.variant | 0) + (e.homeK | 0) + (e.nid | 0)) % 2 === 0); };
+/* make up a quest for this giver (the same one, until it is taken or the world is left) */
+function questOffer(e) {
+  if (e.questOffer) return e.questOffer;
+  const g = questGiver(e), S = game.stats, done = S.quests | 0, opts = [];
+  for (const f of QUEST_FETCH()[g]) opts.push({ k: 'fetch', id: f[0], n: f[1] });
+  opts.push({ k: 'mine', n: 20 + 10 * randInt(0, 2) });
+  if (difficulty() > 0 && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
+  if (g === 'martian') { if (questBits(S.ruins) < 5) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
+  const q = Object.assign({ g }, opts[randInt(0, opts.length - 1)]);
+  q.why = QUEST_WHY[g][randInt(0, QUEST_WHY[g].length - 1)];
+  q.r = questReward(done + 1);
+  return (e.questOffer = q);
+}
+/* the reward for your n-th quest: [[item, how many, enchantments]...] */
+function questReward(n) {
+  const r = [[I.EMERALD, randInt(1, 3)], [I.COIN, randInt(8, 20)]];
+  const ench = (id, e) => [id, 1, e];
+  if (n % 5 === 0) r.push([ench(toolId(3, 3), [['sharpness', 3], ['knockback', 1]]), ench(I.BOW, [['power', 3]]), ench(armorId(3, 1), [['protection', 2]]), ench(toolId(3, 0), [['unbreaking', 2]]), ench(armorId(3, 0), [['protection', 2]])][(n / 5 - 1) % 5]);
+  else if (n > 3 && n % 2 === 0) r.push([[I.DIAMOND, randInt(1, 2)], [armorId(2, randInt(0, 3)), 1], [toolId(2, 3), 1, [['sharpness', 2]]], [I.GOLD_INGOT, randInt(3, 5)]][randInt(0, 3)]);
+  else r.push([[toolId(2, 3), 1], [I.BOW, 1], [toolId(2, 0), 1], [I.SHIELD, 1], [armorId(2, 0), 1], [I.ARROW, 24], [I.IRON_INGOT, 4]][randInt(0, 6)]);
+  return r;
+}
+const questRewardText = r => r.map(([id, n, e]) => (e ? 'an enchanted ' + itemName(id) : n > 1 ? plural(id, n) : (/^[AEIOU]/.test(itemName(id)) ? 'an ' : 'a ') + itemName(id))).join(', ').replace(/, ([^,]*)$/, ' and $1');
+function questTask(q) {
+  return q.k === 'fetch' ? 'bring me ' + plural(q.id, q.n) : q.k === 'mine' ? 'dig ' + q.n + ' blocks (anything will do)' : q.k === 'defeat' ? 'see off ' + q.n + ' monsters' : q.k === 'ruin' ? 'find some ancient ruins you have not found yet' : 'finish a race at one of the tracks';
+}
+/* how far along: [done so far, out of] */
+function questProgress(q) {
+  const S = game.stats, pl = game.player;
+  const v = q.k === 'fetch' ? countItem(pl, q.id) : q.k === 'mine' ? (S.mined | 0) - (q.b | 0) : q.k === 'defeat' ? (S.kills | 0) - (q.b | 0) : q.k === 'ruin' ? questBits(S.ruins) - (q.b | 0) : (S.races | 0) - (q.b | 0);
+  return [clamp(v, 0, q.n), q.n];
+}
+const questDone = q => { const p = questProgress(q); return p[0] >= p[1]; };
+/* a quest read back from a save: only what a quest can be */
+function questClean(q) {
+  if (!q || typeof q !== 'object' || !QUEST_KINDS[q.g] || !['fetch', 'mine', 'defeat', 'ruin', 'race'].includes(q.k)) return null;
+  const n = clamp(q.n | 0, 1, 99), r = (Array.isArray(q.r) ? q.r : []).slice(0, 4).filter(x => Array.isArray(x) && itemDef(x[0] | 0)).map(x => [x[0] | 0, clamp(x[1] | 0, 1, 64), Array.isArray(x[2]) ? x[2].slice(0, 3).filter(e => Array.isArray(e) && typeof e[0] === 'string' && ENCH[e[0]]).map(e => [e[0], clamp(e[1] | 0, 1, 5)]) : undefined]);
+  if (q.k === 'fetch' && !itemDef(q.id | 0)) return null;
+  return { g: q.g, k: q.k, id: q.id | 0, n, b: q.b | 0, r, why: '' };
+}
+function questTake(q) {
+  const S = game.stats;
+  q.b = q.k === 'mine' ? S.mined | 0 : q.k === 'defeat' ? S.kills | 0 : q.k === 'ruin' ? questBits(S.ruins) : q.k === 'race' ? S.races | 0 : 0;
+  S.quest = { g: q.g, k: q.k, id: q.id | 0, n: q.n, b: q.b, r: q.r };
+  QUESTS.told = false;
+  sfx('questTake');
+  toast('Quest: ' + questTask(q).replace('bring me', 'bring') + '. Then come back to ' + QUEST_KINDS[q.g] + '.', 5);
+  if (MP.role === 'guest') MP.sendSave();
+}
+function questFinish(e) {
+  const S = game.stats, q = S.quest, pl = game.player;
+  if (!q || !questDone(q)) return false;
+  if (q.k === 'fetch') takeItem(pl, q.id, q.n);
+  for (const [id, n, en] of q.r) { const ex = en && en.length ? { tag: { ench: en.map(x => x.slice()) } } : undefined, left = pl.give(id, n, ex); if (left > 0) dropItem(game, pl.x, pl.y + 1, pl.z, id, left, false, ex); }
+  S.quest = null; S.quests = (S.quests | 0) + 1;
+  ui.dirty = true;
+  bigText('Quest done!', 2); sfx('levelUpBig'); partyEffect(e.x, e.y + 1.5, e.z);
+  chat('Quest done! You got ' + questRewardText(q.r) + '. (' + S.quests + ' quest' + (S.quests > 1 ? 's' : '') + ' so far.)', '#ffd24a');
+  if (typeof buddyXp === 'function' && buddyOut()) buddyXp(15);
+  for (const m of game.entities) if (m.questOffer) m.questOffer = null;   // (new things to ask, next time)
+  if (MP.role === 'guest') MP.sendSave();
+  return true;
+}
+
+/* ---- talking to someone about a quest. Returns false when there is nothing to say (the tap does what it always did) ---- */
+function questTalk(e, also) {
+  const g = questGiver(e), S = game.stats, q = S.quest;
+  if (!g || (q ? q.g !== g : !questHasOffer(e))) return false;
+  const root = el('quest-talk') || document.body.appendChild(h('div', { id: 'quest-talk', class: 'planet-pick', role: 'dialog', 'aria-label': 'Quest' }));
+  root.textContent = '';
+  const box = h('div', { class: 'panel' }), who = g === 'villager' ? 'The ' + (e.prof || 'villager') : g === 'martian' ? 'The Martian' : 'The student';
+  const close = () => { root.hidden = true; game.uiOpen = false; if (!game.touchOn && !game.dragLook) game.requestPointer(); };
+  const btn = (text, cls, id, fn) => { const b = h('button', { type: 'button', class: cls, id, text }); b.addEventListener('click', () => { sfx('click'); close(); fn && fn(); }); box.appendChild(b); return b; };
+  box.appendChild(h('h3', { text: who + ' says:' }));
+  if (!q) {
+    const o = questOffer(e);
+    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'Hello, ' + playerName() + '! Could you help me? Please ' + questTask(o) + '. ' + o.why }));
+    box.appendChild(h('p', { class: 'race-info', id: 'quest-reward', text: 'Your reward: ' + questRewardText(o.r) + '.' }));
+    btn("I'll do it!", 'planet-btn race-go', 'quest-yes', () => { questTake(o); e.questOffer = null; });
+    btn('Not now', 'planet-cancel', 'quest-no');
+  } else if (questDone(q)) {
+    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'You did it, ' + playerName() + '! Thank you so much. Here is your reward: ' + questRewardText(q.r) + '.' }));
+    btn('Hooray!', 'planet-btn race-go', 'quest-yes', () => questFinish(e));
+  } else {
+    const p = questProgress(q);
+    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'How is it going? Remember: ' + questTask(q) + '. (' + p[0] + ' of ' + p[1] + ' so far.)' }));
+    btn('I am on it!', 'planet-btn race-go', 'quest-yes');
+    btn('Give up this quest', 'planet-cancel', 'quest-drop', () => { S.quest = null; toast('Quest given up. There are always more!', 3); if (MP.role === 'guest') MP.sendSave(); });
+  }
+  if (also) btn(also[0], 'planet-cancel', 'quest-also', also[1]);
+  root.appendChild(box);
+  root.hidden = false;
+  game.releasePointer();
+  game.uiOpen = true;
+  sfx(g === 'villager' ? 'villagerSay' : g === 'martian' ? 'martianHi' : 'studentHi', e.x, e.y + 1.5, e.z);
+  return true;
+}
+
+/* ---- every frame: the quest at the top left, and the marks over people's heads ---- */
+const QUESTS = { told: false, markT: 0, marks: [] };
+function questTick(game, dt) {
+  const S = game.stats, q = S.quest, pl = game.player;
+  let d = el('quest-hud');
+  if (!d) { d = h('div', { id: 'quest-hud', role: 'status' }); el('hud').appendChild(d); }
+  if (!q || game.state !== 'playing') { if (!d.hidden) d.hidden = true; }
+  else {
+    const p = questProgress(q), done = p[0] >= p[1], text = done ? 'Quest done! Go back to ' + QUEST_KINDS[q.g] + ' for your reward.' : 'Quest: ' + questTask(q).replace('bring me', 'bring') + ' (' + p[0] + ' of ' + p[1] + ')';
+    if (d.textContent !== text) d.textContent = text;
+    if (d.hidden) d.hidden = false;
+    d.classList.toggle('done', done);
+    if (done && !QUESTS.told) { QUESTS.told = true; toast('Quest done! Go back to ' + QUEST_KINDS[q.g] + ' for your reward.', 4); sfx('questTake'); }
+    if (!done) QUESTS.told = false;
+  }
+  // "!" over those with something to ask (when you have no quest), "?" over those who can take yours back
+  if ((QUESTS.markT -= dt) <= 0) {
+    QUESTS.markT = 0.4;
+    const list = [];
+    if (game.state === 'playing') for (const e of game.entities) {
+      const g = questGiver(e);
+      if (!g || (q ? q.g !== g : !questHasOffer(e))) continue;
+      const dd = Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z);
+      if (dd < 26) list.push([dd, e]);
+    }
+    list.sort((a, b) => a[0] - b[0]);
+    QUESTS.marks = list.slice(0, 8).map(x => x[1]);
+  }
+  const box = el('quest-marks') || el('hud').appendChild(h('div', { id: 'quest-marks', 'aria-hidden': 'true' }));
+  const W = window.innerWidth, H = window.innerHeight, cam = R.cam, m = R.vp, ready = !!q && questDone(q);
+  while (box.children.length < QUESTS.marks.length) box.appendChild(h('div', { class: 'quest-mark' }));
+  for (let i = 0; i < box.children.length; i++) {
+    const t = box.children[i], e = QUESTS.marks[i];
+    if (!e || e.removed || !cam || !m || game.state !== 'playing' || game.uiOpen) { t.style.display = 'none'; continue; }
+    const x = e.x - cam.x, y = e.y + e.h + 0.55 + Math.sin(game.t * 3 + i) * 0.06 - cam.y, z = e.z - cam.z, cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+    if (cw <= 0.1) { t.style.display = 'none'; continue; }
+    const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+    const text = q ? '?' : '!';
+    if (t.textContent !== text) t.textContent = text;
+    t.classList.toggle('ready', ready);
+    t.style.display = '';
+    t.style.transform = 'translate(' + Math.round((cx / cw * 0.5 + 0.5) * W) + 'px,' + Math.round((1 - (cy / cw * 0.5 + 0.5)) * H) + 'px) translate(-50%, -100%) scale(' + clamp(9 / cw, 0.55, 1.5).toFixed(2) + ')';
+  }
+}
+
+/* ---- 12s-carnival.js ---- */
+/* ===================== The carnival (the eighth wish list) ===================== */
+// Beside the village nearest the start of a Sunny Valley world there is a carnival (the grounds are built by the world
+// generator: see buildCarnival in 02-gen.js). A Ferris wheel turns at the back: tap the helper beside it to ride round
+// and see for miles (it turns by the world's clock, so everyone sees it the same). After dark it is lit up, and four
+// searchlights sweep the sky: they can be seen from anywhere in the world, so they always show the way back. Five
+// games win tickets (knock down the cans, pop the balloons, bop the gnome, ring the bell, and the bumper cars), and
+// the prize stall swaps tickets for prizes. Each player plays their own game on their own screen, and has their own
+// tickets; nothing here can hurt anybody.
+const CARN_JOBS = ['wheel', 'cans', 'darts', 'gnomes', 'bell', 'prizes', 'cars'];   // (in the order of the layout's staff)
+const CARN_NAMES = { wheel: 'The Ferris Wheel', cans: 'Knock Down the Cans', darts: 'Pop the Balloons', gnomes: 'Bop the Gnome', bell: 'Ring the Bell', prizes: 'The Prize Stall', cars: 'The Bumper Cars' };
+const CARN_HOW = {
+  wheel: 'Ride all the way round and see for miles! It is lit up after dark. Press Sneak if you want to get off early.',
+  cans: 'You get 5 balls. Look at the cans and tap to throw. Knock all six down for 5 tickets!',
+  darts: 'You get 6 darts. Look at a balloon and tap to throw. Pop one with every dart for 5 tickets!',
+  gnomes: 'Gnomes pop up out of the table. Look at one and tap to bop its hat before it ducks! You have 30 seconds. (The gnomes think it is very funny.)',
+  bell: 'Watch the bar go up and down, and tap when it is right at the top. Ring the bell for 5 tickets! You get 3 goes.',
+  cars: 'Steer with the joystick (or W A S D) and bump the other cars! A ride lasts a minute. Press Sneak to stop early.',
+};
+const CARN_PRIZES = () => [[I.POPCORN, 2, 2], [I.COTTON_CANDY, 1, 3], [I.PIZZA, 1, 4], [B.PARTY_TNT, 1, 5], [B.GLOWSTONE, 4, 5], [I.COIN, 10, 6], [I.EMERALD, 1, 8], [I.FEZ, 1, 10], [I.PINE_CAP, 1, 10], [I.DIAMOND, 1, 20], [I.ROBOT, 1, 30]];   // [what, how many, tickets]
+const CARN_COLORS = ['#e8303a', '#ffd23a', '#3aa0ff', '#5ad85a', '#ff8ad0', '#b98aff', '#ff9a3a', '#40d8d0'].map(c => hexRGB(c).map(v => v / 255));
+const WHEEL_SEATS = 8, WHEEL_SECS = 48, CAR_R = 0.72, CAR_SECS = 60;
+const CARN = { key: null, site: null, game: null, seat: null, cans: null, loons: null, holes: null, balls: [], puck: 0, npc: [0, 1, 2].map(() => ({ ox: 0, oz: 0, vx: 0, vz: 0 })), tuneT: 5, resetT: 0, inside: false };
+/* the carnival in this world (null when there is none: another world, or a spot where something was built before) */
+function carnSite() {
+  if (!game.world || game.mapId !== 'valley' || game.dim !== 'over') return null;
+  const key = game.seed + ':' + game.overVB.length;
+  if (CARN.key !== key) {
+    CARN.key = key;
+    const c = game.gen.carnival('valley', game.seed, game.overVB);
+    CARN.site = c ? Object.assign({ L: game.gen.carnL, s: c.flip ? -1 : 1 }, c) : null;
+    CARN.game = null; CARN.seat = null; CARN.cans = CARN.loons = CARN.holes = null; CARN.balls.length = 0;
+  }
+  return CARN.site;
+}
+/* a spot in the carnival, in blocks from its middle (whole numbers are the middles of blocks), out in the world */
+const carnAt = (c, lx, lz) => [c.x + 0.5 + lx, c.z + 0.5 + c.s * lz];
+const carnJob = e => CARN_JOBS[(e.vseed | 0) - 7000] || null;
+/* what the others are told along with where you are: sitting on the wheel, or in a bumper car */
+const carnFlags = () => (CARN.seat ? 32 | 64 | (CARN.seat.kind === 'car' ? 1 << 21 : 1 << 20) : 0);
+
+/* ---- the carnival's people: one at each ride and game (the host keeps them about) ---- */
+function carnSpawnTick(game) {
+  const c = carnSite();
+  if (!c) return;
+  const w = game.world, staff = game.entities.filter(e => e.type === 'villager' && e.prof === 'carnie' && !e.removed);
+  c.L.staff.forEach(([lx, lz], k) => {
+    const [x, z] = carnAt(c, lx, lz);
+    if (staff.some(e => e.vseed === 7000 + k) || w.getBlock(Math.floor(x), c.y, Math.floor(z)) === B.UNLOADED) return;
+    spawnMob(game, 'villager', x, c.y + 1, z, { prof: 'carnie', home: [x, z], village: c.id, vseed: 7000 + k });
+  });
+}
+function carnAsk(title, lines, yes, onYes) {
+  const root = el('carn-talk') || document.body.appendChild(h('div', { id: 'carn-talk', class: 'planet-pick', role: 'dialog', 'aria-label': 'The carnival' }));
+  root.textContent = '';
+  const box = h('div', { class: 'panel carn-panel' });
+  const close = () => { root.hidden = true; game.uiOpen = false; if (!game.touchOn && !game.dragLook) game.requestPointer(); };
+  box.appendChild(h('h3', { text: title }));
+  lines.forEach((t, i) => box.appendChild(h('p', { class: 'race-info', id: i ? 'carn-text' + i : 'carn-text', text: t })));
+  const btn = (text, cls, id, fn) => { const b = h('button', { type: 'button', class: cls, id, text }); b.addEventListener('click', () => { sfx('click'); close(); fn && fn(); }); box.appendChild(b); };
+  if (yes) btn(yes, 'planet-btn race-go', 'carn-yes', onYes);
+  btn(yes ? 'Not now' : 'OK', 'planet-cancel', 'carn-no');
+  root.appendChild(box);
+  root.hidden = false;
+  game.releasePointer();
+  game.uiOpen = true;
+  return [root, box, close];
+}
+function carnieTap(game, e) {
+  const c = carnSite(), job = carnJob(e);
+  sfx('villagerSay', e.x, e.y + 1.6, e.z);
+  if (!c || !job) { toast('The carnival is closed just now.', 3); return; }
+  if (job === 'prizes') { openPrizes(); return; }
+  if (CARN.game || CARN.seat) { toast('Finish this one first!', 2.5); return; }
+  carnAsk(CARN_NAMES[job], [CARN_HOW[job], job === 'wheel' ? 'Rides are free.' : 'It is free to play, and everyone wins at least one ticket. You have ' + carnTickets(game.stats.tickets | 0) + '.'], job === 'wheel' ? 'Hop on!' : job === 'cars' ? 'Get in!' : 'Play!', () => carnStart(job));
+}
+const carnTickets = n => n + (n === 1 ? ' ticket' : ' tickets');
+/* ---- the prize stall ---- */
+const carnPrize = (id, n) => (n > 1 ? n + ' ' : '') + itemName(id) + (n > 1 && id === I.COIN ? 's' : '');
+function openPrizes() {
+  const S = game.stats, pl = game.player;
+  const draw = () => {
+    const [, box, close] = carnAsk(CARN_NAMES.prizes, ['Swap your tickets for prizes! You have ' + carnTickets(S.tickets | 0) + '. Win more at the games.'], null);
+    const list = h('div', { class: 'carn-prizes' });
+    CARN_PRIZES().forEach(([id, n, cost], k) => {
+      const b = h('button', { type: 'button', class: 'carn-prize', id: 'carn-prize-' + k, text: carnPrize(id, n) + ': ' + carnTickets(cost) });
+      if ((S.tickets | 0) < cost) b.disabled = true;
+      b.addEventListener('click', () => {
+        if ((S.tickets | 0) < cost) return;
+        S.tickets -= cost;
+        const left = pl.give(id, n);
+        if (left > 0) dropItem(game, pl.x, pl.y + 1, pl.z, id, left, false);
+        ui.dirty = true;
+        sfx('carnWin'); toast('You got ' + carnPrize(id, n) + '!', 2.5);
+        if (MP.role === 'guest') MP.sendSave();
+        close(); draw();
+      });
+      list.appendChild(b);
+    });
+    box.insertBefore(list, box.lastChild);
+  };
+  draw();
+}
+
+/* ---- where things are ---- */
+function wheelGeo(c) { const [wx, wz, wh, r] = c.L.wheel, p = carnAt(c, wx, wz); return { x: p[0], y: c.y + wh + 0.5, z: p[1], r }; }
+const wheelAngle = () => (game.world.clock * TAU / WHEEL_SECS) % TAU;
+/* where seat i hangs from (i: 0-7; a: how far the wheel has turned) */
+function wheelSeat(c, i, a) { const g = wheelGeo(c), t = a + i * TAU / WHEEL_SEATS; return [g.x + Math.sin(t) * g.r, g.y - Math.cos(t) * g.r, g.z]; }
+/* the bumper cars' floor, in the world: [x0, z0, x1, z1] */
+function carnArena(c) { const A = c.L.cars, za = c.z + c.s * A[1], zb = c.z + c.s * A[3]; return [c.x + A[0], Math.min(za, zb), c.x + A[2] + 1, Math.max(za, zb) + 1]; }
+/* the three cars the gnomes drive: round and round, by the world's clock (so everyone sees them in the same places) */
+function carnNpc(c, k) {
+  const A = carnArena(c), t = game.world.clock * 0.55 + k * TAU / 3, mx = (A[0] + A[2]) / 2, mz = (A[1] + A[3]) / 2, rx = (A[2] - A[0]) / 2 - 1.5, rz = (A[3] - A[1]) / 2 - 1.5, n = CARN.npc[k];
+  return [mx + Math.cos(t) * rx + n.ox, mz + Math.sin(t) * rz + n.oz, Math.atan2(Math.sin(t) * rx, -Math.cos(t) * rz)];
+}
+function carnSetCans(c) {
+  const [x, z] = carnAt(c, c.L.cans[0], -7), y = c.y + 2;
+  CARN.cans = [[-0.36, 0], [0, 0], [0.36, 0], [-0.18, 0.39], [0.18, 0.39], [0, 0.78]].map(([dx, dy]) => ({ x: x + dx, y: y + dy, z, up: true, vx: 0, vy: 0, vz: 0, rot: 0 }));
+}
+function carnSetLoons(c) {
+  const [x, z] = carnAt(c, c.L.darts[0], -7.25);
+  CARN.loons = [];
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) CARN.loons.push({ x: x + (k - 2) * 0.9, y: c.y + 1.75 + r * 0.72, z, up: true, c: (k + r * 2) % 6 });
+}
+function carnSetHoles(c) { CARN.holes = c.L.holes.map(([hx, hz]) => { const p = carnAt(c, c.L.gnomes[0] + hx, hz); return { x: p[0], z: p[1], h: 0, until: 0, bop: 0 }; }); }
+function carnProps(c) { if (!CARN.cans) carnSetCans(c); if (!CARN.loons) carnSetLoons(c); if (!CARN.holes) carnSetHoles(c); }
+
+/* ---- starting and finishing a ride or a game ---- */
+function carnStart(job) {
+  const c = carnSite(), pl = game.player;
+  if (!c || CARN.game || CARN.seat || !pl.alive) return;
+  if (pl.riding) { toast('Get out of that first!', 2.5); return; }
+  carnProps(c);
+  CARN.resetT = 0;
+  if (job === 'wheel') {
+    const a = wheelAngle();
+    let best = 0, bd = 9;
+    for (let i = 0; i < WHEEL_SEATS; i++) { const d = Math.abs(((a + i * TAU / WHEEL_SEATS + Math.PI) % TAU + TAU) % TAU - Math.PI); if (d < bd) { bd = d; best = i; } }   // (the seat nearest the bottom)
+    const p = wheelSeat(c, best, a), taken = Array.from(MP.remotes.values()).some(r => r.has && r.carn === 1 && Math.hypot(r.x - p[0], r.y + 2.68 - p[1]) < 1.2);
+    CARN.seat = { kind: 'wheel', i: best, last: a, turn: 0, t: 0, side: taken ? 0.4 : 0 };
+    pl.vx = pl.vz = 0;
+    toast('Round we go! Look all about you. (Sneak gets you off.)', 4);
+    return;
+  }
+  if (job === 'cars') {
+    const [x, z] = carnAt(c, 15.5, 7.5);
+    CARN.seat = { kind: 'car', x, z, yaw: c.s > 0 ? Math.PI : 0, v: 0, kx: 0, kz: 0, t: 0, bumps: 0, hitT: 0 };
+    pl.yaw = CARN.seat.yaw; pl.pitch = -0.15;
+    sfx('carStart');
+    toast('Bump the other cars! (Sneak stops the ride.)', 4);
+    return;
+  }
+  const g = CARN.game = { kind: job, t: 0, score: 0, cd: 0.4, endT: 0 };
+  if (job === 'cans') { carnSetCans(c); g.shots = 5; }
+  if (job === 'darts') { carnSetLoons(c); g.shots = 6; }
+  if (job === 'gnomes') { carnSetHoles(c); g.left = 30; g.nextT = 0.8; }
+  if (job === 'bell') { g.tries = 3; g.best = 0; g.phase = 'aim'; g.pt = 0; g.power = 0; }
+  CARN.balls.length = 0;
+  sfx('questTake');
+}
+function carnWin(n, text) {
+  const S = game.stats;
+  n = Math.max(1, n | 0);
+  S.tickets = (S.tickets | 0) + n;
+  sfx('carnWin');
+  bigText('+' + carnTickets(n), 2);
+  chat(text + ' You win ' + carnTickets(n) + '! (You have ' + S.tickets + ' now. The prize stall swaps them for prizes.)', '#ffd24a');
+  if (typeof buddyXp === 'function' && buddyOut()) buddyXp(4);
+  if (MP.role === 'guest') MP.sendSave();
+}
+function carnEnd() {
+  const g = CARN.game;
+  if (!g) return;
+  CARN.game = null; CARN.resetT = 4; CARN.puck = 0;
+  if (g.quit) { toast('Come back and play again!', 2.5); return; }
+  if (g.kind === 'cans') carnWin(g.score >= 6 ? 5 : Math.ceil(g.score / 2), g.score >= 6 ? 'You knocked down every can!' : 'You knocked down ' + g.score + ' of the 6 cans.');
+  else if (g.kind === 'darts') carnWin(g.score >= 6 ? 5 : Math.ceil(g.score / 2), g.score >= 6 ? 'A balloon with every dart!' : 'You popped ' + g.score + (g.score === 1 ? ' balloon.' : ' balloons.'));
+  else if (g.kind === 'gnomes') carnWin(Math.min(5, Math.floor(g.score / 3)), 'You bopped ' + g.score + (g.score === 1 ? ' gnome.' : ' gnomes.'));
+  else if (g.kind === 'bell') carnWin(g.best >= 0.9 ? 5 : g.best >= 0.6 ? 2 : 1, g.best >= 0.9 ? 'You rang the bell!' : g.best >= 0.6 ? 'Nearly up to the bell!' : 'A good try.');
+}
+/* off the wheel, or out of a bumper car */
+function carnLeave(done) {
+  const c = carnSite(), st = CARN.seat, pl = game.player;
+  CARN.seat = null;
+  if (!c || !st) return;
+  const [x, z] = st.kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6);
+  pl.x = x; pl.y = c.y + 1.02; pl.z = z; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
+  if (st.kind === 'car') carnWin(Math.min(5, Math.floor(st.bumps / 2)), 'You made ' + st.bumps + (st.bumps === 1 ? ' bump.' : ' bumps.'));
+  else toast(done ? 'What a view! Come and ride again.' : 'Off you hop.', 3);
+}
+
+/* ---- on the wheel or in a bumper car: you go where it goes (called for the player every frame; true while seated) ---- */
+function carnHold(game, pl, fx, fz, inp, dt) {
+  const st = CARN.seat;
+  if (!st) return false;
+  const c = carnSite();
+  if (!c || !pl.alive || pl.riding) { CARN.seat = null; return false; }
+  st.t += dt;
+  if (st.kind === 'wheel') {
+    const a = wheelAngle();
+    let d = a - st.last;
+    if (d < -Math.PI) d += TAU;
+    st.turn += clamp(d, 0, 0.5); st.last = a;
+    const p = wheelSeat(c, st.i, a);
+    pl.x = p[0] + st.side; pl.y = p[1] - 2.68; pl.z = p[2];
+    if ((inp.sneak && st.t > 1) || st.turn >= TAU - 0.04) carnLeave(st.turn >= TAU - 0.04);
+    return true;
+  }
+  // a bumper car: steer and go; bounce off the kerb and the other cars
+  const A = carnArena(c), paused = game.uiOpen || game.paused;
+  const turn = paused ? 0 : fx * 2.6 * dt;
+  st.yaw -= turn; pl.yaw -= turn;
+  st.v += (paused ? 0 : fz) * 13 * dt; st.v -= st.v * 2 * dt; st.v = clamp(st.v, -4, 6.5);
+  st.x += (-Math.sin(st.yaw) * st.v + st.kx) * dt; st.z += (-Math.cos(st.yaw) * st.v + st.kz) * dt;
+  st.kx -= st.kx * 3 * dt; st.kz -= st.kz * 3 * dt;
+  if (st.hitT > 0) st.hitT -= dt;
+  const thud = () => { if (Math.abs(st.v) > 1.5) sfx('carnBump', st.x, c.y + 1, st.z, 0.6); st.v *= -0.4; };
+  if (st.x < A[0] + CAR_R) { st.x = A[0] + CAR_R; thud(); st.kx = 2; } else if (st.x > A[2] - CAR_R) { st.x = A[2] - CAR_R; thud(); st.kx = -2; }
+  if (st.z < A[1] + CAR_R) { st.z = A[1] + CAR_R; thud(); st.kz = 2; } else if (st.z > A[3] - CAR_R) { st.z = A[3] - CAR_R; thud(); st.kz = -2; }
+  const bump = (ox, oz, n) => {
+    const dx = st.x - ox, dz = st.z - oz, d = Math.hypot(dx, dz) || 0.01;
+    if (d >= CAR_R * 2) return;
+    const nx = dx / d, nz2 = dz / d;
+    st.x += nx * (CAR_R * 2 - d); st.z += nz2 * (CAR_R * 2 - d);
+    st.kx += nx * 5; st.kz += nz2 * 5; st.v *= -0.3;
+    if (n) { n.vx -= nx * 5; n.vz -= nz2 * 5; }
+    if (st.hitT <= 0) {
+      st.hitT = 0.6; st.bumps++;
+      sfx('carnBump', st.x, c.y + 1, st.z);
+      for (let i = 0; i < 6 && PARTICLES.length < 1400; i++) PARTICLES.push({ x: (st.x + ox) / 2, y: c.y + 1.4, z: (st.z + oz) / 2, vx: randRange(-2, 2), vy: randRange(1, 3), vz: randRange(-2, 2), life: 0.4, tile: TILE.laser_5, u: 0, v: 0, us: 16, size: 0.05, grav: 6, bright: 1 });
+    }
+  };
+  for (let k = 0; k < 3; k++) { const p = carnNpc(c, k); bump(p[0], p[1], CARN.npc[k]); }
+  for (const r of MP.remotes.values()) if (r.has && r.alive && r.carn === 2) bump(r.x, r.z, null);
+  pl.x = st.x; pl.y = c.y + 1.02; pl.z = st.z;
+  if ((inp.sneak && st.t > 1) || st.t >= CAR_SECS) carnLeave(true);
+  return true;
+}
+/* ---- a tap while a game is on: a throw, a bop, or a swing of the hammer (true: the tap does nothing else) ---- */
+function carnInteract(game, pl, inp) {
+  const g = CARN.game;
+  if (!g && !CARN.seat) return false;
+  const tap = inp.usePressed || inp.minePressed;
+  inp.usePressed = false; inp.minePressed = false;
+  if (g && tap && g.cd <= 0 && !g.endT) carnTap(game, pl, g);
+  return true;
+}
+function carnTap(game, pl, g) {
+  const c = carnSite(), [ox, oy, oz] = pl.eyePos(), [dx, dy, dz] = pl.lookDir();
+  if (!c) return;
+  if (g.kind === 'cans' || g.kind === 'darts') {
+    if (g.shots <= 0) return;
+    g.shots--; g.cd = 0.45;
+    const sp = g.kind === 'cans' ? 15 : 21;
+    CARN.balls.push({ x: ox + dx * 0.4, y: oy + dy * 0.4, z: oz + dz * 0.4, vx: dx * sp, vy: dy * sp + (g.kind === 'cans' ? 1.6 : 0.7), vz: dz * sp, life: 3, dart: g.kind === 'darts' });   // (thrown a touch upwards, so that from the counter it lands where you are looking)
+    sfx('carnThrow'); pl.swing();
+  } else if (g.kind === 'gnomes') {
+    g.cd = 0.18; pl.swing();
+    let best = null, bt = 6.5;
+    for (const hl of CARN.holes) {
+      if (hl.h < 0.45 || hl.bop > 0) continue;
+      const cx = hl.x - ox, cy = c.y + 2 + 0.42 * hl.h - oy, cz = hl.z - oz, t = cx * dx + cy * dy + cz * dz;   // (the nearest the look goes to the middle of the gnome)
+      if (t > 0 && t < bt && Math.hypot(cx - dx * t, cy - dy * t, cz - dz * t) < 0.5) { bt = t; best = hl; }
+    }
+    if (!best) return;
+    best.bop = 0.35; best.until = 0; g.score++;
+    sfx('carnBop', best.x, c.y + 2, best.z);
+    for (let i = 0; i < 6 && PARTICLES.length < 1400; i++) PARTICLES.push({ x: best.x, y: c.y + 2.7, z: best.z, vx: randRange(-1.5, 1.5), vy: randRange(1, 3), vz: randRange(-1.5, 1.5), life: 0.45, tile: TILE.laser_5, u: 0, v: 0, us: 16, size: 0.05, grav: 6, bright: 1 });
+  } else if (g.kind === 'bell' && g.phase === 'aim') {
+    g.power = carnMeter(g.pt); g.phase = 'fly'; g.ft = 0; g.rung = false; g.cd = 0.3;
+    sfx('carnThud'); pl.swing();
+  }
+}
+const carnMeter = t => { const p = (t / 1.05) % 2; return p < 1 ? p : 2 - p; };   // (the strength tester's bar: up and down)
+
+/* ---- every frame ---- */
+function carnivalTick(game, dt) {
+  const c = carnSite(), pl = game.player, S = game.stats;
+  let hud = el('carn-hud'), meter = el('carn-meter');
+  if (!c || game.state !== 'playing') {
+    if (hud && !hud.hidden) hud.hidden = true;
+    if (meter && !meter.hidden) meter.hidden = true;
+    if (!c) { CARN.game = null; CARN.seat = null; }
+    return;
+  }
+  const lx = pl.x - (c.x + 0.5), lz = (pl.z - (c.z + 0.5)) * c.s, L = c.L;
+  if (!S.carnTold) { S.carnTold = 1; if (Math.hypot(lx, lz) > 30) chat('There is a carnival ' + Math.round(Math.hypot(lx, lz)) + ' blocks to the ' + (compass(c.x - pl.x, c.z - pl.z) || 'side') + '. Look for the Ferris wheel, or for its searchlights after dark.', '#ffd24a'); }   // (said once in each world)
+  const inside = Math.abs(lx) <= L.hw + 0.5 && Math.abs(lz) <= L.hd + 0.5 && pl.y > c.y - 3 && pl.y < c.y + 30;
+  if (inside && !CARN.inside && !S.carnHi) { S.carnHi = 1; chat('Welcome to the carnival! Tap the helpers in red to ride the Ferris wheel and play the games. The games win tickets, and the prize stall swaps tickets for prizes. After dark the searchlights show the way here from anywhere.', '#ffd24a'); }
+  CARN.inside = inside;
+  if (inside && !game.paused && (CARN.tuneT -= dt) <= 0) { CARN.tuneT = randRange(16, 26); const g = wheelGeo(c); sfx('carnTune', g.x, c.y + 3, g.z); }
+  // the gnomes' cars settle back onto their round after a bump
+  for (const n of CARN.npc) { n.vx += (-8 * n.ox - 4 * n.vx) * dt; n.vz += (-8 * n.oz - 4 * n.vz) * dt; n.ox += n.vx * dt; n.oz += n.vz * dt; }
+  // things knocked over are stood up again a little after a game
+  if (CARN.resetT > 0 && (CARN.resetT -= dt) <= 0 && !CARN.game) { CARN.cans = CARN.loons = null; if (CARN.holes) for (const hl of CARN.holes) hl.until = 0; }
+  const g = CARN.game;
+  if (g) {
+    g.t += dt; if (g.cd > 0) g.cd -= dt;
+    const [bx, bz] = carnAt(c, L[g.kind][0], L[g.kind][1]);
+    if (Math.hypot(pl.x - bx, pl.z - bz) > 11 || !pl.alive) { g.quit = true; carnEnd(); }
+    else if (g.endT > 0) { if ((g.endT -= dt) <= 0) carnEnd(); }
+    else if (g.kind === 'cans' || g.kind === 'darts') { if ((g.shots <= 0 && !CARN.balls.length) || g.score >= (g.kind === 'cans' ? 6 : 15)) g.endT = 0.9; }
+    else if (g.kind === 'gnomes') {
+      g.left -= dt;
+      if ((g.nextT -= dt) <= 0 && g.left > 1.2) {
+        g.nextT = randRange(0.4, 0.8);
+        const free = CARN.holes.filter(hl => hl.until <= g.t && hl.h < 0.05 && hl.bop <= 0);
+        if (free.length && CARN.holes.filter(hl => hl.until > g.t).length < 3) { const hl = free[randInt(0, free.length - 1)]; hl.until = g.t + randRange(1.2, 1.8); sfx('carnUp', hl.x, c.y + 2, hl.z); }
+      }
+      if (g.left <= 0) { for (const hl of CARN.holes) hl.until = 0; g.endT = 0.5; }
+    } else if (g.kind === 'bell') {
+      if (g.phase === 'aim') g.pt += dt;
+      else {
+        g.ft += dt;
+        const up = Math.min(1, g.ft / 0.45), k = g.ft < 0.45 ? 1 - (1 - up) * (1 - up) : Math.max(0, 1 - (g.ft - 0.6) / 0.5);
+        CARN.puck = g.power * Math.min(1, k);
+        if (!g.rung && g.ft >= 0.45) { g.rung = true; g.best = Math.max(g.best, g.power); const [tx, tz] = carnAt(c, L.bell[0], L.bell[1]); if (g.power >= 0.9) { sfx('carnBell', tx, c.y + L.bell[2], tz); partyEffect(tx, c.y + L.bell[2] + 2, tz); toast('DING! You rang the bell!', 2); } else toast(g.power >= 0.6 ? 'So close!' : 'Have another go!', 1.5); }
+        if (g.ft >= 1.15) { g.tries--; CARN.puck = 0; if (g.tries <= 0 || g.best >= 0.9) g.endT = 0.4; else { g.phase = 'aim'; g.pt = randRange(0, 0.6); } }
+      }
+    }
+  }
+  if (CARN.holes) for (const hl of CARN.holes) { const want = g && g.kind === 'gnomes' && hl.until > g.t && hl.bop <= 0 ? 1 : 0; hl.h += clamp(want - hl.h, -dt * 7, dt * 6); if (hl.bop > 0) hl.bop -= dt; }
+  carnBalls(c, dt);
+  // what it says at the top
+  const st = CARN.seat;
+  const text = g ? CARN_NAMES[g.kind] + ': ' + (g.kind === 'cans' ? g.score + ' of 6 down, ' + g.shots + (g.shots === 1 ? ' ball' : ' balls') + ' left' : g.kind === 'darts' ? g.score + ' popped, ' + g.shots + (g.shots === 1 ? ' dart' : ' darts') + ' left' : g.kind === 'gnomes' ? g.score + ' bopped, ' + Math.max(0, Math.ceil(g.left)) + ' seconds left' : (g.tries === 1 ? 'last go' : g.tries + ' goes left') + ': tap when the bar is at the top!')
+    : st ? (st.kind === 'wheel' ? 'The Ferris Wheel (Sneak gets you off)' : 'Bumper cars: ' + st.bumps + (st.bumps === 1 ? ' bump, ' : ' bumps, ') + Math.max(0, Math.ceil(CAR_SECS - st.t)) + ' seconds left') : inside ? 'Carnival tickets: ' + (S.tickets | 0) : null;
+  if (!hud) { hud = h('div', { id: 'carn-hud', role: 'status' }); el('hud').appendChild(hud); }
+  if (text === null) { if (!hud.hidden) hud.hidden = true; }
+  else { if (hud.textContent !== text) hud.textContent = text; if (hud.hidden) hud.hidden = false; }
+  const showMeter = !!g && g.kind === 'bell' && !game.uiOpen;
+  if (showMeter && !meter) { meter = h('div', { id: 'carn-meter', 'aria-hidden': 'true' }); meter.appendChild(h('i')); el('hud').appendChild(meter); }
+  if (meter) { if (meter.hidden === showMeter) meter.hidden = !showMeter; if (showMeter) meter.firstChild.style.height = Math.round((g.phase === 'aim' ? carnMeter(g.pt) : g.power) * 100) + '%'; }
+}
+/* balls and darts in the air; cans falling over */
+function carnBalls(c, dt) {
+  const g = CARN.game, w = game.world;
+  for (let i = CARN.balls.length - 1; i >= 0; i--) {
+    const b = CARN.balls[i], sp = Math.hypot(b.vx, b.vy, b.vz), n = Math.max(1, Math.ceil(sp * dt / 0.2));
+    let gone = (b.life -= dt) <= 0;
+    for (let k = 0; k < n && !gone; k++) {
+      const h2 = dt / n;
+      b.vy -= (b.dart ? 7 : 9) * h2;
+      const hit = raycast(w, b.x, b.y, b.z, b.vx / sp, b.vy / sp, b.vz / sp, sp * h2 + 0.02);
+      b.x += b.vx * h2; b.y += b.vy * h2; b.z += b.vz * h2;
+      if (g && !b.dart && CARN.cans) for (const cn of CARN.cans) if (cn.up && Math.hypot(cn.x - b.x, cn.y + 0.19 - b.y, cn.z - b.z) < 0.34) { carnKnock(cn, b); g.score++; gone = true; break; }
+      if (g && b.dart && CARN.loons) for (const ln of CARN.loons) if (ln.up && Math.hypot(ln.x - b.x, ln.y + 0.28 - b.y, ln.z - b.z) < 0.42) {
+        ln.up = false; g.score++; gone = true;
+        sfx('carnPop', ln.x, ln.y, ln.z);
+        for (let q = 0; q < 8 && PARTICLES.length < 1400; q++) PARTICLES.push({ x: ln.x, y: ln.y + 0.3, z: ln.z, vx: randRange(-2, 2), vy: randRange(-1, 2.5), vz: randRange(-2, 2), life: 0.5, tile: TILE['laser_' + ln.c], u: 0, v: 0, us: 16, size: 0.06, grav: 8, bright: 1 });
+        break;
+      }
+      if (hit) gone = true;
+    }
+    if (gone) CARN.balls.splice(i, 1);
+  }
+  if (!CARN.cans) return;
+  // a can with nothing under it falls too
+  const SUP = { 3: [0, 1], 4: [1, 2], 5: [3, 4] };
+  for (const k in SUP) { const cn = CARN.cans[k]; if (cn.up && SUP[k].some(j => !CARN.cans[j].up)) { carnKnock(cn, null); if (g && g.kind === 'cans') g.score++; } }
+  for (const cn of CARN.cans) {
+    if (cn.up || cn.rest) continue;
+    cn.vy -= 18 * dt; cn.x += cn.vx * dt; cn.y += cn.vy * dt; cn.z += cn.vz * dt; cn.rot += dt * 9;
+    if (cn.y <= c.y + 1.05) { cn.y = c.y + 1.05; cn.rest = true; cn.rot = Math.PI / 2; }
+  }
+}
+function carnKnock(cn, b) {
+  cn.up = false;
+  cn.vx = b ? b.vx * 0.12 + randRange(-0.6, 0.6) : randRange(-0.8, 0.8); cn.vy = randRange(1.5, 3); cn.vz = b ? b.vz * 0.12 : randRange(-0.5, 0.5);
+  sfx('carnCan', cn.x, cn.y, cn.z);
+}
+
+/* ---- drawing: the wheel and its seats and lights, and the things in the games (with everything else that moves) ---- */
+const _km = M4.create();
+function drawCarnival(game, s, t, cam) {
+  const c = carnSite();
+  if (!c || !MODELS.carn_beam) return;
+  const P = PROG.entity, g = wheelGeo(c), d = Math.hypot(g.x - cam.x, g.z - cam.z);
+  if (d > R.fogEnd + 40) return;
+  const lit = clamp((0.45 - s.day) / 0.2, 0, 1), day = Math.max(brightAt(game.world, g.x, g.y, g.z + c.s * 2, s), 0.25), a = wheelAngle(), WHITE = [1, 1, 1];
+  gl.uniform4fv(P.u.uTint, [0, 0, 0, 0]);
+  gl.uniform1f(P.u.uBright, Math.max(day, lit * 0.9));
+  // a girder from one spot to another, in the wheel's plane
+  const beam = (x1, y1, x2, y2, z, th, col) => {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    M4.identity(_km); M4.translate(_km, _km, x1 - cam.x, y1 - cam.y, z - cam.z); M4.rotZ(_km, _km, Math.atan2(y2 - y1, x2 - x1)); M4.scale(_km, _km, len / 16, th / 2, th / 2);
+    drawModel(MODELS.carn_beam, _km, null, col);
+  };
+  const N = 16, rim = [];
+  for (let k = 0; k < N; k++) { const q = a + k * TAU / N; rim.push([g.x + Math.sin(q) * g.r, g.y - Math.cos(q) * g.r]); }
+  for (const dz of [-0.42, 0.42]) {
+    for (let k = 0; k < N; k++) { const p = rim[k], q = rim[(k + 1) % N]; beam(p[0], p[1], q[0], q[1], g.z + dz, 0.16, k & 1 ? CARN_COLORS[0] : WHITE); }
+    for (let k = 0; k < N; k += 2) beam(g.x, g.y, rim[k][0], rim[k][1], g.z + dz, 0.11, WHITE);
+  }
+  for (let i = 0; i < WHEEL_SEATS; i++) {
+    const p = rim[i * 2];
+    M4.identity(_km); M4.translate(_km, _km, p[0] - cam.x, p[1] - cam.y, g.z - cam.z); M4.scale(_km, _km, 1 / 8, 1 / 8, 1 / 8);
+    drawModel(MODELS.carn_seat, _km, null, CARN_COLORS[i % CARN_COLORS.length]);
+  }
+  // the coloured bulbs round the rim: always bright, and chasing round
+  gl.uniform1f(P.u.uBright, 1);
+  const step = Math.floor(t * 4);
+  for (let k = 0; k < N; k++) for (const dz of [-0.55, 0.55]) {
+    const p = rim[k], on = lit > 0 || (k + step) % 2 === 0, sc = (on ? 0.085 : 0.06) * (lit > 0 ? 2.2 : 1);
+    M4.identity(_km); M4.translate(_km, _km, p[0] - cam.x, p[1] - cam.y, g.z + dz - cam.z); M4.scale(_km, _km, sc, sc, sc);
+    drawModel(MODELS.carn_bulb, _km, null, CARN_COLORS[(k + step) % 6]);
+  }
+  if (lit > 0) for (let k = 0; k < N; k += 2) for (const f of [0.3, 0.55, 0.8]) for (const dz of [-0.55, 0.55]) {   // (after dark, lights all along the spokes too, running outwards)
+    const p = rim[k], sc = (Math.floor(f * 4 + 8 - t * 3) & 1 ? 0.13 : 0.09);
+    M4.identity(_km); M4.translate(_km, _km, g.x + (p[0] - g.x) * f - cam.x, g.y + (p[1] - g.y) * f - cam.y, g.z + dz - cam.z); M4.scale(_km, _km, sc, sc, sc);
+    drawModel(MODELS.carn_bulb, _km, null, CARN_COLORS[(k / 2 + step) % 6 | 0]);
+  }
+  if (lit > 0 && d < 90 && Math.random() < 0.5 && PARTICLES.length < 1400) { const p = rim[randInt(0, N - 1)]; PARTICLES.push({ x: p[0], y: p[1], z: g.z + randRange(-0.5, 0.5), vx: 0, vy: -0.4, vz: 0, life: 0.7, tile: TILE['laser_' + randInt(0, 5)], u: 0, v: 0, us: 16, size: 0.05, grav: 0, bright: 1 }); }
+  if (d > 90) return;
+  // the games
+  carnProps(c);
+  const at = (x, y, z, sc, yaw) => { M4.identity(_km); M4.translate(_km, _km, x - cam.x, y - cam.y, z - cam.z); if (yaw) M4.rotY(_km, _km, yaw); M4.scale(_km, _km, sc, sc, sc); };
+  const front = c.s > 0 ? 0 : Math.PI, L = c.L;
+  let p = carnAt(c, L.cans[0], -6);
+  gl.uniform1f(P.u.uBright, Math.max(brightAt(game.world, p[0], c.y + 2, p[1], s), 0.3));
+  for (const cn of CARN.cans) { at(cn.x, cn.y, cn.z, 1 / 16); drawModel(MODELS.carn_can, _km, cn.up ? null : { b: [0, 0, cn.rot] }); }
+  for (const ln of CARN.loons) if (ln.up) { at(ln.x, ln.y + Math.sin(t * 1.7 + ln.x * 3) * 0.03, ln.z, 1 / 16); drawModel(MODELS.carn_balloon, _km, null, CARN_COLORS[ln.c]); }
+  for (const b of CARN.balls) { at(b.x, b.y, b.z, b.dart ? 0.035 : 0.06, t * 9); drawModel(MODELS.carn_ball, _km, null, b.dart ? CARN_COLORS[1] : WHITE); }
+  p = carnAt(c, L.gnomes[0], 6);
+  gl.uniform1f(P.u.uBright, Math.max(brightAt(game.world, p[0], c.y + 2, p[1] - c.s * 2, s), 0.3));
+  if (MODELS.gnome) for (const hl of CARN.holes) if (hl.h > 0.02) { at(hl.x, c.y + 2 - 0.8 * (1 - hl.h) - (hl.bop > 0 ? 0.12 : 0), hl.z, MODELS.gnome.scale, front + Math.PI); drawModel(MODELS.gnome, _km, { rarm: [-2.6, 0, 0.3], larm: [-2.6, 0, -0.3] }); }
+  // the strength tester's puck, on the front of its tower
+  p = carnAt(c, L.bell[0], L.bell[1] - 0.62);
+  gl.uniform1f(P.u.uBright, Math.max(brightAt(game.world, p[0], c.y + 2, p[1] - c.s, s), 0.3));
+  at(p[0], c.y + 1.05 + CARN.puck * (L.bell[2] - 0.3), p[1], 1 / 16); drawModel(MODELS.carn_puck, _km, null);
+  // the bumper cars: the gnomes', everyone else's, and yours
+  const A = carnArena(c);
+  gl.uniform1f(P.u.uBright, Math.max(brightAt(game.world, (A[0] + A[2]) / 2, c.y + 2, (A[1] + A[3]) / 2, s), 0.3));
+  const car = (x, z, yaw, col, gnome) => {
+    at(x, c.y + 1, z, 1 / 8, yaw); drawModel(MODELS.carn_car, _km, null, col);
+    if (gnome && MODELS.gnome) { at(x, c.y + 1.2, z, MODELS.gnome.scale * 0.9, yaw + Math.PI); drawModel(MODELS.gnome, _km, { rleg: [-1.4, 0, 0], lleg: [-1.4, 0, 0], rarm: [-1.1, 0, 0], larm: [-1.1, 0, 0] }); }
+  };
+  for (let k = 0; k < 3; k++) { const q = carnNpc(c, k); car(q[0], q[1], q[2], CARN_COLORS[k + 1], true); }
+  for (const r of MP.remotes.values()) if (r.has && r.alive && r.carn === 2) car(r.x, r.z, r.bodyYaw !== undefined ? r.bodyYaw : r.yaw || 0, CARN_COLORS[5], false);
+  const st = CARN.seat;
+  if (st && st.kind === 'car') car(st.x, st.z, st.yaw, CARN_COLORS[0], false);
+}
+/* the searchlights: four beams sweeping the sky from dusk till dawn, seen from anywhere in the world (far away they
+   are drawn nearer and bigger, so they never shrink to nothing) */
+function drawSearchlights(s, cam) {
+  const c = carnSite(), m = MODELS.carn_ray;
+  if (!c || !m || !s || s.nether) return;
+  const lit = clamp((0.5 - s.day) / 0.2, 0, 1);
+  if (lit <= 0 || game.player.headInWater) return;
+  const P = PROG.entity, t = game.world.clock;
+  entityBegin(texSkins);
+  gl.uniform2f(P.u.uFog, 1e5, 2e5);
+  gl.uniform4f(P.u.uTint, 1, 0.97, 0.82, 1);
+  gl.uniform1f(P.u.uAlpha, 0.3 * lit);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  c.L.lights.forEach(([lx, lz], i) => {
+    const [x, z] = carnAt(c, lx, lz), y = c.y + 5, dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, d = Math.hypot(dx, dy, dz) || 1;
+    const dd = Math.min(d, 900), k = dd / d, sc = dd / Math.min(d, 320);
+    M4.identity(_km); M4.translate(_km, _km, dx * k, dy * k, dz * k);
+    M4.rotY(_km, _km, t * 0.22 * (i & 1 ? 1 : -1) + i * 1.7); M4.rotX(_km, _km, 0.5 + Math.sin(t * 0.31 + i * 2) * 0.22);
+    M4.scale(_km, _km, 1.3 * sc, 3.2 * sc, 1.3 * sc);
+    drawModel(m, _km, null);
+  });
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniform1f(P.u.uAlpha, 1); gl.uniform4f(P.u.uTint, 0, 0, 0, 0);
+  gl.uniform2f(P.u.uFog, R.fogStart, R.fogEnd);
+}
+
 /* ---- 13-game.js ---- */
 /* ===================== Game ===================== */
 const SETTINGS_KEY = 'declancraft:v1:settings';
@@ -22032,6 +23175,7 @@ const game = {
     if (data && !data.dungeons) this.overVB = this.overVB.concat(this.gen.dungeonsTouching(mapId, this.seed, built));   // (worlds from before there were dungeons: none where anything was built)
     if (data && !data.stores) this.overVB = this.overVB.concat(this.gen.storesTouching(mapId, this.seed, built));   // (and none of the stores)
     if (data && mapId === 'marsworld' && !data.mars2) this.overVB = this.overVB.concat(this.gen.marsTouching(this.seed, built));   // (a Mars world from before the base, the ruins, the ball field and Dune Dash: none where anything was built)
+    if (data && !data.carnival) this.overVB = this.overVB.concat(this.gen.carnivalTouching(mapId, this.seed, built));   // (a world from before the carnival: it goes where nothing was built)
     this.makeWorld();
     wxLoad(data && data.weather);
     const pd = data && data.plan;   // (a plan you were building)
@@ -22228,7 +23372,7 @@ const game = {
     const pl = this.player = new Player();
     this.stats = {}; this.day = m.day; this.hostAfterLoad = false;
     if (m.you && m.you.kit) this.stats.hogKit = 1;   // (already given a wand and a broom at Hogwarts here)
-    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
+    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questClean(JSON.parse(m.you.q || 'null')); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
     this.worldSpawn = m.spawn && m.spawn.length === 3 ? m.spawn.slice() : this.gen.spawnPoint(this.mapId, this.seed);
     const you = m.you;
     this.setMode(you ? you.mode : m.mode);
@@ -22369,7 +23513,7 @@ const game = {
       v: 1, map: this.mapId, seed: this.seed, mode: this.mode, time: this.world.time, day: this.day, clock: this.world.clock,
       worldSpawn: this.worldSpawn, stats: this.stats,
       player: { x: at[0], y: at[1], z: at[2], yaw: pl.yaw, pitch: pl.pitch, health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, flying: pl.flying, xp: pl.xp || 0, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {} },
-      villages: { v: 1, blocked: this.overVB }, dungeons: 1, stores: 1, mars2: 1, players: MP.guestSaves,
+      villages: { v: 1, blocked: this.overVB }, dungeons: 1, stores: 1, mars2: 1, carnival: 1, players: MP.guestSaves,
       dim: this.dim, portals: this.portals, netherSpawn: this.netherSpawn, weather: wxSave(), moonSpawn: this.moonSpawn, planetSpawn: this.pSpawn, rocketPad: this.rocketPad, plan: PLAN.cur,
     };
     if (this.hardcore) { data.hardcore = true; data.out = this.hcOut; }
@@ -22552,7 +23696,13 @@ const game = {
           say('The nearest Declan-craft Store is ' + Math.round(Math.hypot(s[0] - pl.x, s[2] - pl.z)) + ' blocks away, at x ' + s[0] + ', z ' + s[2] + '.');
           break;
         }
-        if (what !== 'village') { say('Try /locate village, /locate dungeon or /locate store'); break; }
+        if (what === 'carnival') {
+          const c = carnSite();
+          if (!c) { say(this.mapId === 'valley' && this.dim === 'over' ? 'There is no carnival in this world.' : 'The carnival is in Sunny Valley.'); break; }
+          say('The carnival is ' + Math.round(Math.hypot(c.x - pl.x, c.z - pl.z)) + ' blocks ' + (compass(c.x - pl.x, c.z - pl.z) || 'away') + ', at x ' + c.x + ', z ' + c.z + '. After dark, look for its searchlights.');
+          break;
+        }
+        if (what !== 'village') { say('Try /locate village, /locate dungeon, /locate store or /locate carnival'); break; }
         const v = this.gen.findVillage(this.mapId, this.seed, pl.x, pl.z, w.villageBlock);
         if (this.dim === 'nether') { say('There are no villages in the Nether. Go back through the portal to find one.'); break; }
         if (isSpace(this.dim)) { say('There are no villages on ' + PLANETS[this.dim].name + '. Fly home in the rocket to find one.'); break; }
@@ -22631,6 +23781,7 @@ function setupInput() {
       case 'KeyE': openInv('inv'); break;
       case 'KeyQ': game.player.dropHeld(e.shiftKey); break;
       case 'KeyF': nextSpell(game); break;
+      case 'KeyH': openBuddyMenu(); break;
       case 'KeyV': case 'F5': game.cycleView(); break;
       case 'F3': game.debug = !game.debug; el('debug').hidden = !game.debug; break;
       case 'F1': game.hideHud = !game.hideHud; el('hud').hidden = game.hideHud; break;
@@ -22776,6 +23927,7 @@ function renderWorld(cam, dt, withEntities, camPass) {   // (camPass: what a sec
   game.sky = s;
   if (withEntities && hasEffect(pl, 'night_vision')) { s.minLight = [0.8, 0.8, 0.8]; s.nightVision = true; }   // everything as if lit
   else if (withEntities && inSubmarine(pl) && pl.headInWater) { s.minLight = [0.5, 0.56, 0.6]; s.subLight = true; }   // a submarine's lamps
+  if (withEntities) buddyLight(s);   // (your helper's glow)
   if (withEntities && pl.lumos) s.lumos = 1;   // (a wand lit with Lumos lights up all around)
   const rd = camPass ? Math.min(S.renderDist, S.quality ? 3 : 2) : S.renderDist, clearWater = withEntities && (hasEffect(pl, 'night_vision') || hasEffect(pl, 'water_breathing') || (pl.riding && pl.riding.type === 'submarine'));
   R.fogColor = s.fog;
@@ -22811,6 +23963,7 @@ function renderWorld(cam, dt, withEntities, camPass) {   // (camPass: what a sec
   terrainUniforms(s, game.t, 0.02);
   drawTerrainList(R.visT, true);
   drawQueuedGlass();   // (a submarine's dome: the water behind it shows through)
+  if (withEntities) drawSearchlights(s, cam);   // (the carnival's, sweeping the sky at night)
   if (withEntities) { drawPlan(s, cam); drawWeather(s, cam); }
   if (withEntities || camPass) drawPatronuses(s);
   if (S.clouds && !under && !s.nether && !s.moon && !s.space) {
@@ -22935,6 +24088,9 @@ function frame(ts) {
     else if (atLife()) lifeTick(game, dt);
     else { if (!RACE) hudCount(null); if (el('pke') && !el('pke').hidden) el('pke').hidden = true; }
     marsTick(game, dt);   // (a race on Mars; and flying saucers' tractor beams, in any world)
+    buddyTick(game, dt);   // (your helper)
+    questTick(game, dt);
+    carnivalTick(game, dt);   // (the carnival: see 12s-carnival.js)
     if (atHogwarts()) hogwartsTick(game, dt);
     else if (el('qscore') && el('qscore').style.display !== 'none') el('qscore').style.display = 'none';   // (the Quidditch score: only at Hogwarts)
     planTick(game, dt);
