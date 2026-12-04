@@ -68,7 +68,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(1500);
   const N = await P.evaluate(([b, top]) => {
     const w = game.world, c = carnSite(), nm = (x, y, z) => BLOCKS[w.getBlock(x, y, z)].name;
-    return { vb: game.overVB.filter(v => /^carn/.test(v)), site: c && { id: c.id, x: c.x, y: c.y, z: c.z, s: c.s }, tower: [1, 5].map(dy => nm(b.x, top + dy, b.z)).join(), day: game.day, diamonds: game.player.inv[4] && game.player.inv[4].count, staffHere: game.entities.filter(e => e.prof === 'carnie' && !e.removed).length };
+    return { vb: game.overVB.filter(v => /^carn/.test(v)), site: c && { id: c.id, x: c.x, y: c.y, z: c.z, s: c.s }, tower: [1, 5].map(dy => nm(b.x, top + dy, b.z)).join(), day: game.day, diamonds: game.player.inv[4] && game.player.inv[4].count, staffHere: game.entities.filter(e => e.prof === 'carnie' && !e.removed && Math.hypot(e.x - b.x, e.z - b.z) < 30).length };
   }, [plan.best, old.top]);
   check('it opens: the day, your things and the gold tower are all there', N.tower === 'Block of Gold,Block of Gold' && N.day === 4 && N.diamonds === 7, N);
   check('the spot with the tower on it is given up, and the carnival goes to another one', N.vb.includes(plan.best.id) && !!N.site && N.site.id !== plan.best.id && !N.vb.includes(N.site.id) && N.staffHere === 0, { vb: N.vb, site: N.site });

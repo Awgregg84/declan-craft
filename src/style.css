@@ -304,6 +304,10 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 #touch .tb.on { background: rgba(255, 255, 255, 0.4); }
 #touch .tb.small { position: static; width: 50px; height: 50px; font-size: 13px; }
 .tb-top { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: max(10px, env(safe-area-inset-top, 0px)); display: flex; gap: 8px; pointer-events: none; }
+@media (max-width: 520px) {   /* (a phone held upright: the row of small buttons must stay clear of the room code on the left) */
+  #touch .tb.small { width: 44px; height: 44px; font-size: 11px; }
+  .tb-top { gap: 4px; }
+}
 #tb-jump { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
 #tb-sneak { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 80px); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
 #tb-mine { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(var(--hs) * 2.3 + 110px + env(safe-area-inset-bottom, 0px)); }
@@ -474,3 +478,4 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .carn-prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 46vh; overflow-y: auto; }
 .carn-prize { padding: 8px; min-height: 44px; font: inherit; font-size: 15px; cursor: pointer; border: 2px solid #8a5a2a; border-radius: 8px; background: #fff6dc; color: #222; }
 .carn-prize:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 520px) { #quest-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 62px); max-width: 70vw; } #carn-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 100px); max-width: 80vw; } }
