@@ -26,6 +26,7 @@ const want = process.argv.slice(2), on = k => !want.length || want.includes(k);
   await E(() => {
     game.dragLook = true; game.settings.difficulty = 2; game.world.time = 0.25;
     window.__toasts = []; const t0 = toast; window.toast = (m, s) => { window.__toasts.push(m); return t0(m, s); };
+    window.questTalk = () => false;   // (quests have their own tests, in wishlist9.mjs: here everyone answers a tap the way they always did)
     window.T = {
       stage(x, y, z, r, h) { const w = game.world; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { w.setBlock(x + dx, y - 1, z + dz, B.STONE, 0); for (let k = 0; k < (h || 6); k++) w.setBlock(x + dx, y + k, z + dz, B.AIR, 0); } },
       clearMobs() { for (const e of game.entities) if (e.mob || e.type === 'proj' || e.type === 'item' || e.type === 'tnt' || e.type === 'xp') e.removed = true; },

@@ -25,6 +25,7 @@ let fails = 0; const check = (name, ok, info) => { if (!ok) fails++; console.log
     game.dragLook = true; game.settings.difficulty = 2; game.world.time = 0.25;
     window.__toasts = []; const t0 = toast; window.toast = (m, s) => { window.__toasts.push(m); return t0(m, s); };
     // helpers used by the steps below
+    window.questTalk = () => false;   // (quests have their own tests, in wishlist9.mjs: here everyone answers a tap the way they always did)
     window.T = {
       // a flat stone floor at y-1 with clear air above, around x, z
       stage(x, y, z, r, h) { const w = game.world; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { w.setBlock(x + dx, y - 1, z + dz, B.STONE, 0); for (let k = 0; k < (h || 6); k++) w.setBlock(x + dx, y + k, z + dz, B.AIR, 0); } },

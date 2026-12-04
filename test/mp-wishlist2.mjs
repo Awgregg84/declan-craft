@@ -38,7 +38,8 @@ const GID = GUEST.pid;
     await p.evaluate(() => {
       window.__fx = new Set();
       const pf = MP.playFx.bind(MP); MP.playFx = function (list) { if (Array.isArray(list)) for (const f of list) if (Array.isArray(f)) window.__fx.add(f[0] + (f[0] === 'sfx' ? ':' + SFX_NET[f[4]] : '')); return pf(list); };
-      window.T = {
+      window.questTalk = () => false;   // (quests have their own tests, in wishlist9.mjs: here everyone answers a tap the way they always did)
+    window.T = {
         ents: type => game.entities.filter(e => !e.removed && e.type === type),
         aim(tx, ty, tz) { const pl = game.player, dx = tx - pl.x, dy = ty - (pl.y + pl.eye), dz = tz - pl.z; pl.yaw = Math.atan2(-dx, -dz); pl.pitch = Math.atan2(dy, Math.hypot(dx, dz)); },
         tap() { const i = game.input; i.use = true; i.usePressed = true; i.useOnce = true; },

@@ -28,6 +28,7 @@ const want = process.argv.slice(2), on = k => !want.length || want.includes(k);
   await E(() => {
     game.dragLook = true; game.settings.difficulty = 2; game.world.time = 0.3; game.settings.renderDist = 5;
     window.__toasts = []; const t0 = toast; window.toast = (m, s) => { window.__toasts.push(m); return t0(m, s); };
+    window.questTalk = () => false;   // (quests have their own tests, in wishlist9.mjs: here everyone answers a tap the way they always did)
     window.T = {
       aim(tx, ty, tz) { const pl = game.player, dx = tx - pl.x, dy = ty - (pl.y + pl.eye), dz = tz - pl.z; pl.yaw = Math.atan2(-dx, -dz); pl.pitch = Math.atan2(dy, Math.hypot(dx, dz)); },
       put(x, y, z, opts) { Object.assign(game.player, { x, y, z, vx: 0, vy: 0, vz: 0, fallDist: 0, flying: false }, opts || {}); },
