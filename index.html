@@ -80,6 +80,7 @@ body { height: 100%; margin: 0; overflow: hidden; background: var(--night); colo
 .btn:focus-visible { outline: none; border-color: #fff; background-color: var(--stone-hover); color: var(--hover-ink); }
 .btn:active { transform: translateY(1px); }
 .btn.big { width: min(400px, 100%); }
+.btn.dragons-btn { background-color: #ffa060; }
 .btn[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); background-color: #a7b3f5; }
 .btn:disabled { color: #9a9a9a; background-color: #6a6a6a; cursor: default; }
 .btn.danger { background-color: #e0a0a0; }
@@ -588,6 +589,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
       <nav class="menu" aria-label="Main menu" id="title-menu" hidden>
         <button type="button" class="btn big" id="btn-play">Play</button>
         <button type="button" class="btn big" id="btn-together">Play Together</button>
+        <button type="button" class="btn big dragons-btn" id="btn-dragons" hidden>Dragons</button>
         <div class="btn-row">
           <button type="button" class="btn" id="btn-help">How to Play</button>
           <button type="button" class="btn" id="btn-settings">Settings</button>
@@ -24143,6 +24145,8 @@ function wireButtons() {
   click('btn-play', () => { ui.hostMode = false; buildWorldCards(); showScreen('scr-worlds'); });
   click('btn-worlds-back', () => { showScreen(ui.hostMode ? 'scr-mp' : 'scr-title'); ui.hostMode = false; });
   click('btn-together', () => showScreen('scr-mp'));
+  if (document.querySelector('link[rel=manifest]')) el('btn-dragons').hidden = false;   // (the dragon missions are a page of their own beside the game, so only the website has them)
+  click('btn-dragons', () => { location.href = 'dragons/?from=game'; });
   click('btn-plan-prev', () => planTurn(-1)); click('btn-plan-next', () => planTurn(1));
   click('btn-plan-build', () => planHere(false)); click('btn-plan-all', () => planHere(true));
   click('btn-plan-stop', () => { setPlan(null); closePlans(); toast('Plan put away.', 2); }); click('btn-plan-done', () => closePlans());
