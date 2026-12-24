@@ -1,4 +1,4 @@
-/* ===== All the sounds. Nothing is recorded: noise, flames, bells, strings and one rough throat are worked out in plain numbers while the
+/* ===== All the sounds. Nearly nothing is recorded: noise, flames, bells, strings and one rough throat are worked out in plain numbers while the
    page loads, and every sound is put together from them at the moment it is wanted. Children wear headphones: it should be warm, big and
    funny, but never sudden and never shrill ===== */
 (function () {
@@ -64,6 +64,8 @@
         for (const e = Math.min(a.length, i + BITE); i < e; i++) { const w = n2(); s += 0.0009 * (n2() - s); h1 += 0.20 * (w - h1); h2 += 0.46 * (w - h2); const m = 0.7 + 14 * s, x = w + A * a1 - qq * a2, y = w + B * b1 - qq * b2, z = w + C * c1 - qq * c2; a2 = a1; a1 = x; b2 = b1; b1 = y; c2 = c1; c1 = z; a[i] = (h2 - h1) * 0.30 * m + x * 0.0026 * m + y * 0.0024 + z * 0.0014 * m; } yield; }
       const b = fold(a, n); for (let k = 0; k < 60; k++) { knock(b, n1() * n, r, 1700 + 2300 * n1(), 0.018 + 0.05 * n1(), 0.03 + 0.12 * n1() * n1(), 0.0014, 0); yield; } return [r, b];
     },
+    /* bubbles: big slow ones first, then smaller and fewer. Each is a tiny tone that slides up while it dies away */
+    *bub() { const r = 32000, a = new Float32Array(r * 2.3); for (let k = 0; k < 64; k++) { const u = (k + n1()) / 64, z = n1(), hz = 300 + 1500 * z * z * (0.35 + 0.65 * u), d = Math.min(0.055, 16 / hz), up = 1.25 + 0.9 * n1(), len = Math.round(d * r * 4.5), v = (0.30 + 0.55 * n1()) * (1.05 - 0.75 * u) * Math.pow(420 / hz, 0.35), w = TAU * hz / r; let j = Math.round((0.01 + 1.95 * Math.pow(u, 1.25)) * r), ph = 0; for (let i = 0; i < len && j < a.length; i++, j++) { const x = i / len; ph += w * (1 + (up - 1) * x); a[j] += Math.sin(ph) * v * Math.min(1, i / 70) * Math.exp(-i / (d * r)) * (1 - x); } if (k % 6 === 5) yield; } return [r, a]; },
     /* small wet spits, one after the other, never quite evenly */
     *spits() {
       const r = 32000, n = 83200, a = new Float32Array(n); let t = 0.02;
@@ -76,19 +78,32 @@
   /* works for at most ms thousandths of a second, and says true when everything is ready. What is ready is handed to the browser at once, if it takes it without an audio context (older ones do not: then pot() does it later) */
   function cook(ms) { const t0 = now(); while (menu.length) { if (!dish) dish = RECIPES[menu[0]](); const s = dish.next(); if (s.done) { const l = s.value, k = menu.shift(); dish = null; larder[k] = l; try { pots[k] = fill(new AudioBuffer({ numberOfChannels: l.length - 1, length: l[1].length, sampleRate: l[0] }), l); larder[k] = 0; } catch (e) { /* later, then */ } } if (now() - t0 > ms) break; } cooked += now() - t0; return !menu.length; }
 
+  /* some sounds are recordings that lie beside the page (a whale, thunder and falling rocks, a crowd, a man's cough and sigh, which played slowly become a mountain's). They come when the music says that the story will soon need them; until then, or without internet, a sound of our own stands in */
+  const TAPES = { whale: 'whale1.mp3', rocks: 'rocks1.mp3', crowd: 'crowd2.mp3', giant: 'giant1.mp3' }, SOON = { lamps: ['giant', 'crowd'], sneak: ['crowd', 'giant'], deep: ['whale', 'giant'], battle: ['crowd', 'giant'], friends: ['crowd', 'giant'], storm: ['rocks', 'giant'], cave: ['giant', 'rocks', 'crowd'], heart: ['crowd', 'giant'], end: ['crowd', 'giant'] }, asking = {};
+  function tape(name) {
+    if (typeof fetch !== 'function' || asking[name] > now()) return false; asking[name] = now() + 90000; const C = window.OfflineAudioContext || window.webkitOfflineAudioContext;   // (not there: asked for again after a while)
+    try { fetch('audio/' + TAPES[name]).then(r => { if (!r.ok || /text\/html/.test(r.headers.get('Content-Type') || '')) throw new Error('no file'); return r.arrayBuffer(); }).then(b => new Promise((ok, bad) => { let Y; try { Y = new C(1, 1, 32000); } catch (e) { Y = new C(1, 1, 44100); } const p = Y.decodeAudioData(b, ok, bad); if (p && p.then) p.then(ok, bad); })).then(b => { pots[name] = b; }, () => { /* without it, then */ }); } catch (e) { /* not allowed here */ } return false;
+  }
+  const ahead = piece => { if (on && SOON[piece]) for (const n of SOON[piece]) if (!pots[n]) tape(n); };
+
   /* the shape of the mouth for each vowel: the three resonances of a grown man. m: lips closed, r: a growled r, x: nothing in particular, v: as in "hut", w: lips pointed */
   const MOUTH = { i: [280, 2250, 3000], e: [540, 1820, 2500], a: [740, 1150, 2450], o: [560, 860, 2400], u: [320, 830, 2250], v: [630, 1190, 2400], x: [500, 1480, 2500], r: [470, 1180, 1620], m: [240, 1050, 2150], w: [300, 640, 2200] };
   /* the five lamps: every chord stands a step higher than the last, and the fifth is home */
+  const TUNE = [12, 17, 19, 21, 26, 24, 19, 17];   // (the tune of all the music: seven lamps, and home. Whoever wakes the jellies or the crystals one after the other plays it)
   const LAMPS = [[-2, 5, 10, 14, 17, 22], [0, 7, 12, 16, 19, 24], [2, 9, 14, 17, 21, 26], [3, 10, 15, 19, 22, 27], [-7, 5, 12, 17, 21, 24, 29, 33]];
   const spread = (l, u) => { if (typeof l === 'number') return l; const p = clamp(u, 0, 1) * (l.length - 1), i = Math.min(l.length - 2, Math.floor(p)); return l.length < 2 ? l[0] : l[i] + (l[i + 1] - l[i]) * (p - i); };   // (a value from a list that is spread evenly over 0..1)
 
   /* how loud everything is: measured, then set so that all of it is about equally loud to the ear and nothing hides anything else */
   const LEVEL = {
     wind: 0.135, thin: 0.075, wing: 0.36, fire: 0.32, frost: 0.30, venom: 0.46, lamp: 0.24, gloom: 0.062, hope: 0.058, sneak: 0.075,
-    catch: [0.337, 0.355, 0.34, 0.371, 0.412], fanfare: 0.253, cough: 0.345, horn: 0.0739, cheer: 0.0974, chime: 0.305,
-    roar: [0.182, 0.25, 0.314, 0.296, 0.218, 0.261, 0.243], grunt: [0.236, 0.208], hey: [0.652, 0.314], huff: 0.295,
-    squeak: [0.0363, 0.0377, 0.0482, 0.059], pop: [0.24, 0.249, 0.249, 0.245], sizzle: 0.269, spit: 0.342,
-    hide: 0.24, show: 0.236, flash: 0.109, gust: 0.668, tumble: 0.123, flap: 0.434, land: 0.316, takeoff: 0.466, tap: 0.305,
+    catch: [0.327, 0.341, 0.338, 0.37, 0.411], fanfare: 0.253, cough: 0.395, horn: 0.0741, cheer: 0.26, chime: 0.305,
+    roar: [0.186, 0.246, 0.306, 0.481, 0.296, 0.224, 0.249], grunt: [0.271, 0.254], hey: [0.364, 0.364], huff: 0.207,
+    squeak: [0.0358, 0.0386, 0.0489, 0.0578], pop: [0.237, 0.246, 0.25, 0.245], sizzle: 0.293, spit: 0.343,
+    hide: 0.24, show: 0.236, flash: 0.109, gust: 0.683, tumble: 0.124, flap: 0.424, land: 0.314, takeoff: 0.461, tap: 0.305,
+    splash: 0.323, leap: 0.322, bubbles: 0.166, jelly: [0.144, 0.145, 0.134, 0.149, 0.145], tickle: 0.34, whale: 0.363, octopus: [0.323, 0.197, 0.186, 0.18], mask: [0.261, 0.261, 0.261, 0.261, 0.31],
+    gasp: 0.218, hug: 0.321, crowd: 0.296, crowdcheer: 0.601, firework: 0.287, thunder: [0.443, 0.593], rumble: 0.297,
+    rockfall: 0.51, crash: 0.31, freeze: 0.37, catchrock: 0.298, left: 0.191, right: 0.208, up: 0.182,
+    crystal: [0.332, 0.322, 0.314, 0.309, 0.331, 0.378, 0.316], prop: 0.244, heart: 0.27, sigh: 0.311, snore: [0.58, 0.129], page: 0.373, star: 0.225,
   };
 
   /* ---------- the instrument: everything that sounds, on any audio context (also on one that only writes the sound down, for measuring) ---------- */
@@ -104,16 +119,16 @@
     const plan = (s, at, len) => { const a = T + at, z = a + len; V.src.push(s, z); V.n++; V.a = Math.min(V.a, a); V.z = Math.max(V.z, z); V.end = Math.max(V.end, z); s.stop(z); return s; };
     const seal = out => { V.sets.push({ out, n: V.n - V.had, a: V.a, z: V.z + 0.06 }); V.had = V.n; V.a = Infinity; V.z = 0; return out; };   // (everything built since the last time belongs together: from its first sound to its last, then it is taken off the wires)
     const osc = (type, f, at, len) => { const s = X.createOscillator(); if (typeof type === 'string') s.type = type; else s.setPeriodicWave(type); s.frequency.value = f; s.start(T + at); return plan(s, at, len); };
-    const buf = (name, rate, at, len, skip) => { const s = X.createBufferSource(), b = pot(name); s.buffer = b; s.playbackRate.value = rate; if (LOOPS[name]) { s.loop = true; s.start(T + at, skip === undefined ? Math.random() * b.duration * 0.99 : skip); } else s.start(T + at); return plan(s, at, LOOPS[name] ? len : Math.min(len, b.duration / rate)); };
+    const buf = (name, rate, at, len, skip) => { const s = X.createBufferSource(), b = pot(name); s.buffer = b; s.playbackRate.value = rate; if (LOOPS[name]) { s.loop = true; s.start(T + at, skip === undefined ? Math.random() * b.duration * 0.99 : skip); } else s.start(T + at, skip || 0); return plan(s, at, LOOPS[name] ? len : Math.min(len, (b.duration - (skip || 0)) / rate)); };
     const lin = (p, a) => { p.setValueAtTime(a[1], T + a[0]); for (let i = 2; i < a.length; i += 2) p.linearRampToValueAtTime(a[i + 1], T + a[i]); };   // [when, value, when, value ...] in straight lines
     const geo = (p, a) => { p.setValueAtTime(a[1], T + a[0]); for (let i = 2; i < a.length; i += 2) p.exponentialRampToValueAtTime(a[i + 1], T + a[i]); };   // the same for pitches: even steps to the ear
     const strain = new Float32Array(1025); for (let i = 0; i < 1025; i++) strain[i] = Math.tanh((i - 512) / 512 * 2.6) * 0.8;   // (at the top of its voice: loud parts are squeezed, which makes them bright)
     const tint = a => { const n = a.length + 1, re = new Float32Array(n), im = new Float32Array(n); a.forEach((v, i) => { im[i + 1] = v; }); return X.createPeriodicWave(re, im); }, pipe = tint([1, 0.10, 0.045, 0.012]), old = tint([1, 0.55, 0.30, 0.13, 0.06, 0.02]);   // (a whistle, and something round and deep that a small loudspeaker can still show)
     const young = tint(Array.from({ length: 24 }, (x, k) => Math.pow(k + 1, -1.05) * (k % 2 ? 0.9 : 1)));   // (a clear young voice, before it goes through the throat)
 
-    /* -- the way out: a gentle hand that holds loud moments down, then a soft edge no sound can get past -- */
-    const all = amp(1), lim = X.createDynamicsCompressor(), after = amp(0.564), edge = X.createWaveShaper(), wet = amp(1), room = X.createConvolver(), back = amp(BACK), run = amp(0);
-    { fixed += 3; lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.22; const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.5 ? a : 0.5 + 0.205 * Math.tanh((a - 0.5) / 0.205)); } edge.curve = c; if (bare) all.connect(X.destination); else chain(all, lim, after, edge, X.destination); wet.connect(all); chain(wet, room, back, all); run.connect(all); }
+    /* -- the way out: a gentle hand that holds loud moments down, then a soft edge no sound can get past. The music (music.js) and spoken words come in beside it, so that sounds do not push them down -- */
+    const all = amp(1), lim = X.createDynamicsCompressor(), after = amp(0.564), edge = X.createWaveShaper(), wet = amp(1), room = X.createConvolver(), back = amp(BACK), run = amp(0), side = amp(1);
+    { fixed += 3; lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.22; const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.56 ? a : 0.56 + 0.27 * Math.tanh((a - 0.56) / 0.27)); } edge.curve = c; if (bare) all.connect(X.destination); else chain(all, lim, after, edge, X.destination); side.connect(bare ? X.destination : edge); wet.connect(all); chain(wet, room, back, all); run.connect(all); }
     const furnish = () => { if (room.buffer || !pot('room')) return; let b = pots.room; if (b.sampleRate !== X.sampleRate) { const c = X.createBuffer(2, b.length, X.sampleRate); for (let k = 0; k < 2; k++) c.getChannelData(k).set(b.getChannelData(k)); b = c; } room.buffer = b; }; furnish();   // (the canyon has to be written at the speed of this very context)
 
     /* where a sound comes from: further away is quieter and duller, and it is on the left or the right of where the camera looks */
@@ -158,6 +173,15 @@
     /* a soft low thump. f: pitches, vol: loudness, both over time */
     const thump = (type, f, vol) => { const g = amp(0), s = osc(type, f[1], vol[0], vol[vol.length - 2] - vol[0] + 0.02); geo(s.frequency, f); lin(g.gain, vol); chain(s, g, V.in); return seal(g); };
 
+    /* is a recording there? (if not, it is sent for, and the sound of our own is played this time) */
+    const have = n => !!pot(n) || tape(n);
+    const giant = (t, rate, skip, len, v, top, up, dn) => { const g = amp(0), f = fil('lowpass', top, 0), z = t + len / rate; lin(g.gain, [t, 0, t + (up || 0.008), v, z - (dn || 0.08), v, z, 0]); chain(buf('giant', rate, t, len / rate, skip), f, g, V.in); return seal(g); };   // (a stretch of the recording, slower and so bigger)
+    /* evens out: a sound of our own that stands in for a recording is as loud as the recording */
+    const even = k => { V.level *= k; V.in.gain.value *= k; };
+    /* somebody calls so that everybody hears it */
+    const shout = l => { const v = say(l, { k: 0.95, buzz: 'call', soft: 0.02, fade: 0.1, push: 0.4, free: 0.02 }); v.connect(V.in); echo(v, 0.38, 0.22, 1400); };
+    /* some big throats, all at once, none like the other: [when, how long, three pitches] */
+    const throats = (list, much) => { const F = [fil('lowpass', 620, 11), fil('lowpass', 1250, 14), fil('lowpass', 2600, 9)], e = list[list.length - 1], end = e[0] + e[1]; V.own += 3; V.had = V.n; chain(...F, V.in); lin(F[0].frequency, [0, 420, end * 0.25, 700, end * 0.6, 540, end, 420]); lin(F[1].frequency, [0, 950, end * 0.25, 1300, end * 0.6, 1650, end, 900]); list.forEach(([t_, d, a, b, c], i) => { const t = t_ + (i ? any(0, 0.16) : 0), s = buf(i % 3 === 1 ? 'growl' : 'call', 1, t, d + 0.03), g = amp(0), w = any(0.9, 1.12) / 100, v = much * any(0.75, 1.1); geo(s.playbackRate, [t, a * w, t + d * 0.4, b * w, t + d * 0.6, b * w * 0.96, t + d, c * w]); lin(g.gain, [t, 0, t + 0.09, v, t + d * 0.55, v * 0.9, t + d, 0]); chain(s, g, F[0]); seal(g); }); };
     /* what the baby has to say. It never says anything in quite the same words twice running */
     const CRUMB = [
       [ // happy: "yip, yip, weee-ah!", "a-woo-weee! yip!", "prrrr-ip!"
@@ -176,11 +200,11 @@
     /* one voice for every tribe. Each gathers itself first (lips almost closed, a rolling r), then opens wide */
     const ROARS = [
       /* SkyWing: bright and eager; the voice still cracks a little */ [{ k: 1.0, soft: 0.05, fade: 0.3, push: 0.3 }, [[0, 0.22, [165, 215], 'xr', [0.3, 0.8], 0.3, 26, 0.8], [0.22, 1.05, [240, 365, 390, 372, 335, 430, 300, 215], 'aaaaeao', [0.9, 1, 1, 0.95, 0.9, 0.5], [0.2, 0.2, 0.25, 0.6]]]],
-      /* NightWing: dark velvet, with a long breath at the end */      [{ k: 0.88, soft: 0.09, fade: 0.45, push: 0.3 }, [[0, 0.32, [112, 140], 'mu', [0.3, 0.7], 0.5], [0.32, 1.25, [155, 218, 224, 205, 168, 118], 'uoaaou', [0.8, 1, 1, 0.8, 0.4], [0.3, 0.3, 0.4, 0.7, 1.4]]]],
+      /* NightWing: dark velvet, with a long breath at the end */      [{ k: 0.88, soft: 0.08, fade: 0.5, push: 0.3 }, [[0, 0.30, [118, 150], 'xr', [0.3, 0.8], 0.5, 23, 0.7], [0.30, 1.3, [176, 240, 246, 228, 190, 128], 'aaaavx', [0.9, 1, 1, 0.8, 0.35], [0.3, 0.3, 0.45, 0.9, 1.6]]]],
       /* SandWing: dry, with a rattle in it */                         [{ k: 0.96, soft: 0.05, fade: 0.28, push: 0.3 }, [[0, 0.32, [140, 185], 'er', [0.5, 0.9], 0.4, 21, 0.92], [0.32, 1.0, [225, 292, 284, 246, 178], 'aaaeea', [1, 1, 0.9, 0.7], [0.3, 0.3, 0.6, 0.9], 21, 0.45]]],
-      /* MudWing: broad and warm */                                    [{ k: 0.80, soft: 0.07, fade: 0.32, push: 0.3 }, [[0, 0.3, [78, 98], 'mw', [0.4, 0.8], 0.2, 19, 0.6], [0.3, 1.15, [122, 154, 150, 134, 96], 'oaaaou', [0.9, 1, 1, 0.9, 0.6], [0.2, 0.2, 0.3, 0.5]]]],
-      /* RainWing: plays about with it */                              [{ k: 1.12, soft: 0.04, fade: 0.2, push: 0.3 }, [[0, 0.16, [290, 430], 'wu', [0.5, 0.9], 0.2], [0.16, 1.0, [450, 520, 410, 360, 540, 610, 430], 'aeoaaie', [1, 1, 0.85, 0.95, 1, 0.7], [0.15, 0.15, 0.2, 0.4]]]],
-      /* SeaWing: like a small whale, with bubbles */                  [{ k: 0.94, soft: 0.08, fade: 0.25, push: 0.3 }, [[0, 0.62, [150, 232, 252, 205], 'uoaao', [0.6, 1, 1, 0.9], [0.3, 0.2]], [0.62, 0.8, [205, 172, 180, 285, 370], 'ouuoei', [0.9, 0.85, 0.9, 0.6], [0.2, 0.3, 0.4], 11, 0.7]]],
+      /* MudWing: broad and warm, and glad at the end */               [{ k: 0.86, buzz: 'growl', soft: 0.07, fade: 0.25, push: 0.15 }, [[0, 0.24, [110, 140], 'xr', [0.4, 0.9], 0.35, 19, 0.5], [0.24, 0.85, [176, 228, 220, 190, 156], 'aaaav', [1, 1, 1, 0.8], [0.2, 0.2, 0.3, 0.5]], [1.09, 0.42, [156, 172, 232], 'vea', [0.8, 0.9, 0.4], [0.5, 0.4, 0.9]]]],
+      /* RainWing: plays about with it */                              [{ k: 1.12, soft: 0.04, fade: 0.2, push: 0.3 }, [[0, 0.14, [300, 420], 'xe', [0.5, 0.9], 0.3, 24, 0.6], [0.14, 1.05, [440, 540, 420, 370, 560, 640, 430], 'aeaeaea', [1, 1, 0.85, 0.95, 1, 0.6], [0.15, 0.15, 0.25, 0.6]]]],
+      /* SeaWing: as if it gargled */                                  [{ k: 0.98, soft: 0.05, fade: 0.3, push: 0.25 }, [[0, 0.22, [200, 262], 'xr', [0.3, 0.8], 0.3, 13, 0.8], [0.22, 1.15, [300, 372, 356, 318, 280, 204], 'aaaavx', [1, 1, 0.9, 0.8, 0.4], [0.2, 0.2, 0.3, 0.8], 12.5, 0.42]]],
       /* IceWing: crisp, and cold at the edges */                      [{ k: 1.02, soft: 0.05, fade: 0.4, push: 0.3 }, [[0, 0.14, [205, 260], 'xe', [0.2, 0.8], [1.6, 0.9]], [0.14, 1.12, [290, 318, 312, 298, 255], 'eaaaei', [1, 1, 0.95, 0.5], [0.5, 0.5, 0.9, 1.8]]]]];
     /* name: [how far it carries (half as loud), 1 if it goes through the canyon, 2 if it is lost in it, rank (0 may be left out), at most so many at once, how long the wind steps back for it, how it is made] */
     const BOOK = {
@@ -198,21 +222,23 @@
       }],
       cough: [700, 2, 3, 1, 5, () => {   // something stirs deep down, louder and louder; it clears its throat; and then
         rush('air', 0.5, 'lowpass', 4, [0, 90, 1.6, 210, 2.15, 260, 2.4, 110], [0, 0, 0.9, 0.25, 1.7, 0.72, 2.1, 0.58, 2.42, 0]); rush('fire', 0.36, 'bandpass', 0.7, [0, 260, 1.8, 560, 2.4, 300], [0, 0, 1, 0.36, 1.8, 1.25, 2.15, 0.9, 2.42, 0]);
-        const v = say([[2.55, 0.2, [76, 72], 'xv', [1.3, 0.9], 0.2], [2.83, 0.12, [66, 72], 'xe', [0.15, 1], [1.9, 1.1]], [2.95, 0.3, [90, 104, 95], 'eee', [1.15, 1.3, 1.1], [0.6, 0.15]], [3.25, 0.35, [90, 76, 62], 'mmm', [0.9, 0.75, 0.35], 0], [3.86, 0.9, [122, 106, 80, 60, 46], 'vaaoou', [1, 1, 0.7, 0.4, 0.2], [2.4, 1.6, 0.9, 0.8, 0.6]]], { k: 0.6, buzz: 'growl', soft: 0.03, fade: 0.1, push: 0.3 }); v.connect(V.in); echo(v, 0.52, 0.36, 900);
-        rush('hiss', 1, 'bandpass', 0.8, [3.85, 1500, 4.05, 700], [3.85, 0, 3.88, 1.7, 3.95, 0.8, 4.16, 0]); thump(old, [3.86, 125, 4.04, 62, 4.56, 40], [3.86, 0, 3.895, 0.8, 4.06, 0.5, 4.56, 0]); const g = amp(0.5); chain(buf('stones', 1, 4.45, 3.2), g, V.in); seal(g);
+        if (have('giant')) { giant(2.40, 0.54, 0.05, 0.76, 0.75, 2600); echo(giant(3.82, 0.50, 0.94, 1.4, 1, 3400), 0.52, 0.34, 900); thump(old, [4.98, 110, 5.5, 44], [4.98, 0, 5.01, 0.5, 5.2, 0.28, 5.5, 0]); } else { even(0.67);
+          const v = say([[2.55, 0.2, [76, 72], 'xv', [1.3, 0.9], 0.2], [2.83, 0.12, [66, 72], 'xe', [0.15, 1], [1.9, 1.1]], [2.95, 0.3, [90, 104, 95], 'eee', [1.15, 1.3, 1.1], [0.6, 0.15]], [3.25, 0.35, [90, 76, 62], 'mmm', [0.9, 0.75, 0.35], 0], [3.86, 0.42, [128, 108, 78], 'vavo', [0.9, 1, 0.35], [2.2, 1.4, 0.8]], [4.40, 0.55, [114, 96, 70, 54], 'vavo', [0.6, 0.7, 0.4, 0.1], [1.7, 1.1, 0.8, 0.5]]], { k: 0.56, buzz: 'growl', soft: 0.03, fade: 0.1, push: 0.3 }); v.connect(V.in); echo(v, 0.52, 0.36, 900);
+          rush('air', 1, 'bandpass', 0.7, [3.85, 950, 4.05, 420, 4.39, 850, 4.6, 380], [3.85, 0, 3.885, 3, 3.96, 1.4, 4.16, 0.05, 4.39, 0.05, 4.425, 1.9, 4.5, 0.8, 4.66, 0]); }
+        thump(old, [3.86, 125, 4.04, 62, 4.56, 40], [3.86, 0, 3.895, 0.8, 4.06, 0.5, 4.56, 0]); const g = amp(0.5); chain(buf('stones', 1, 4.45, 3.2), g, V.in); seal(g);
       }],
-      roar: [90, 1, 2, 2, 1.2, n => { const [o, l] = ROARS[n], w = any(0.92, 1.12), v = say(l.map(([t, d, ...x]) => [t * w, d * w, ...x]), Object.assign({ buzz: 'call', free: 0.05 }, o)); v.connect(V.in); echo(v, 0.46, 0.26, 1300); if (n === 6) chain(ring('bell', [24, 31, 36], 0.3, 0.09, 0.035, 1.6), V.in); }],
+      roar: [90, 1, 2, 2, 1.2, n => { const [o, l] = ROARS[n], w = any(0.92, 1.12), v = say(l.map(([t, d, ...x]) => [t * w, d * w, ...x]), Object.assign({ buzz: 'call', free: 0.05 }, o)); v.connect(V.in); echo(v, 0.46, 0.26, 1300); if (n === 6) chain(ring('bell', [24, 31, 36], 0.3, 0.09, 0.035, 1.6), V.in); if (n === 5) { const g = amp(0.5); chain(buf('bub', 0.75, 0.2, 1.7), g, V.in); seal(g); } }],
       grunt: [40, 0, 1, 2, 0, n => {   // they hold their lanterns in their mouths, so nobody can make out a word, and it comes out differently every time. The second one likes to make fun of somebody: "mnyeh mnyeh mnyeh"
-        const l = [], me = n ? 130 : 86, mock = n && maybe(0.45), c = mock ? 4 : 4 + Math.floor(any(0, 2.99)); let t = 0; for (let i = 0; i < c; i++) { const end = i === c - 1, d = mock ? (end ? 0.26 : 0.17) : end ? any(0.32, 0.42) : any(0.14, 0.24), f = me * (mock ? 1 : any(0.92, 1.16)); l.push([t, d, mock ? [f * 0.92, f * 1.18, f * (end ? 0.84 : 1.08)] : end ? [f, f * 0.95, f * 0.8] : [f * 0.95, f * 1.06, f * 0.97], mock ? 'mie' : end ? pick(['uom', 'xrm', 'rvm']) : pick(['mrx', 'mvu', 'xrm', 'rum', 'mox', 'mvr']), [0.45, 1, end ? 0.35 : 0.75], i ? 0.03 : 0.15, !mock && maybe(0.35) ? 24 : 0, 0.65]); t += d + (mock || maybe(0.6) ? 0 : any(0.07, 0.2)); }
-        say(l, { k: n ? 0.94 : 0.80, buzz: 'growl', soft: 0.04, fade: 0.07, push: 0.3 }).connect(V.in);
+        const l = [], me = n ? 150 : 104, mock = n && maybe(0.45), c = mock ? 4 : 4 + Math.floor(any(0, 2.99)); let t = 0; for (let i = 0; i < c; i++) { const end = i === c - 1, d = mock ? (end ? 0.26 : 0.17) : end ? any(0.32, 0.42) : any(0.14, 0.24), f = me * (mock ? 1 : any(0.92, 1.16)); l.push([t, d, mock ? [f * 0.92, f * 1.18, f * (end ? 0.84 : 1.08)] : end ? [f, f * 0.95, f * 0.8] : [f * 0.95, f * 1.06, f * 0.97], mock ? 'mie' : end ? pick(['uom', 'xrm', 'rvm']) : pick(['mrx', 'mvu', 'xrm', 'rum', 'mox', 'mvr']), [0.45, 1, end ? 0.35 : 0.75], i ? 0.03 : 0.15, !mock && maybe(0.35) ? 24 : 0, 0.65]); t += d + (mock || maybe(0.6) ? 0 : any(0.07, 0.2)); }
+        say(l, { k: n ? 1 : 0.86, buzz: 'call', soft: 0.04, fade: 0.07, push: 0.2 }).connect(V.in);
       }],
-      hey: [70, 0, 2, 2, 0.8, n => {   // "hrrrmph - HM?!"
-        say(n ? [[0, 0.09, [140, 150], 'vr', [0.2, 0.8], [1.2, 0.4]], [0.09, 0.2, [150, 176], 'rr', [0.9, 1], 0.1, 27, 0.85], [0.29, 0.1, [176, 160], 'rm', [0.9, 0.3], 0], [0.47, 0.34, [190, 330, 400, 300], 'xvae', [0.6, 1, 1, 0.5], [0.9, 0.2, 0.2, 0.4]]]
-          : [[0, 0.11, [98, 106], 'vr', [0.2, 0.8], [1.2, 0.5]], [0.11, 0.33, [106, 118, 136], 'rrr', [0.9, 1, 1], 0.1, 24, 0.85], [0.44, 0.14, [136, 118], 'rm', [0.9, 0.3], 0], [0.58, 0.08, [110, 100], 'mu', [0.2, 0], [0.2, 1.4]], [0.76, 0.28, [168, 236, 330], 'mxe', [0.5, 1, 0.6], [0.5, 0.15, 0.3]]], { k: n ? 0.90 : 0.76, buzz: 'growl', soft: 0.03, fade: 0.05, push: 0.28 }).connect(V.in);
+      hey: [70, 0, 2, 2, 0.8, n => {   // "hrrm? HEY!" and the younger one: "heh? hey!"
+        say(n ? [[0, 0.07, [230, 250], 'xx', [0.1, 0.4], [2, 1]], [0.07, 0.14, [250, 330], 'ei', [0.9, 0.6], 0.25], [0.36, 0.07, [270, 300], 'xx', [0.1, 0.4], [2.2, 1.1]], [0.43, 0.36, [310, 430, 440, 350], 'eeei', [0.9, 1, 1, 0.5], [0.45, 0.15, 0.15, 0.4]]]
+          : [[0, 0.09, [104, 112], 'vr', [0.2, 0.7], [1.2, 0.5]], [0.09, 0.26, [112, 128, 156], 'rrr', [0.8, 0.9, 0.8], 0.1, 24, 0.7], [0.50, 0.08, [150, 170], 'xx', [0.1, 0.4], [2.2, 1.1]], [0.58, 0.40, [172, 246, 252, 196], 'eeei', [0.9, 1, 1, 0.5], [0.45, 0.15, 0.15, 0.4]]], { k: n ? 1 : 0.76, buzz: 'call', soft: 0.03, fade: 0.06, push: 0.3 }).connect(V.in);
       }],
-      huff: [55, 0, 2, 2, 0, () => {   // "hmmf!", then a long breath through floppy lips, then one last "hm."
-        say([[0, 0.3, [150, 172, 128, 96], 'vmm', [0.9, 0.8, 0.3], [0.9, 0.2, 0.1]], [0.42, 0.98, [80, 76, 70], 'xuu', 0.03, [0.4, 1.2, 1, 0.5]], [1.52, 0.2, [104, 112, 84], 'mm', [0.7, 0.7, 0.3], [0.4, 0]]], { k: 0.8, buzz: 'growl', soft: 0.04, fade: 0.1 }).connect(V.in);
-        const l = [0.5, 0]; for (let t = 0.51, k = 0; k < 10; k++) { l.push(t, 0.04, t + 0.016, 0.95 - k * 0.06, t + 0.045, 0.06); t += 0.054 + k * 0.007; } l.push(1.42, 0); rush('air', 1, 'bandpass', 1.4, [0.5, 460, 1.42, 250], l);
+      huff: [55, 0, 2, 2, 0, () => {   // "hmpf!", then a long breath that makes the lips flutter, like a horse, and one last "hm."
+        say([[0, 0.07, [200, 220], 'xv', [0.1, 0.5], [1.8, 0.8]], [0.07, 0.22, [220, 200, 150], 'vmm', [0.9, 0.7, 0.25], [0.3, 0.1]], [1.62, 0.22, [150, 165, 128], 'mm', [0.7, 0.7, 0.3], 0.1]], { k: 0.88, buzz: 'call', soft: 0.03, fade: 0.08 }).connect(V.in);
+        const l = [0.42, 0], m = [0.42, 0]; for (let t = 0.44, k = 0; k < 17; k++) { const v = Math.min(1, 0.4 + k * 0.2) * (1 - k * 0.045); l.push(t, 0.08, t + 0.012, v, t + 0.034, 0.12); m.push(t, 0, t + 0.010, v * 0.5, t + 0.03, 0.02); t += 0.042 + k * 0.0032; } l.push(1.58, 0); m.push(1.58, 0); rush('air', 1.2, 'bandpass', 0.9, [0.42, 760, 1.58, 330], l); rush('hiss', 1, 'bandpass', 0.8, [0.42, 2300, 1.58, 1300], m);
       }],
       squeak: [60, 0, 2, 2, 0, n => { const [l, o] = pick(CRUMB[n])(); say(l, Object.assign({ k: 1.5, soft: 0.018, fade: 0.05, ring: 0.8, free: 0.04 }, o)).connect(V.in); }],
       sizzle: [45, 0, 0, 3, 0, () => { const l = [0, 0, 0.02, 1]; for (let t = 0.035; t < 0.95; t += any(0.012, 0.03)) l.push(t, any(0.3, 1) * Math.pow(1 - t, 1.3)); l.push(1, 0); rush('hiss', 1, 'bandpass', 0.7, [0, 2400, 0.2, 3400, 1, 2600], l); for (let i = 0; i < 3; i++) { const t = 0.08 + i * 0.22 + any(0, 0.1), f = any(320, 520); thump(pipe, [t, f, t + 0.07, f * 2.1], [t, 0, t + 0.02, 0.16, t + 0.07, 0]); } }],
@@ -233,17 +259,125 @@
       takeoff: [80, 0, 2, 1, 0, () => { const g = amp(0); lin(g.gain, [0, 0, 0.03, 0.2, 0.3, 0]); chain(buf('stones', 1.1, 0, 0.32), g, V.in); seal(g); rush('air', 1, 'bandpass', 0.6, [0, 200, 0.28, 780, 0.6, 260, 0.80, 640, 1.3, 220], [0, 0, 0.26, 1, 0.5, 0.35, 0.62, 0.25, 0.8, 0.8, 1.3, 0]); thump(old, [0.12, 140, 0.45, 66], [0.12, 0, 0.2, 0.3, 0.46, 0]); }],
       tap: [60, 0, 2, 2, 0, () => { thump(pipe, [0, 640, 0.05, 430], [0, 0, 0.004, 0.7, 0.06, 0]); chain(ring('bell', [24], 0.004, 0, 0.16, 0.4), V.in); }],
       horn: [320, 2, 1, 1, 0, () => { const f = fil('lowpass', 300, 4), g = amp(0), p = [0, 104, 0.12, 110, 1.25, 110, 1.42, 164.8, 3.1, 164.8, 3.6, 158]; for (const k of [1, 1.004]) { const o = osc('sawtooth', 110, 0, 3.7); geo(o.frequency, p.map((v, i) => (i & 1 ? v * k : v))); o.connect(f); } geo(f.frequency, [0, 300, 0.6, 760, 1.25, 560, 1.9, 1200, 3.6, 360]); lin(g.gain, [0, 0, 0.5, 0.6, 1.2, 0.5, 1.7, 0.9, 2.6, 0.8, 3.65, 0]); chain(f, g, V.in); seal(g); echo(g, 0.62, 0.3, 700); }],
-      cheer: [200, 2, 1, 1, 0, () => { const F = [fil('lowpass', 620, 12), fil('lowpass', 1250, 16), fil('lowpass', 2600, 10)]; V.own += 3; V.had = V.n; chain(...F, V.in); lin(F[0].frequency, [0, 420, 0.5, 700, 1.3, 520, 2.4, 420]); lin(F[1].frequency, [0, 950, 0.5, 1300, 1.3, 1700, 2.4, 900]); [[0, 0.7, 190, 330, 210], [0.22, 0.9, 260, 420, 300], [0.5, 0.8, 150, 240, 160], [0.75, 0.7, 300, 520, 340], [1.05, 0.95, 220, 380, 200], [1.4, 0.8, 280, 470, 260]].forEach(([t_, d, a, b, c], i) => { const t = t_ + (i ? any(0, 0.16) : 0), s = buf('call', 1, t, d + 0.03), g = amp(0), w = any(0.9, 1.12) / 100; geo(s.playbackRate, [t, a * w, t + d * 0.4, b * w, t + d, c * w]); lin(g.gain, [t, 0, t + 0.09, 0.8, t + d * 0.55, 0.7, t + d, 0]); chain(s, g, F[0]); seal(g); }); }],
+      cheer: [200, 2, 1, 1, 0, () => {   // somebody far away has seen it, and all of them are happy
+        if (have('crowd')) { const g = amp(0); lin(g.gain, [0, 0, 0.05, 1, 2.2, 0.9, 3.4, 0]); chain(buf('crowd', any(1.05, 1.15), 0, 3.4, 0.1), g, V.in); seal(g); return; }
+        even(0.54); throats([[0, 0.9, 150, 270, 170], [0.12, 1, 230, 380, 240], [0.4, 1.1, 110, 205, 125], [0.8, 0.85, 280, 450, 290], [1.1, 1.1, 170, 310, 180], [1.5, 1, 245, 400, 230], [1.95, 0.9, 130, 240, 140]], 0.6); rush('air', 1.2, 'bandpass', 0.9, [0, 520, 0.5, 900, 1.6, 760, 3, 500], [0, 0, 0.3, 0.8, 1.4, 0.6, 3, 0]);
+      }],
       chime: [90, 1, 2, 2, 0, () => { chain(ring('bell', [24, 29, 33], 0, 0.11, 0.3, 1.9), V.in); }],
+      /*NEW*/
+      splash: [80, 1, 2, 2, 0.4, () => {   // a slap, a plunge, a curtain of drops, and bubbles on their way up
+        rush('hiss', 1, 'bandpass', 0.5, [0, 1300, 0.05, 3000, 0.5, 2100, 1.5, 3300], [0, 0, 0.02, 1.2, 0.09, 0.55, 0.5, 0.26, 1.5, 0]); rush('air', 1.2, 'lowpass', 1, [0, 1500, 0.1, 800, 0.8, 240], [0, 0, 0.022, 1.7, 0.12, 1, 0.35, 0.35, 0.9, 0]);
+        thump(old, [0, 210, 0.22, 74], [0, 0, 0.02, 0.5, 0.25, 0]); const g = amp(0); lin(g.gain, [0.14, 0, 0.34, 0.8, 1.2, 0.5, 2.3, 0]); chain(buf('bub', 0.9, 0.14, 2.2), g, V.in); seal(g);
+      }],
+      leap: [80, 1, 2, 2, 0, () => {   // up and out: the water lets go with a rush, and the drops rain down behind
+        rush('air', 1.1, 'bandpass', 0.7, [0, 260, 0.35, 1100, 0.95, 620], [0, 0, 0.1, 0.5, 0.3, 1.3, 0.55, 0.5, 1.0, 0]); rush('hiss', 1, 'bandpass', 0.7, [0.05, 900, 0.4, 3600, 1.5, 2600], [0.05, 0, 0.32, 0.9, 0.6, 0.4, 1.5, 0]); thump(pipe, [0, 170, 0.3, 430], [0, 0, 0.1, 0.34, 0.32, 0]);
+        const g = amp(0); lin(g.gain, [0.45, 0, 0.7, 0.7, 1.7, 0]); chain(buf('bub', 1.8, 0.45, 1.25), g, V.in); seal(g);
+      }],
+      bubbles: [45, 0, 1, 2, 0, () => { const r = any(0.85, 1.15), g = amp(0); lin(g.gain, [0, 0, 0.02, 1, 1, 0.9, 1.9, 0]); chain(buf('bub', r, 0, 2), g, V.in); seal(g); rush('air', 1, 'lowpass', 4, [0, 420, 0.6, 900], [0, 0, 0.07, 0.35, 0.3, 0.2, 0.75, 0]); }],
+      jelly: [90, 1, 2, 5, 0, n => {   // a sleepy lamp of jelly lights up: a round tone that wobbles, the next note of the tune, with a sparkle on it
+        const s = TUNE[n], f = hz(s), h = [0, f * 0.93, 0.08, f]; for (let i = 1; i < 34; i++) h.push(0.08 + i * 0.032, f * (1 + 0.045 * Math.exp(-i / 11) * Math.sin(i * 1.25))); thump(pipe, h, [0, 0, 0.05, 0.55, 0.35, 0.34, 1.2, 0.16, 1.9, 0]); thump(old, h.map((x, i) => (i & 1 ? x / 2 : x)), [0, 0, 0.06, 0.18, 0.5, 0.1, 1.4, 0]);
+        chain(ring('bell', [s, s + 12], 0.03, 0.05, 0.34, 2.4), V.in); chain(ring('bell', [s + 19, s + 24, s + 28], 0.3, 0.085, 0.075, 1.4), V.in);
+      }],
+      tickle: [45, 0, 1, 3, 0, n => { const b = [17, 19, 21, 24, 26, 29][n]; chain(ring('pluck', [b + 12, b + 16, b + 14, b + 19, b + 16], 0, 0.052, 0.5, 0.5), V.in); const g = amp(0); lin(g.gain, [0, 0, 0.02, 0.4, 0.3, 0.3, 0.42, 0]); chain(buf('bub', 1.7, 0, 0.42), g, V.in); seal(g); }],
+      whale: [330, 2, 3, 1, 1.5, () => {   // the mother sings, long and low; after a while a small voice answers her
+        if (have('whale')) { const sing = (t, rate, skip, len, v, top) => { const g = amp(0), f = fil('lowpass', top, 0); lin(g.gain, [t, 0, t + 0.3, v, t + len - 1.4, v, t + len, 0]); chain(buf('whale', rate, t, len, skip), f, g, V.in); return seal(g); }; const m = sing(0, 0.98, 0.05, 10.9, 1, 4000); sing(5.6, 2.2, 1.0, 4.2, 0.30, 6000); echo(m, 0.8, 0.28, 800); return; }
+        even(0.61); const cry = (type, t, d, f, v, top) => { const o = osc(type, 100, t, d), l = fil('lowpass', top, 3), g = amp(0), h = [], lf = f.map(x => Math.log(x)); for (let i = 0; i <= 30; i++) { const u = i / 30; h.push(t + u * d, Math.exp(spread(lf, u)) * (1 + 0.012 * Math.sin(TAU * 4.3 * u * d) * Math.min(1, u * 3))); } geo(o.frequency, h); geo(l.frequency, [t, top * 0.4, t + d * 0.45, top, t + d, top * 0.4]); lin(g.gain, [t, 0, t + d * 0.28, v, t + d * 0.7, v * 0.8, t + d, 0]); chain(o, l, g, V.in); return seal(g); };
+        const a = cry(old, 0, 3, [147, 220, 247, 220, 165], 0.6, 900); cry(old, 3.5, 2.6, [220, 196, 294, 330, 294], 0.5, 1000); cry(pipe, 5.6, 2.2, [440, 587, 660, 587, 740], 0.16, 3000); echo(a, 0.8, 0.4, 800);
+      }],
+      octopus: [70, 0, 2, 1, 0, n => {   // Madame has a round, wet voice, and she is ticklish. 0: "blub?" 1: hee hee 2: hoo hoo 3: she cannot stop
+        const L = [
+          [[0, 0.24, [190, 250, 215], 'wuv', [0.5, 1, 0.4], 0.1, 12, 0.6], [0.32, 0.42, [215, 280, 430], 'wuo', [0.6, 1, 0.5], 0.1, 10, 0.5]],
+          [0, 1, 2, 3, 4].map(i => [i * 0.17, 0.12, [520 - i * 22, 440 - i * 22], i & 1 ? 'ei' : 'xi', 0.95 - i * 0.08, [1.1, 0.2]]).concat([[0.92, 0.5, [330, 470, 300], 'uiu', [0.7, 0.9, 0.3], 0.15, 13, 0.7]]),
+          [0, 1, 2, 3, 4].map(i => [i * 0.20, 0.15, [360 - i * 14, 300 - i * 14], 'xu', 0.95 - i * 0.07, [1.1, 0.2]]).concat([[1.06, 0.6, [270, 400, 560], 'wui', [0.6, 1, 0.4], 0.12, 12, 0.6]]),
+          [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i * 0.155, 0.115, [[380, 310], [420, 340], [500, 400], [560, 440], [600, 470], [540, 430], [470, 370], [400, 310]][i], i & 1 ? 'xa' : 'xe', 1 - Math.abs(i - 4) * 0.06, [1.1, 0.25]]).concat([[1.34, 0.7, [420, 640, 700, 330], 'uiio', [0.8, 1, 0.8, 0.2], 0.12, 12, 0.6]])][n];
+        say(L, { k: 1.02, buzz: 'call', soft: 0.02, fade: 0.06, ring: 0.9, free: 0.04 }).connect(V.in); const g = amp(0), z = L[L.length - 1], len = z[0] + z[1]; lin(g.gain, [0, 0, 0.05, 0.35, len, 0.3, len + 0.4, 0]); chain(buf('bub', 1.05, 0, len + 0.4), g, V.in); seal(g);
+      }],
+      mask: [90, 0, 2, 3, 0, n => {   // painted wood: a knock, and it rattles, longer every time. 4: it comes off, spins away and lands somewhere
+        const knock_ = (t, v, f) => { thump(pipe, [t, f * 1.35, t + 0.014, f, t + 0.15, f * 0.98], [t, 0, t + 0.003, v, t + 0.035, v * 0.45, t + 0.16, 0]); thump(pipe, [t, f * 2.7, t + 0.07, f * 2.62], [t, 0, t + 0.002, v * 0.5, t + 0.075, 0]); rush('hiss', 1, 'bandpass', 2, [t, 2300, t + 0.03, 1300], [t, 0, t + 0.002, v * 0.9, t + 0.04, 0]); };
+        knock_(0, 1, 330); let t = 0.15; const many = n > 3 ? 1 : 2 + n; for (let i = 0; i < many; i++) { knock_(t, 0.55 - i * 0.07, i & 1 ? 410 : 350); t += 0.115 * Math.pow(0.90, i) + any(0, 0.02); } if (n < 4) return;
+        const w = [0.2, 0], f = [0.2, 420]; for (let q = 0.24, k = 0; k < 13; k++) { const v = Math.sin(Math.PI * (k + 1) / 15); w.push(q, v * 1.5, q + 0.04, v * 0.25); f.push(q, 520 + 500 * v); q += 0.075; } w.push(1.3, 0); f.push(1.3, 420); rush('air', 1.2, 'bandpass', 1.6, f, w); thump(pipe, [0.2, 500, 0.65, 1250, 1.25, 640], [0.2, 0, 0.5, 0.13, 1.1, 0.08, 1.28, 0]); for (const [q, v, h] of [[1.36, 0.5, 300], [1.49, 0.3, 360], [1.57, 0.2, 340]]) knock_(q, v, h);
+      }],
+      gasp: [170, 1, 2, 1, 0, () => {   // everybody draws breath at once: hhhh!
+        if (have('giant')) { for (const [r, t, v] of [[0.80, 0, 0.9], [1.0, 0.03, 1], [1.28, 0.07, 0.8], [0.9, 0.09, 0.7], [1.6, 0.05, 0.6]]) giant(t, r * any(0.96, 1.04), 5.3, 0.46, v, 9000, 0.16, 0.07); rush('air', 1.3, 'bandpass', 1.0, [0, 480, 0.34, 1300, 0.55, 1500], [0, 0, 0.12, 0.4, 0.34, 1, 0.55, 0]); return; }
+        even(0.6); rush('air', 1.3, 'bandpass', 1.0, [0, 480, 0.34, 1300, 0.5, 1500], [0, 0, 0.10, 0.5, 0.30, 1.2, 0.42, 0.2, 0.52, 0]); rush('hiss', 1, 'bandpass', 1.4, [0, 1100, 0.4, 2700], [0, 0, 0.12, 0.4, 0.32, 1, 0.46, 0]);
+        for (const [k, t, d] of [[0.72, 0, 0.44], [1.02, 0.05, 0.38], [1.36, 0.09, 0.32]]) say([[t, d, [150, 170], 'xxa', 0.02, [0.5, 2.2, 0.3]]], { k, buzz: 'call', soft: 0.09, fade: 0.08 }).connect(V.in);
+      }],
+      hug: [70, 0, 2, 1, 0, () => {   // two big warm hums, two hearts, and a chord like a blanket
+        say([[0, 0.45, [165, 196, 185], 'mmm', [0.4, 1, 0.8], 0.06], [0.45, 1.15, [185, 175, 147], 'mmm', [0.8, 0.9, 0.1], 0.06]], { k: 0.9, buzz: 'call', soft: 0.12, fade: 0.6, ring: 0.7 }).connect(V.in); say([[1.0, 1.6, [110, 147, 138, 110], 'mmm', [0.3, 1, 0.8, 0.1], 0.05]], { k: 0.72, buzz: 'call', soft: 0.18, fade: 0.7, ring: 0.7 }).connect(V.in);
+        for (const t of [0.5, 1.45, 2.4]) for (const [d, v] of [[0, 0.7], [0.25, 0.45]]) thump(old, [t + d, 100, t + d + 0.13, 62], [t + d, 0, t + d + 0.03, v, t + d + 0.15, 0]); chain(ring('pad', [-7, 0, 5, 9], 0.2, 0, [0.2, 0, 1.3, 0.24, 2.6, 0.2, 4, 0], 3.9), V.in); chain(ring('bell', [17, 21, 24], 0.9, 0.17, 0.14, 2.2), V.in);
+      }],
+      crowd: [260, 0, 1, 2, 0, () => {   // an army in the air: many throats, many wings
+        if (have('crowd')) { chain(buf('crowd', any(0.9, 1.08), 0, 5.3, 7.37), V.in); seal(V.src[0]); return; }
+        even(0.6); throats([[0, 1.5, 95, 130, 90], [0.4, 1.7, 130, 175, 110], [1.1, 1.6, 80, 120, 85], [1.7, 1.6, 150, 205, 130], [2.3, 1.7, 100, 140, 90]], 0.7); const d = 4.2, w = [0, 0]; for (let t = 0.1; t < d - 0.5; t += any(0.16, 0.34)) w.push(t, 0.15, t + 0.07, any(0.5, 1.1), t + 0.15, 0.15); w.push(d, 0); rush('air', 0.9, 'bandpass', 0.7, [0, 330, d / 2, 420, d, 320], w);
+      }],
+      crowdcheer: [420, 0, 2, 1, 2, () => {   // everybody is happy, and everybody has a big throat
+        if (have('crowd')) { chain(buf('crowd', any(0.95, 1.04), 0, 7.2, 0.06), V.in); seal(V.src[0]); return; }
+        even(0.52); rush('air', 1.2, 'bandpass', 0.9, [0, 480, 0.5, 900, 3, 760, 5, 480], [0, 0, 0.3, 1.5, 1.6, 1.2, 3.2, 0.8, 5, 0]); throats([[0.05, 1.0, 190, 330, 220], [0.3, 1.2, 130, 240, 150], [0.75, 0.9, 260, 430, 270], [1.2, 1.2, 100, 190, 110], [1.6, 0.9, 300, 480, 330], [2.1, 1.3, 160, 290, 180], [2.8, 1.1, 210, 350, 210], [3.5, 1.3, 120, 220, 120]], 0.6);
+      }],
+      firework: [300, 2, 2, 3, 0, () => {   // up it goes, a soft boom, and golden rain
+        const t = 0.6; thump(pipe, [0, 480, 0.55, 1500], [0, 0, 0.1, 0.14, 0.45, 0.2, 0.56, 0]); rush('hiss', 1, 'bandpass', 3, [0, 900, 0.55, 2800], [0, 0, 0.1, 0.2, 0.5, 0.3, 0.57, 0]); thump(old, [t, 150, t + 0.5, 50], [t, 0, t + 0.014, 0.9, t + 0.2, 0.4, t + 0.6, 0]); rush('air', 0.8, 'lowpass', 1, [t, 2200, t + 0.15, 900, t + 1.1, 240], [t, 0, t + 0.016, 1.9, t + 0.2, 0.7, t + 1.1, 0]);
+        const g = amp(0), f = fil('highpass', 1300, 0); lin(g.gain, [t + 0.12, 0, t + 0.4, 1.5, t + 1.3, 0.9, t + 2.3, 0]); chain(buf('fire', 1.7, t + 0.12, 2.2), f, g, V.in); seal(g); chain(ring('bell', [41, 36, 38, 33, 45, 29, 36, 33], t + 0.12, 0.13, 0.13, 2.4), V.in);
+      }],
+      thunder: [1500, 2, 2, 2, 1.5, n => {   // 0: right above. 1: beyond the mountains
+        const l = [], len = n ? 6 : 5.4; if (have('rocks')) { const r = n ? any(0.62, 0.75) : any(0.9, 1.05), g = amp(0), f = fil('lowpass', n ? 420 : 7000, 0); lin(g.gain, [0, 0, n ? 1.1 : 0.03, 1, 4, 0.9, len, 0]); chain(buf('rocks', r, 0, Math.min(len, 4.95 / r), 0.05), f, g, V.in); seal(g); } else {
+          even(n ? 1.35 : 0.8); for (let t = n ? 0.6 : 0.12; t < len - 1.2; t += any(0.16, 0.5)) l.push(t, any(0.35, 1.2) * (1 - 0.75 * t / len)); for (const [jar, r, top, v] of [['air', 0.36, 210, 1], ['fire', 0.30, 420, 0.8]]) rush(jar, r, 'lowpass', 2, [0, n ? 110 : top * 1.6, 1, n ? 170 : top, len, 90], [0, 0, ...l.map((x, i) => (i & 1 ? x * v : x)), len, 0]); }
+        if (!n) { rush('hiss', 1, 'bandpass', 0.6, [0, 2400, 0.3, 1100, 0.7, 500], [0, 0, 0.03, 0.45, 0.07, 0.15, 0.10, 0.8, 0.15, 0.3, 0.19, 1, 0.3, 0.35, 0.75, 0]); thump(old, [0.1, 120, 0.9, 42], [0.1, 0, 0.16, 0.8, 0.4, 0.5, 0.95, 0]); }
+      }],
+      rumble: [600, 2, 2, 1, 0, () => {   // the mountain trembles, and small things begin to dance on it
+        const l = [0, 0]; for (let t = 0.1; t < 3.9; t += 0.055) l.push(t, Math.sin(Math.PI * Math.min(1, t / 4)) * ((l.length >> 1) & 1 ? 1.2 : 0.55) * any(0.8, 1.15)); l.push(4.1, 0); rush('air', 0.5, 'lowpass', 4, [0, 150, 1.6, 260, 4.1, 130], l); rush('fire', 0.34, 'lowpass', 3, [0, 200, 1.6, 420, 4.1, 180], [0, 0, 1.2, 0.9, 2.6, 0.8, 4.1, 0]);
+        if (have('rocks')) { const g = amp(0), f = fil('lowpass', 380, 0); lin(g.gain, [0, 0, 1, 0.9, 3, 0.7, 4.3, 0]); chain(buf('rocks', 0.7, 0, 4.3, 0.4), f, g, V.in); seal(g); } const h = amp(0); lin(h.gain, [0.5, 0, 1.3, 0.32, 3.4, 0]); chain(buf('stones', 0.9, 0.5, 3), h, V.in); seal(h);
+      }],
+      rockfall: [260, 1, 2, 2, 0, () => {   // big ones first, then the small ones that take their time
+        if (have('rocks')) { const r = any(0.9, 1.12), g = amp(0); lin(g.gain, [0, 0, 0.015, 1, 3.4, 1, 4.6, 0]); chain(buf('rocks', r, 0, 4.7 / r, 5.13), g, V.in); seal(g); } else for (const [t, r, v] of [[0, 0.30, 0.66], [0.25, 0.42, 0.53], [0.6, 0.36, 0.48]]) { const g = amp(0), f = fil('lowpass', 1600, 0); lin(g.gain, [t, 0, t + 0.02, v, t + 2.6, v * 0.5, t + 3.4, 0]); chain(buf('stones', r, t, 3.4), f, g, V.in); seal(g); }
+        rush('air', 0.5, 'lowpass', 3, [0, 240, 1, 180, 3.4, 110], [0, 0, 0.12, 1, 1.2, 0.7, 2.4, 0.4, 3.4, 0]); for (const [t, r, v] of [[0.1, 0.50, 0.36], [1.4, 0.72, 0.30]]) { const g = amp(v), f = fil('lowpass', 1900, 0); chain(buf('stones', r, t, 3.4), f, g, V.in); seal(g); }
+      }],
+      crash: [260, 1, 2, 3, 0, () => {   // a rock as big as a hut comes down
+        thump(old, [0, 150, 0.12, 74, 0.6, 40], [0, 0, 0.014, 1, 0.16, 0.6, 0.62, 0]); rush('air', 0.8, 'lowpass', 1, [0, 1700, 0.12, 700, 0.8, 170], [0, 0, 0.012, 2, 0.12, 0.9, 0.4, 0.35, 0.85, 0]); if (have('rocks')) { const g = amp(1); chain(buf('rocks', any(0.85, 1.1), 0, 1.5, 8.53), g, V.in); seal(g); }
+        const g = amp(0); lin(g.gain, [0.04, 0, 0.09, 0.8, 1.4, 0.4, 2.2, 0]); chain(buf('stones', any(0.6, 0.8), 0.04, 2.2), g, V.in); seal(g);
+      }],
+      freeze: [90, 1, 2, 2, 0, () => {   // the breath of ice runs up the stone, creaks, and holds it: tink!
+        rush('frost', 1, 'highpass', 0, [0, 500, 1, 900], [0, 0, 0.12, 1.1, 0.75, 0.9, 1.15, 0]); const g = amp(0), f = fil('highpass', 1500, 0); lin(g.gain, [0.1, 0, 0.3, 0.75, 0.95, 0.9, 1.1, 0]); chain(buf('stones', 2.3, 0.1, 1.05), f, g, V.in); seal(g); chain(ring('bell', [17, 21, 24, 26, 29, 33, 36, 38], 0.12, 0.095, 0.15, 1.9), V.in);
+        chain(ring('bell', [41, 36, 45], 1.05, 0.03, 0.30, 1.5), V.in); rush('hiss', 1, 'bandpass', 2, [1.03, 3600, 1.12, 2200], [1.03, 0, 1.036, 1.1, 1.13, 0]); thump(pipe, [1.03, 700, 1.15, 420], [1.03, 0, 1.036, 0.4, 1.16, 0]);
+      }],
+      catchrock: [90, 1, 2, 2, 0, () => {   // whump: a heavy thing in strong arms. Hnnngh! Phew
+        thump(old, [0, 190, 0.3, 70], [0, 0, 0.018, 0.8, 0.12, 0.45, 0.34, 0]); rush('air', 1, 'lowpass', 1, [0, 1100, 0.3, 300], [0, 0, 0.016, 1.7, 0.1, 0.6, 0.35, 0]); const g = amp(0.45); chain(buf('stones', 0.9, 0.04, 0.8), g, V.in); seal(g);
+        say([[0.05, 0.13, [135, 160], 'xv', [0.5, 1], [1.4, 0.6]], [0.18, 0.62, [160, 182, 174, 140], 'veev', [1, 1, 0.9, 0.4], [0.3, 0.25, 0.4], 23, 0.5], [0.98, 0.5, [150, 120, 92], 'xaa', [0.12, 0.2, 0.05], [1.5, 1.6, 0.3]]], { k: 0.82, buzz: 'call', soft: 0.03, fade: 0.12, push: 0.3 }).connect(V.in);
+      }],
+      /* the one who sees where the rocks will fall calls to the others. No words: high-low is left, low-high is right, a yelp that shoots up is up */
+      left: [160, 1, 2, 1, 0, () => shout([[0, 0.17, [470, 500, 480], 'xaa', [0.7, 1], [0.8, 0.2]], [0.21, 0.36, [330, 335, 290], 'eaa', [1, 1, 0.5], [0.25, 0.2, 0.5]]])], right: [160, 1, 2, 1, 0, () => shout([[0, 0.17, [310, 330, 325], 'xaa', [0.7, 1], [0.8, 0.2]], [0.21, 0.36, [470, 510, 470], 'eaa', [1, 1, 0.5], [0.25, 0.2, 0.5]]])], up: [160, 1, 2, 1, 0, () => shout([[0, 0.11, [330, 350], 'xa', [0.7, 1], [0.8, 0.2]], [0.13, 0.11, [400, 430], 'ea', [0.9, 1], 0.2], [0.26, 0.42, [480, 640, 780], 'aei', [1, 1, 0.5], [0.2, 0.2, 0.5]]])],
+      crystal: [150, 1, 2, 4, 0, n => {   // a crystal as big as a tree wakes up: the next note of the tune
+        const s = TUNE[n]; chain(ring('bell', [s, s + 12, s + 19, s + 24], 0, 0.035, 0.36, 3.4), V.in); chain(ring('pad', [s - 12, s, s + 7], 0.05, 0, [0.05, 0, 0.5, 0.26, 1.6, 0.14, 3, 0], 2.95), V.in); rush('frost', 0.9, 'bandpass', 1.5, [0, 2200, 0.5, 4200, 1.6, 3000], [0, 0, 0.1, 0.5, 0.5, 0.3, 1.6, 0]);
+      }],
+      prop: [150, 1, 2, 2, 0, () => {   // something heavy slides under the roof, and now it holds
+        rush('fire', 0.42, 'bandpass', 0.8, [0, 420, 0.42, 760], [0, 0, 0.1, 0.9, 0.36, 1.1, 0.46, 0]); const t = 0.46; thump(old, [t, 170, t + 0.14, 98, t + 0.7, 73], [t, 0, t + 0.012, 1, t + 0.2, 0.45, t + 0.75, 0]); rush('air', 0.9, 'lowpass', 1, [t, 1500, t + 0.3, 300], [t, 0, t + 0.012, 1.7, t + 0.1, 0.7, t + 0.45, 0]); const g = amp(0.42); chain(buf('stones', 0.85, t + 0.03, 1.6), g, V.in); seal(g); chain(ring('pluck', [-7, 0, 5, 9], t + 0.02, 0.02, 0.5, 1.5), V.in); chain(ring('bell', [17, 24], t + 0.1, 0.09, 0.2, 1.7), V.in);
+      }],
+      heart: [220, 1, 3, 3, 0, (n, loud) => {   // the heart of the mountain beats: lub-dub, and light runs through the stone. Very loud: it wakes for good, the last note of the tune with everything that belongs to it
+        for (const [t, v] of [[0, 1], [0.27, 0.62]]) { thump(old, [t, 165, t + 0.09, 110, t + 0.26, 82], [t, 0, t + 0.022, v, t + 0.12, v * 0.5, t + 0.28, 0]); rush('air', 0.8, 'lowpass', 1, [t, 700, t + 0.2, 200], [t, 0, t + 0.02, v * 1.1, t + 0.22, 0]); }
+        if (loud < 1.3) { chain(ring('pad', [5, 12, 17], 0.02, 0, [0.02, 0, 0.16, 0.26, 0.4, 0.2, 1.15, 0], 1.15), V.in); chain(ring('bell', [17, 29], 0.03, 0.02, 0.13, 1.2), V.in); return; }
+        rush('air', 1, 'bandpass', 0.5, [0.2, 300, 0.45, 1700, 1.2, 600, 2.6, 260], [0.2, 0, 0.42, 2, 0.8, 1.2, 2.6, 0]); chain(ring('bell', [17, 21, 24, 29, 33, 36, 41, 45], 0.3, 0.075, 0.5, 5), V.in); chain(ring('pad', [-7, 0, 5, 9, 12, 17], 0.3, 0, [0.3, 0, 1, 0.5, 2.6, 0.42, 5.6, 0], 5.3), V.in);
+      }],
+      sigh: [260, 2, 2, 1, 0, () => {   // something very big and very old is not in pain any more
+        if (have('giant')) { giant(0, any(0.60, 0.68), 3.28, 1.7, 1, 2400); rush('air', 0.8, 'bandpass', 0.8, [0, 420, 0.6, 620, 2.7, 240], [0, 0, 0.4, 0.2, 0.9, 0.35, 1.5, 0.25, 2.7, 0]); return; }
+        even(0.24); say([[0, 0.45, [110, 120], 'xx', 0.02, [0.3, 0.9]], [0.62, 1.9, [168, 176, 150, 122, 100], 'aaavx', [0.10, 0.20, 0.14, 0.06, 0], [1.2, 2, 1.7, 1, 0.3]]], { k: 0.78, buzz: 'call', soft: 0.2, fade: 0.9 }).connect(V.in); rush('air', 0.8, 'bandpass', 0.8, [0, 420, 0.5, 620, 2.6, 240], [0, 0, 0.35, 0.25, 0.6, 0.9, 1.2, 0.8, 2.6, 0]);
+      }],
+      snore: [60, 0, 1, 2, 0, n => {   // in: krrrr. out: puuuh, with a little whistle. 1: a very small one
+        const k = n ? 1.45 : 0.86, f = n ? 2.3 : 1; say([[0, 0.95, [92 * f, 108 * f, 118 * f], 'vxe', [0.25, 0.9, 0.5], [0.5, 1.2, 0.8], n ? 30 : 21, 0.92]], { k, buzz: 'growl', soft: 0.2, fade: 0.12, push: n ? 0 : 0.2 }).connect(V.in);
+        const l = [1.25, 0]; for (let t = 1.29, i = 0; i < (n ? 3 : 6); i++) { l.push(t, 0.1, t + 0.025, 1 - i * 0.12, t + 0.06, 0.2); t += 0.07 + i * 0.006; } l.push(1.95, 0.45, 2.7, 0); rush('air', n ? 1.6 : 1, 'bandpass', 1.4, [1.25, 420 * f, 2.7, 260 * f], l); rush('hiss', 1, 'bandpass', 16, [1.6, 900 * k, 2.1, 1020 * k, 2.72, 860 * k], [1.6, 0, 1.95, 0.8, 2.4, 0.6, 2.74, 0]);
+      }],
+      page: [40, 0, 1, 1, 0, () => { const l = [0, 0, 0.05, 0.5]; for (let t = 0.07; t < 0.3; t += any(0.012, 0.03)) l.push(t, any(0.35, 1)); l.push(0.34, 0.25, 0.42, 0.8, 0.5, 0); rush('hiss', 1, 'bandpass', 1, [0, 1700, 0.22, 4300, 0.34, 2600, 0.5, 1500], l); rush('air', 1.4, 'bandpass', 1, [0, 500, 0.25, 950, 0.5, 500], [0, 0, 0.18, 0.5, 0.4, 0.25, 0.52, 0]); thump(pipe, [0.40, 260, 0.48, 180], [0.40, 0, 0.41, 0.2, 0.49, 0]); }],
+      star: [60, 1, 1, 3, 0, () => { const l = [29, 33, 36, 41, 45], k = Math.floor(any(0, 2.99)); chain(ring('bell', [l[k], l[k + 2], l[k + 1] + 12], 0, 0.075, 0.3, 1.5), V.in); }],
+      /*END*/
     };
-    const MOST = { catch: 4, roar: 6, grunt: 1, hey: 1, squeak: 3, pop: 3 }, TRIBES = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice'];   // (the highest n each of them knows. A roar without a number is the player's own)
+    const MOST = { catch: 4, roar: 6, grunt: 1, hey: 1, squeak: 3, pop: 3, jelly: 4, tickle: 5, octopus: 3, mask: 4, thunder: 1, crystal: 6, snore: 1 }, TRIBES = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice'];   // (the highest n each of them knows. A roar without a number is the player's own)
+    /* where the music steps back, for how long and how far: the band plays its own tune; the jellies and the crystals play the notes of the great tune, and one should hear them */
+    const HUSH = { fanfare: [3.7, 0.08], cough: [5.6, 0.22], catch: [1.7, 0.5], crystal: [2, 0.4], jelly: [1.6, 0.55], crowdcheer: [2.6, 0.6], thunder: [1.4, 0.6], whale: [7.5, 0.55], hug: [3, 0.6], horn: [3, 0.5] };
     const last = {}, bulk = {}; let aside = 0;   // (aside: until when the wind steps back, so that something important can be heard)
     function play(name, o) {
       const b = BOOK[name]; if (!b || menu.length) return false; o = o || {}; const t = X.currentTime, [far, big, rank, most, quiet, make] = b, level = bare ? 1 : LEVEL[name], n = clamp(Math.round(name === 'roar' && o.n === undefined && SPK.fly ? TRIBES.indexOf(SPK.fly.s.tribe) : +o.n) || 0, 0, MOST[name] || 0); if (t - (last[name] === undefined ? -9 : last[name]) < 0.045) return false;   // (twice in the same moment is once)
       tidy(t); let same = 0, old = null; for (const v of voices) if (v.name === name && !v.going) { same++; if (!old || v.end < old.end) old = v; } if (same >= most) { if (!rank) return false; end(old, t, 0.03); }
       const need = bulk[name] || 12, full = () => nodes(true) + need > FULL, worth = v => (v.rank === 3 && t > v.keep ? 1 : v.rank); if (full()) { if (!rank) return false; for (let g = 0; g < 9 && full(); g++) { let w = null; for (const v of voices) if (!v.going && worth(v) < 3 && worth(v) <= rank && (!w || worth(v) < worth(w) || (worth(v) === worth(w) && v.born < w.born))) w = v; if (!w) break; end(w, t, 0.022); } if (full() && (rank < 2 || (rank < 3 && nodes(true) + need > FULL + 18))) return false; }   // (too much at once: the least important and the oldest make room. A big moment is safe until its main part is over)
       last[name] = t; T = t + 0.012; const c = SPK.cam, d = o.at && c ? Math.hypot(o.at[0] - c[0], o.at[1] - c[1], o.at[2] - c[2]) : 0, v = open(name, (typeof level === 'number' ? level : level[n]) * (o.loud === undefined ? 1 : clamp(+o.loud || 0, 0, 2)), far, rank, big || d > 70 ? wet : all, o.at, big > 1 || d > 130);   // (from far away one hears the hills more than the thing itself)
-      v.keep = t + quiet; try { make(n); } finally { close(v); } let peak = 0; for (const a of v.sets) { let k = v.own; for (const c of v.sets) if (a.a >= c.a && a.a < c.z) k += c.n; peak = Math.max(peak, k); } bulk[name] = peak; if (quiet) { aside = Math.max(aside, t + quiet); alive(t, false); } return true;
+      v.keep = t + quiet; try { make(n, o.loud === undefined ? 1 : +o.loud || 0); } finally { close(v); } let peak = 0; for (const a of v.sets) { let k = v.own; for (const c of v.sets) if (a.a >= c.a && a.a < c.z) k += c.n; peak = Math.max(peak, k); } bulk[name] = peak; if (quiet) { aside = Math.max(aside, t + quiet); alive(t, false); } const q = HUSH[name], m = SPK.music; if (q && !bare && d < 110 && m && m.duck) m.duck(q[0], q[1]); return true;
     }
 
     /* ---- the sounds that go on all the time. step() is called for every picture: it only turns a few knobs, a few times a second, and makes nothing new ---- */
@@ -266,7 +400,7 @@
     }
     function step(o) {
       const t = X.currentTime, dt = clamp(+o.dt || 0, 0, 0.1), still = !!o.still; if (!air) blow(); clock += dt; if (t >= nextRun) { alive(t, still); if (unmade.length) pot(unmade.pop()); if (bus) bus.gain.setTargetAtTime(t < aside ? 0.12 : still ? 0.35 : 1, t, t < aside ? 0.15 : 0.9); }
-      effort += (clamp(+o.effort || 0, 0, 1) - effort) * (1 - Math.exp(-7 * dt)); const hush = 1 - 0.6 * clamp(+o.hide || 0, 0, 1);
+      effort += (clamp(+o.effort || 0, 0, 1) - effort) * (1 - Math.exp(-7 * dt)); const hush = (1 - 0.6 * clamp(+o.hide || 0, 0, 1)) * (SPK.music && SPK.music.sounding ? 0.74 : 1);   // (with music, the wind and the wings step back a little)
       if (t >= nextWing && (effort > 0.012 || blowing)) {   // the wings push the air down while beat goes from 0 to a half; on the way up they only slip through it
         nextWing = t + 0.03; const b = ((+o.beat || 0) + 0.08) % 1, w = Math.sin(TAU * b); if (b < before) strong = any(0.85, 1.15); before = b; blowing = effort > 0.012;   // (gliding: nothing to do)
         air.wing[1].setTargetAtTime(LEVEL.wing * effort * hush * (w > 0 ? strong * w * (0.4 + 0.6 * w) : -0.16 * w), t, 0.035); air.wing[0].setTargetAtTime(w > 0 ? 150 + 260 * w * (0.55 + 0.45 * effort) : 360, t, 0.045);
@@ -275,7 +409,7 @@
         nextWind = t + 0.1; const v = clamp((+o.speed || 0) / 34, 0, 1), h = clamp(+o.high || 0, 0, 1), c = clock, gust = 1 + 0.20 * Math.sin(c * 0.83) + 0.14 * Math.sin(c * 1.91 + 1) + 0.09 * Math.sin(c * 3.7 + 2), k = Math.pow(v, 0.8) * (0.85 + 0.3 * h) * gust * (0.5 + 0.5 * hush);
         air.body[1].setTargetAtTime(LEVEL.wind * (0.05 + k), t, 0.16); air.body[0].setTargetAtTime(230 + 520 * v * gust + 130 * h, t, 0.16); air.thin[1].setTargetAtTime(LEVEL.thin * k * (0.35 + 0.65 * h), t, 0.2); air.thin[0].setTargetAtTime((430 + 430 * v + 200 * h) * (0.86 + 0.14 * gust), t, 0.25);
       }
-      breathe(still || !BREATHS[o.breath] ? null : o.breath, t); burn(still ? 0 : clamp(+o.flame || 0, 0, 1), t); if (tune && !still && t >= nextNote - 0.06 && t > aside - 0.5) { due = Math.max(nextNote, t + 0.02); nextNote = due + MOODS[tune](); }   // (asked for a little early, so that it comes on time even when pictures stutter)
+      breathe(still || !BREATHS[o.breath] ? null : o.breath, t); burn(still ? 0 : clamp(+o.flame || 0, 0, 1), t); if (tune && !still && t >= nextNote - 0.06 && t > aside - 0.5 && !(SPK.music && SPK.music.sounding)) { due = Math.max(nextNote, t + 0.02); nextNote = due + MOODS[tune](); }   // (asked for a little early, so that it comes on time even when pictures stutter)
       if (t >= nextLook) { nextLook = t + 0.12; tidy(t); for (let i = 0; i < voices.length; i++) { const v = voices[i]; if (v.at && v.end + v.tail > t + 0.2) place(v, t, 0.09); } for (let i = leaving.length - 1; i >= 0; i--) if (t > leaving[i].until) { leaving[i].disconnect(); leaving.splice(i, 1); fixed--; } }   // (a long sound stays where it is in the world while you turn round)
     }
 
@@ -301,7 +435,7 @@
       const t = X.currentTime; for (const v of voices) end(v, t, 0.012); breath = lamp = kind = null; if (bus) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, 0.012); bus.until = t + 0.2; leaving.push(bus); bus = null; } tune = '';
       back.gain.cancelScheduledValues(t); back.gain.setTargetAtTime(0, t, 0.012); back.gain.setTargetAtTime(BACK, t + 1.4, 0.15); run.gain.cancelScheduledValues(t); run.gain.setTargetAtTime(0, t, 0.015); nextRun = t + 0.1; aside = 0;   // (the canyon is still full of old sound: its door stays shut for a moment)
     }
-    return { X, all, play, step, mood, stop, nodes, voices, tune: () => tune, loud: v => { all.gain.cancelScheduledValues(X.currentTime); all.gain.setTargetAtTime(v ? 1 : 0, X.currentTime, 0.03); }, names: Object.keys(BOOK), LEVEL };
+    return { X, all, side, play, step, mood, stop, nodes, voices, tune: () => tune, loud: v => { all.gain.cancelScheduledValues(X.currentTime); all.gain.setTargetAtTime(v ? 1 : 0, X.currentTime, 0.03); }, names: Object.keys(BOOK), LEVEL };
   }
 
   /* ---------- the page's own instrument. It is made inside a tap, and mended when Safari takes it away (a call, a locked screen, another app) ---------- */
@@ -313,7 +447,7 @@
   }
   /* it runs: play what was asked for in the last half second (the very tap that woke it, for example) */
   function started() { if (!X || X.state !== 'running') return; asked = tries = made = 0; if (!menu.length) for (const [n, o, t] of later.splice(0)) if (now() - t < 500) play(n, o); }
-  function wake() { begun = true; woke = now(); if (on) ask(true); }
+  const wantedAtAll = () => on || !!(SPK.music && SPK.music.on); function wake() { begun = true; woke = now(); if (wantedAtAll()) ask(true); }
   function ask(tap) {   // (tap: really inside a tap. Without one Safari may refuse, and that says nothing about the instrument)
     const t = now(); try {
       if (menu.length) cook(tap ? 30 : 5); if (X && (X.state === 'closed' || (made < 7 && (frozen > 1 || (X.state !== 'running' && tries > 1 && t - asked > 1800 && t - lastTry > 700))))) drop();   // (asked again and again, and it does not come back, or it says it runs and its clock stands still: a new one)
@@ -325,19 +459,22 @@
     if (!on) return; try { if (R && X.state === 'running' && frozen < 1 && !menu.length) R.play(name, o); else if (!begun || now() - woke < 900) { if (later.length > 3) later.shift(); later.push([name, { at: o && o.at && [o.at[0], o.at[1], o.at[2]], n: o && o.n, loud: o && o.loud }, now()]); } } catch (e) { /* a sound must never stop the game */ }
   }
   function step(o) {
-    if (!R || !on || menu.length || !o || X.state !== 'running') return; const c = X.currentTime; if (c === seen) { frozen += +o.dt || 0.016; return; } seen = c; frozen = 0;   // (the clock moves in small steps: nothing new to do in between)
-    try { if (want !== R.tune() && !o.still) R.mood(want); R.step(o); } catch (e) { /* the same here */ }
+    if (!R || !o || X.state !== 'running') return; const c = X.currentTime; if (c === seen) { frozen += +o.dt || 0.016; return; } seen = c; frozen = 0; if (!on || menu.length) return;   // (the clock moves in small steps: nothing new to do in between)
+    try { const m = SPK.music, w = want || (m && m.instead) || ''; if (w !== R.tune() && !o.still) R.mood(w); R.step(o); } catch (e) { /* the same here */ }
   }
-  /* silence at once. From a menu the background only comes back when mood() is called again; but when the page was merely out of sight (another app, a locked screen), it comes back by itself with the next pictures */
-  function stop() { later.length = 0; if (typeof document === 'undefined' || !document.hidden) want = ''; try { if (R) R.stop(); } catch (e) { /* and here */ } }
+  /* silence at once. From a menu the background only comes back when mood() is called again; but when the page was merely out of sight (another app, a locked screen), it comes back by itself with the next pictures.
+     The music rests with it: in the middle of a story it goes on later where it was, otherwise it is over */
+  function stop() { later.length = 0; const away = typeof document !== 'undefined' && document.hidden, m = SPK.music, st = SPK.story; if (!away) want = ''; try { if (R) R.stop(); if (m && m.rest) { if (away || (st && (st.on || st.tune))) m.rest(); else m.stop(); } } catch (e) { /* and here */ } }
+  const pack = { X: null, out: null };
   SPK.sound = {
     get on() { return on; }, set on(v) { v = !!v; if (v === on) return; on = v; if (R) try { R.loud(v); } catch (e) { /* silent anyway */ } if (v && begun) wake(); },
-    wake, play, step, stop, mood(name) { want = name || ''; },
+    wake, play, step, stop, mood(name) { want = name || ''; if (SPK.music && SPK.music.hint) SPK.music.hint(want); },
+    share() { if (!R || X.state !== 'running' || frozen > 1) return null; pack.X = X; pack.out = R.side; return pack; },   // (for music and recorded words: the running instrument and the place to connect to, or null)
     when: { catch: 0.28, cough: 3.87, fanfare: 1.8 },   // (seconds from play() to the moment itself: the flame leaps up, the mountain coughs, the band has reached its last long note)
     stats: { get nodes() { return R ? R.nodes() : 0; }, get voices() { return R ? R.voices.map(v => v.name) : []; }, get state() { return X ? X.state : 'none'; }, get ready() { return !menu.length; }, get cooked() { return cooked; }, get rig() { return R; } },
-    rig, cook, larder,
+    rig, cook, larder, ahead,
   };
   const simmer = () => { if (cook(2.5)) started(); else setTimeout(simmer, 12); }; setTimeout(simmer, 50);
-  const again = tap => { if (begun && on && X && (X.state !== 'running' || frozen > 1)) ask(tap); };   // (after a call the next touch anywhere brings the sound back, whatever it was meant for)
+  const again = tap => { if (begun && wantedAtAll() && X && (X.state !== 'running' || frozen > 1)) ask(tap); };   // (after a call the next touch anywhere brings the sound back, whatever it was meant for)
   if (typeof document !== 'undefined') { for (const n of ['touchend', 'pointerup', 'click', 'keydown']) document.addEventListener(n, () => again(true), { capture: true, passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) again(false); }); }
 })();

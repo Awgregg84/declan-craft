@@ -69,7 +69,7 @@
 
   /* haze worked out at the corners, and a plainer light for rough things (ground, leaves, grass) */
   const GLSL_VHZ = `out vec4 vHz; vec3 skyC(vec3 d) { float e = max(d.y, 0.0); vec3 c = mix(uHor, uZen, pow(smoothstep(0.0, 0.75, e), 0.62)); float s = max(dot(d, uSun), 0.0); return c + uSunCol * (0.020 * pow(s, 6.0) + 0.055 * pow(s, 48.0)) * (0.35 + 0.65 * exp(-e * 3.0)); }
-    vec4 hzOf(vec3 rp) { float d = length(rp); vec3 dir = rp / max(d, 0.001); float dy = rp.y, thin = abs(dy * uAir.y) < 0.001 ? 1.0 : (1.0 - exp(-dy * uAir.y)) / (dy * uAir.y); float f = 1.0 - exp(-max(d - uAir.z, 0.0) * uAir.x * exp(-max(uCam.y - 48.0, 0.0) * uAir.y) * thin); return vec4(skyC(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z))), min(f, uAir.w)); }`;
+    vec4 hzOf(vec3 rp) { float d = length(rp); vec3 dir = rp / max(d, 0.001); float dy = rp.y, thin = abs(dy * uAir.y) < 0.001 ? 1.0 : (1.0 - exp(-dy * uAir.y)) / (dy * uAir.y); float f = 1.0 - exp(-max(d - uAir.z, 0.0) * uAir.x * exp(-max(uCam.y - 48.0, 0.0) * uAir.y) * thin); vec3 hz = skyC(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z))); if (uDeepA.x > 0.5) hz = shafts(mix(hz, uGnd, smoothstep(0.0, 0.72, -dir.y)), dir, d); return vec4(hz, min(f, uAir.w)); }`;
   const GLSL_LITE = `in vec4 vHz; vec3 lite(vec3 alb, vec3 n, float ao, float sh) { float nl = max(dot(n, uSun), 0.0); vec3 amb = mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * (0.55 + 0.45 * ao) * ao; return uSunCol * sh * nl * (alb + 0.006) + alb * amb + mix(uGnd, uHor, 0.6) * 0.012 * ao; }`;
 
 
@@ -98,12 +98,18 @@
       out vec3 vRp, vN; out vec4 vM; out vec2 vAo;
       void main() { vec3 rp = aP + uO; vRp = rp; vN = aN.xyz; vM = aM; vAo = vec2(aN.w, aS); vHz = hzOf(rp); gl_Position = uVP * vec4(rp, 1.0); }`, HEAD = `${SPK.GLSL_NZ} ${GLSL_LITE}
       in vec3 vRp, vN; in vec4 vM; in vec2 vAo; out vec4 outColor; uniform highp sampler2DArray uA, uN; uniform float uSea; const mat2 TW = mat2(0.8, 0.6, -0.6, 0.8);
+    /* under water the sand is as bright as it is when dry, and the rock is overgrown with pink and green */
+    vec3 seaBed(float sand, float rock, float q, vec3 w, vec3 n) {
+      vec3 c = mix(vec3(1.0), vec3(2.75, 2.85, 3.05), sand), an = abs(n); if (rock < 0.05) return c; vec2 s = an.y > 0.66 ? w.xz : an.x > an.z ? w.zy : w.xy, t = texture(uNz, s * 0.0044).rg; vec3 r = mix(vec3(2.35, 1.15, 1.75), vec3(1.10, 1.75, 1.25), smoothstep(0.40, 0.62, t.x)) * (0.75 + 0.6 * q); float a = nzF(s * 0.19 + t.y * 1.5), k = smoothstep(0.54, 0.62, a);   // (and here and there a crust in some bright colour)
+      if (k > 0.0) r = mix(r, (0.55 + 0.45 * cos(6.2832 * (t.y * 1.7 + vec3(0.0, 0.40, 0.72)))) * vec3(3.6, 2.4, 3.3) * (0.7 + 0.6 * q), k * 0.7); return c * mix(vec3(1.0), r, rock); }
+    /* the same on the sea floor, for somebody who is under water himself (see inSea and shafts in core.js) */
+    vec3 liteSea(vec3 alb, vec3 n, float ao, float sh, vec3 rp) { vec3 sc = uSunCol * mix(1.0, sh, 0.72), amb = mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * (0.55 + 0.45 * ao) * ao; inSea(rp, n, sc, amb); return alb * (sc * max(dot(n, uSun), 0.0) + amb + lampLight(rp, n)); }
 `;
     landP = SPK.program(VS, HEAD + `      vec4 T(highp sampler2DArray t, vec2 p, float l, float s, float far) { return mix(texture(t, vec3(p / s, l)), texture(t, vec3(TW * p / (s * 4.3), l)), far); }
       void main() {
         vec3 w = vRp + uCam, n0 = normalize(vN), n = n0, v = normalize(-vRp); float d = length(vRp), far = 0.30 + 0.55 * smoothstep(12.0, 90.0, d);
         float bl = nzF(w.xz * 0.055), b2 = nzV(w.xz * 0.35);
-        float rock = smoothstep(0.30, 0.62, vM.y + (bl - 0.5) * 0.35), sand = vM.x, snow = smoothstep(0.28, 0.62, vM.z + (b2 - 0.5) * 0.3), wood = smoothstep(0.35, 0.75, vM.w + (bl - 0.5) * 0.7); wood = max(wood, smoothstep(0.55, 0.9, vM.w) * smoothstep(0.86, 0.66, n0.y));
+        float rock = smoothstep(0.30, 0.62, vM.y + (bl - 0.5) * 0.35), sand = vM.x, snow = smoothstep(0.28, 0.62, vM.z + (b2 - 0.5) * 0.3), wood = smoothstep(0.35, 0.75, vM.w + (bl - 0.5) * 0.7); wood = max(wood, smoothstep(0.55, 0.9, vM.w) * smoothstep(0.86, 0.66, n0.y)); if (uDeepA.x > 0.5) { vec3 gn = normalize(cross(dFdx(vRp), dFdy(vRp)) + 1e-6); gn *= dot(gn, vRp) > 0.0 ? -1.0 : 1.0; float cl = smoothstep(0.80, 0.55, abs(gn.y)); rock = max(rock, cl); n0 = normalize(mix(n0, gn, cl * 0.5)); }   // (a cliff that stands on one square: rock, and lit evenly, from top to bottom)
         vec3 an = abs(n0); float stp = smoothstep(0.80, 0.62, an.y); vec2 p = an.y > 0.66 ? w.xz : an.x > an.z ? w.zy : w.xy; bool bare = max(rock, snow) < 1.0; vec4 a = vec4(0.5, 0.5, 0.5, 0.0), q = vec4(0.5, 0.5, 1.0, 1.0); if (bare) { a = T(uA, p, 0.0, 3.4, far); q = T(uN, p, 0.0, 3.4, far); } else wood = sand = 0.0; if (snow >= 1.0) rock = 0.0;   // (grass wholly under rock or snow is not worked out)
         vec3 alb = pow(a.rgb, vec3(2.2)); float hh = a.a, rough = 0.93, f0 = 0.03;
         if (wood > 0.01) { vec4 a2 = T(uA, p, 4.0, 4.2, far), q2 = T(uN, p, 4.0, 4.2, far); float k = clamp((wood - 0.5) * 3.0 + (a2.a - hh) * 1.6 + 0.5, 0.0, 1.0); alb = mix(alb, pow(a2.rgb, vec3(2.2)), k); q = mix(q, q2, k); hh = mix(hh, a2.a, k); }
@@ -119,13 +125,14 @@
         }
         if (snow > 0.01) { vec4 q2 = T(uN, p, 3.0, 9.0, far); vec3 sc = pow(T(uA, p, 3.0, 9.0, far).rgb, vec3(2.2)); alb = mix(alb, sc, snow); n = normalize(mix(n, normalize(n0 + vec3(q2.x * 2.0 - 1.0, 0.0, q2.y * 2.0 - 1.0) * 0.5), snow)); ao = mix(ao, 1.0, snow); rough = mix(rough, 0.62, snow); f0 = 0.035; }
         float sh = vAo.y > 0.0 && dot(n, uSun) > 0.0 ? min(shadowAt(vRp, n0), vAo.y) : 0.0;
-        vec3 c = rough > 0.7 ? lite(alb, n, ao * vAo.x, sh) : lit(alb, n, v, vRp, rough, f0, ao * vAo.x, sh);
+        if (uDeepA.x > 0.5) { vec3 cw = liteSea(alb * seaBed(sand * (1.0 - rock) * smoothstep(0.55, 0.86, n0.y), rock, b2, w, n0), n, ao * vAo.x, sh, vRp); outColor = vec4(finish(mix(ring(cw, vRp), vHz.rgb, vHz.a)), 1.0); return; }
+        vec3 c = rough > 0.7 ? lite(alb, n, ao * vAo.x, sh) + alb * lampLight(vRp, n) : lit(alb, n, v, vRp, rough, f0, ao * vAo.x, sh);
         if (w.y < uSea + 0.9) { float dep = uSea + 0.9 - w.y; vec2 cq = w.xz * 0.55; float ca = 1.0 - abs(vnoise(cq + uTime * 0.35) + vnoise(cq * 1.7 - uTime * 0.28) - 1.0); c *= 1.0 + 0.9 * pow(max(ca, 0.0), 7.0) * sh * smoothstep(0.0, 0.8, dep) * exp(-dep * 0.25); }
         outColor = vec4(finish(mix(ring(c, vRp), vHz.rgb, vHz.a)), 1.0);
       }`);
     farP = SPK.program(VS, HEAD + `      vec4 F(highp sampler2DArray t, vec2 p, float l, float s) { return texture(t, vec3(TW * p / (s * 4.3), l)); }
       void main() {
-        vec3 w = vRp + uCam, n0 = normalize(vN), n = n0; float bl = nzF(w.xz * 0.055), b2 = nzV(w.xz * 0.35), rock = smoothstep(0.30, 0.62, vM.y + (bl - 0.5) * 0.35), sand = vM.x, snow = smoothstep(0.28, 0.62, vM.z + (b2 - 0.5) * 0.3), wood = smoothstep(0.35, 0.75, vM.w + (bl - 0.5) * 0.7); wood = max(wood, smoothstep(0.55, 0.9, vM.w) * smoothstep(0.86, 0.66, n0.y));
+        vec3 w = vRp + uCam, n0 = normalize(vN), n = n0; float bl = nzF(w.xz * 0.055), b2 = nzV(w.xz * 0.35), rock = smoothstep(0.30, 0.62, vM.y + (bl - 0.5) * 0.35), sand = vM.x, snow = smoothstep(0.28, 0.62, vM.z + (b2 - 0.5) * 0.3), wood = smoothstep(0.35, 0.75, vM.w + (bl - 0.5) * 0.7); wood = max(wood, smoothstep(0.55, 0.9, vM.w) * smoothstep(0.86, 0.66, n0.y)); if (uDeepA.x > 0.5) { vec3 gn = normalize(cross(dFdx(vRp), dFdy(vRp)) + 1e-6); gn *= dot(gn, vRp) > 0.0 ? -1.0 : 1.0; float cl = smoothstep(0.80, 0.55, abs(gn.y)); rock = max(rock, cl); n = n0 = normalize(mix(n0, gn, cl * 0.5)); }
         vec3 an = abs(n0); vec2 p = an.y > 0.66 ? w.xz : an.x > an.z ? w.zy : w.xy; bool wd = wood > 0.5; vec4 a = F(uA, p, wd ? 4.0 : 0.0, wd ? 4.2 : 3.4); vec3 alb = a.rgb * a.rgb; float ao = 0.86;
         alb *= 0.80 + 0.46 * nzF(w.xz * 0.012 + 3.0); alb = mix(alb, alb * vec3(1.22, 1.06, 0.72), smoothstep(0.42, 0.72, nzF(w.xz * 0.021 + 9.0)) * 0.5);
         if (sand > 0.01) { vec3 a2 = F(uA, p, 1.0, 3.8).rgb; alb = mix(alb, a2 * a2 * mix(1.0, 0.42, smoothstep(uSea + 1.55, uSea + 0.7, w.y)), clamp((sand - 0.5) * 3.0 + 0.5, 0.0, 1.0)); }
@@ -133,7 +140,7 @@
           bool sx = an.x > an.z; vec2 side = sx ? w.zy : w.xy; float up = smoothstep(0.45, 0.80, an.y); vec4 r1 = F(uA, side, 2.0, 7.5), r2 = F(uA, w.xz, 2.0, 7.5), q1 = F(uN, side, 2.0, 7.5), q2 = F(uN, w.xz, 2.0, 7.5); vec2 g1 = q1.xy * 2.0 - 1.0, g2 = q2.xy * 2.0 - 1.0;
           vec3 rc = mix(r1.rgb, r2.rgb, up); rc *= rc; rc *= 0.82 + 0.40 * nzV(vec2(w.y * 0.75 + bl * 5.0, 3.0)); vec3 rn = n0 + mix(sx ? vec3(0.0, g1.y, g1.x) : vec3(g1.x, g1.y, 0.0), vec3(g2.x, 0.0, g2.y), up); float k = clamp((rock - 0.5) * 2.6 + 0.5, 0.0, 1.0); alb = mix(alb, rc, k); n = normalize(mix(n, normalize(rn), k)); ao = mix(ao, mix(q1.z, q2.z, up), k);
         }
-        alb = mix(alb, vec3(0.80, 0.85, 0.91), snow); ao = mix(ao, 1.0, snow); vec3 c = lite(alb, n, ao * vAo.x, vAo.y > 0.0 && dot(n, uSun) > 0.0 ? min(shadowAt(vRp, n0), vAo.y) : 0.0);
+        alb = mix(alb, vec3(0.80, 0.85, 0.91), snow); ao = mix(ao, 1.0, snow); if (uDeepA.x > 0.5) { vec3 cw = liteSea(alb * seaBed(sand * (1.0 - rock) * smoothstep(0.55, 0.86, n0.y), rock, b2, w, n0), n, ao * vAo.x, vAo.y, vRp); outColor = vec4(finish(mix(ring(cw, vRp), vHz.rgb, vHz.a)), 1.0); return; } vec3 c = lite(alb, n, ao * vAo.x, vAo.y > 0.0 && dot(n, uSun) > 0.0 ? min(shadowAt(vRp, n0), vAo.y) : 0.0);
         outColor = vec4(finish(mix(ring(c, vRp), vHz.rgb, vHz.a)), 1.0);
       }`);
     shadP = SPK.program(`layout(location=0) in vec3 aP; uniform vec3 uO; invariant gl_Position; void main() { vec3 rp = aP + uO; gl_Position = uVP * vec4(rp, 1.0); }`, `out vec4 outColor; void main() { outColor = vec4(1.0); }`);
@@ -144,7 +151,7 @@
   const away = (x, z, s) => { const c = SPK.cam; return Math.hypot(Math.max(x - c[0], 0, c[0] - x - s), Math.max(z - c[2], 0, c[2] - z - s)); };
   function want(x, z, s) {
     const k = s + ':' + x + ':' + z; let t = tiles.get(k);
-    if (!t) { t = { k, x0: x, z0: z, size: s, ready: false, used: frame }; tiles.set(k, t); land.ask({ k: 'tile', x, z, s, sun: SPK.E.sun }, () => away(x, z, s) / s + (s === ROOT ? -9 : 0), r => { if (tiles.get(k) !== t) return; t.lo = r.lo; t.hi = r.hi; t.vao = gl.createVertexArray(); t.vb = gl.createBuffer(); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, r.buf, gl.STATIC_DRAW); groundLayout(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tileIB); gl.bindVertexArray(null); t.ready = true; }, () => old(t) && s < ROOT && tiles.delete(k)); }
+    if (!t) { t = { k, x0: x, z0: z, size: s, ready: false, used: frame }; tiles.set(k, t); land.ask({ k: 'tile', x, z, s, sun: SPK.E.over || SPK.E.sun }, () => away(x, z, s) / s + (s === ROOT ? -9 : 0), r => { if (tiles.get(k) !== t) return; t.lo = r.lo; t.hi = r.hi; t.vao = gl.createVertexArray(); t.vb = gl.createBuffer(); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, r.buf, gl.STATIC_DRAW); groundLayout(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tileIB); gl.bindVertexArray(null); t.ready = true; }, () => old(t) && s < ROOT && tiles.delete(k)); }
     t.used = frame; return t;
   }
   function pick() {   // which tiles to draw from here
@@ -167,7 +174,7 @@
   };
   /* how: 'shadow' or 'depth' only marks where the ground is (that is cheap); 'colour' paints it */
   function drawGround(how) {
-    const paint = how === 'colour', c = SPK.cam, pl = frustumPlanes(how === 'shadow' ? SPK.shVP : SPK.vp, planes), tail = Math.max(105, SPK.reach + 12); let P = null;
+    const paint = how === 'colour', c = SPK.cam, pl = frustumPlanes(how === 'shadow' ? SPK.shVP : SPK.vp, planes), tail = SPK.sea.on ? 54 : Math.max(105, SPK.reach + 12); let P = null;   // (under water the haze hides the fine grain much sooner)
     for (const t of shown) {
       if (how === 'shadow' && (t.size > 128 || t.hi + 1 < SEA)) continue; if (!boxShown(pl, t.x0, t.lo - 4, t.z0, t.x0 + t.size, t.hi + 1, t.z0 + t.size)) continue; if (how === 'shadow' && !throwsIn(t.x0 - c[0], t.lo - 4 - c[1], t.z0 - c[2], t.x0 + t.size - c[0], t.hi + 1 - c[1], t.z0 + t.size - c[2])) continue;
       const Q = !paint ? shadP : SPK.Q.oneGround || t.far < tail ? landP : farP; if (Q !== P) { P = Q; SPK.use(P); if (paint) bindMats(P); }
@@ -259,7 +266,7 @@
       void main() { vec3 n = normalize(vN), v = normalize(-vRp), a; float tr = 0.0, al = 1.0;
         if (vT.z < 2.5) { vec4 t = texture(uLf, vec3(vT.xy, vT.z)); al = clamp((t.a - 0.45) / max(fwidth(t.a), 0.0001) + 0.5, 0.0, 1.0); if (al < (uSoft > 0.5 ? 0.06 : 0.5)) discard; a = pow(t.rgb, vec3(2.2)) * (vT.z < 0.5 ? 1.12 : 1.30); a = mix(vec3(dot(a, vec3(0.3, 0.59, 0.11))), a, 0.86); a *= mix(vec3(0.86, 0.94, 0.82), vec3(1.34, 1.04, 0.66), vC.x * vC.x) * (0.70 + 0.55 * vC.y); tr = vT.z < 0.5 ? 0.26 : 0.10; }
         else { vec4 t = texture(uA, vec3(vT.xy * vec2(0.5, 0.35), 2.0)); a = pow(t.rgb, vec3(2.2)); a = vT.z > 4.5 ? mix(vec3(0.62, 0.60, 0.55), vec3(0.08), smoothstep(0.55, 0.62, nzV(vec2(vT.x * 2.0, vT.y * 9.0)))) : a * vec3(0.72, 0.52, 0.36) * 1.3; }
-        float sh = vFar > 0.0 ? min(shadowAt(vRp, n * 2.0), vFar) : 0.0, nl = dot(n, uSun); vec3 c = lite(a, n, vAo, sh);
+        float sh = vFar > 0.0 ? min(shadowAt(vRp, n * 2.0), vFar) : 0.0, nl = dot(n, uSun); vec3 c = lite(a, n, vAo, sh) + a * lampLight(vRp, n);
         c += a * uSunCol * tr * sh * (0.35 * smoothstep(-0.7, 0.5, -nl) + 0.9 * pow(max(dot(-v, uSun), 0.0), 5.0)) * vec3(1.15, 1.1, 0.45);
         outColor = vec4(finish(mix(ring(c, vRp), vHz.rgb, vHz.a)), al); }`);
     treeS = SPK.program(`layout(location=0) in vec3 aP; layout(location=2) in vec3 aT; layout(location=3) in vec2 aX; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ; out vec3 vT;
@@ -269,7 +276,7 @@
   const regions = new Map(), RS = 64, ring = []; for (let dz = -8; dz <= 8; dz++) for (let dx = -8; dx <= 8; dx++) if (dx * dx + dz * dz <= 68) ring.push([dx, dz]); ring.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
   function askTrees() {
     const c = SPK.cam, cx = Math.floor(c[0] / RS), cz = Math.floor(c[2] / RS), R = SPK.Q.trees + RS;
-    for (const [dx, dz] of ring) { const x = cx + dx, z = cz + dz, k = x + ',' + z; let g = regions.get(k); const near = away(x * RS, z * RS, RS) <= R; if (g) { if (near) g.used = frame; continue; } if (!near) continue; regions.set(k, g = { x, z, ready: false, used: frame }); const G = g; land.ask({ k: 'trees', x, z, sun: SPK.E.sun }, () => away(x * RS, z * RS, RS) / 240, r => { Object.assign(G, r); G.ready = true; }, () => old(G) && regions.delete(k)); }
+    for (const [dx, dz] of ring) { const x = cx + dx, z = cz + dz, k = x + ',' + z; let g = regions.get(k); const near = away(x * RS, z * RS, RS) <= R; if (g) { if (near) g.used = frame; continue; } if (!near) continue; regions.set(k, g = { x, z, ready: false, used: frame }); const G = g; land.ask({ k: 'trees', x, z, sun: SPK.E.over || SPK.E.sun }, () => away(x * RS, z * RS, RS) / 240, r => { Object.assign(G, r); G.ready = true; }, () => old(G) && regions.delete(k)); }
     if (frame % 120 === 60 && regions.size > 330) for (const [k, g] of regions) if (g.ready && frame - g.used > 900) regions.delete(k);
   }
   /* which trees can be seen from here (or can throw a shadow into the picture) is worked out and handed over before anything is drawn: handing over in the middle would make Safari stop a step and start it again */
@@ -327,6 +334,7 @@
         float nv = max(dot(n, v), 0.0), F = 0.02 + 0.98 * five(1.0 - nv); F = min(F, 0.86); vec3 r = reflect(-v, n); r.y = abs(r.y); float sh = shadowAt(vRp, vec3(0.0, 1.0, 0.0));
         vec3 sk = skyCol(r); vec3 h = normalize(uSun + v + 0.00001); float sp = pow(max(dot(n, h), 0.0), 520.0) * 9.0 + pow(max(dot(n, h), 0.0), 60.0) * 0.20; vec3 light = uSunCol * (0.25 + 0.75 * sh) * max(uSun.y, 0.0) + mix(uHor, uZen, 0.5) * 0.9;
         vec3 body = mix(vec3(0.030, 0.205, 0.185), vec3(0.004, 0.038, 0.075), 1.0 - exp(-dep * 0.19)) * light; body += vec3(0.02, 0.16, 0.13) * light * pow(max(0.0, 1.0 - nv), 2.0) * 0.12;
+        if (uDeepB.w > 0.0) { vec2 q = vRp.xz - uDeepB.xy; body += vec3(0.008, 0.20, 0.18) * uDeepB.w * exp(-dot(q, q) * 0.0010); }   // (the sixth lamp shines up from the sea floor)
         float thick = dep / max(v.y, 0.16), al = 1.0 - exp(-thick * 0.30); vec3 c = mix(body, sk, F) + uSunCol * sp * sh; float a = mix(al, 1.0, F);
         float fo = texture(uA, vec3(p / 5.5 + uTime * vec2(0.012, 0.02), 5.0)).r, band = sin(dep * 5.2 - uTime * 0.9 + fo * 3.0) * 0.5 + 0.5, foam = smoothstep(0.62, 0.0, dep) * smoothstep(0.38, 0.62, fo + (0.5 - dep) * 0.5) + smoothstep(1.5, 0.3, dep) * smoothstep(0.80, 1.0, band) * smoothstep(0.45, 0.6, fo) * 0.7; foam *= smoothstep(260.0, 60.0, d);
         c = mix(c, vec3(0.82, 0.86, 0.88) * (uSunCol * 0.30 * sh + uHor * 0.75), clamp(foam, 0.0, 0.9)); a = max(a, clamp(foam, 0.0, 0.9)); a *= smoothstep(0.0, 0.10, dep);
@@ -350,6 +358,10 @@
   /* everything but the dragon and the sky, in the order that costs least: nearest things first, nothing painted that something else will hide.
      plain: the simple order, only there to be measured against */
   land.solid = function () { const Q = SPK.Q; if (Q.plain) { drawGround('colour'); if (!Q.noTrees) drawTrees(); drawGrass(); return; } markGround(); if (!Q.noTrees) drawTrees(); drawGrass(); if (!Q.noWater) drawWater(1); drawGround('colour'); };
+  /* only the ground, without trees, grass and sea: the sea floor, seen from under water */
+  land.bed = function () { drawGround('colour'); };
+  /* the sun stands somewhere else (another hour of the day): forget every square and every tree, they come again with new light */
+  land.relight = function () { for (const t of tiles.values()) if (t.vao) { gl.deleteVertexArray(t.vao); gl.deleteBuffer(t.vb); } tiles.clear(); regions.clear(); };
   land.clear = function () { const Q = SPK.Q; if (!Q.noWater) drawWater(Q.plain ? 0 : 2); };
   /* the painted ground pictures, for other parts to use: both are arrays of layers (0 grass, 1 sand, 2 rock, 3 snow, 4 forest floor, 5 ripples). alb: colour (screen colours, height in the fourth), nrm: slope x, slope y, shade */
   land.mats = () => ({ alb: texAlb, nrm: texNrm });

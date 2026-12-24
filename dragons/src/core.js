@@ -92,7 +92,7 @@ var gl = null;   // (the graphics context, made in start.js)
   /* '#rrggbb' to linear light */
   SPK.lin = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); };
   const FULL = SPK.FULL = `out vec2 vUv; void main() { int k = int(gl_VertexID); vec2 p = vec2(k == 1 ? 2.0 : 0.0, k == 2 ? 2.0 : 0.0); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
-  SPK.vp = M4.create(); SPK.cam = [0, 0, 0]; SPK.time = 0; SPK.pass = 'main'; SPK.shVP = M4.create(); const wave = SPK.wave = { x: 0, z: 0, r: 0, k: 0 };
+  SPK.vp = M4.create(); SPK.cam = [0, 0, 0]; SPK.time = 0; SPK.pass = 'main'; SPK.place = 'bay'; SPK.shVP = M4.create(); const wave = SPK.wave = { x: 0, z: 0, r: 0, k: 0 }, sea = SPK.sea = { on: 0, net: 0, x: 0, y: 0, z: 0, r: 0, k: 0, tex: null };   // (sea: the light under water, see deep.js: on when the camera is under water, how strong the moving net of light is, the sunken lamp's flame, how far its light has run and how bright it is)
 
   /* ---- the shader text everyone shares ---- */
   SPK.GLSL = `#version 300 es
@@ -109,18 +109,32 @@ uniform vec3 uSunCol;      // sunlight (linear)
 uniform vec3 uZen, uHor, uGnd;   // sky overhead, sky at the horizon, light bounced off the ground (linear)
 uniform vec4 uAir;         // haze: density, how fast it thins with height, starts at, most
 uniform float uExpo;       // exposure
+uniform vec4 uDeepA;       // under the sea: 1 when the camera is under water (0 above: then nothing of all this is worked out), how high the surface is above the camera, how strong the moving net of light is, how high the sunken lamp's flame is (seen from the camera)
+uniform vec4 uDeepB;       // that lamp: x and z seen from the camera, how far its light has run out over the sea floor, how bright it is
+uniform highp sampler2D uDeepN;      // the net of light that waves throw on the sea floor, twice (red and green)
 /* what smoothstep does, written out: the built-in one may do anything when its first edge is the larger one, and here that is often so */
 float ramp(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 vec2 ramp(float a, float b, vec2 x) { vec2 t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 vec3 ramp(float a, float b, vec3 x) { vec3 t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 vec4 ramp(float a, float b, vec4 x) { vec4 t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 vec4 ramp(vec4 a, vec4 b, vec4 x) { vec4 t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+/* shafts of sunlight standing in the water: the same net, blurred, followed up along the sun's rays from two places on the way to what you see there. d: the direction, far: how far away it is */
+vec3 shafts(vec3 hz, vec3 d, float far) {
+  vec2 k = uSun.xz / max(uSun.y, 0.25), t = vec2(min(far * 0.45, 12.0), min(far * 0.85, 30.0)); vec3 a = d * t.x, b = d * t.y; vec2 up = max(uDeepA.y - vec2(a.y, b.y), 0.0);
+  vec2 s = vec2(textureLod(uDeepN, (a.xz + uCam.xz + k * up.x) * 0.030 + uTime * 0.0035, 3.0).r, textureLod(uDeepN, (b.xz + uCam.xz + k * up.y) * 0.019 - uTime * 0.0030, 3.0).g); s = max(s - 0.16, 0.0); s = s * s * exp(-up * 0.030);
+  return hz * (0.84 + uDeepA.z * (s.x + s.y) * (7.0 + 17.0 * max(dot(d, uSun), 0.0)));
+}
 `;
   SPK.GLSL_FS = SPK.GLSL + `
 uniform vec4 uWave;        // a ring of light that runs over the land when a great lamp catches fire: its middle (x and z, seen from the camera), how far it has got, how bright it is
 uniform sampler2DShadow uShMap;
 uniform mat4 uShMat;       // camera-relative position -> shadow map
 uniform float uShOn;
+uniform vec4 uL0, uL1, uL2, uL3;      // up to four lamps, flames or glowing things nearby: where (seen from the camera), and how far their light reaches (0: none)
+uniform vec3 uC0, uC1, uC2, uC3;      // their colours
+/* light from one of them: soft at the edge of its reach, and wrapped a little round the thing it falls on */
+vec3 glowOf(vec4 l, vec3 c, vec3 rp, vec3 n) { vec3 d = l.xyz - rp; float q = dot(d, d), k = max(1.0 - q / (l.w * l.w), 0.0); return c * (k * k * (0.35 + 0.65 * max(dot(n, d) / sqrt(q + 0.01), 0.0)) * (l.w * 0.9 / (l.w * 0.12 + sqrt(q)))); }
+vec3 lampLight(vec3 rp, vec3 n) { vec3 s = vec3(0.0); if (uL0.w > 0.0) s += glowOf(uL0, uC0, rp, n); if (uL1.w > 0.0) s += glowOf(uL1, uC1, rp, n); if (uL2.w > 0.0) s += glowOf(uL2, uC2, rp, n); if (uL3.w > 0.0) s += glowOf(uL3, uC3, rp, n); return s; }
 /* to the fifth, for the shine at a slant. (pow() of a number a hair below nought gives a black or white dot in Safari, whose maths is quick rather than exact) */
 float five(float x) { x = clamp(x, 0.0, 1.0); float y = x * x; return y * y * x; }
 /* the clear sky in a direction (no clouds): for the sky itself, reflections and haze */
@@ -130,6 +144,15 @@ vec3 skyCol(vec3 d) {
   float s = max(dot(d, uSun), 0.0);
   c += uSunCol * (0.020 * pow(s, 6.0) + 0.055 * pow(s, 48.0)) * (0.35 + 0.65 * exp(-e * 3.0));
   return c;
+}
+/* the colour of the water itself, far away in a direction */
+vec3 waterCol(vec3 d) { vec3 c = skyCol(normalize(vec3(d.x, max(d.y, 0.0), d.z) + 0.0001)); return d.y < 0.0 ? mix(c, uGnd, smoothstep(0.0, 0.72, -d.y)) : c; }
+/* light that has come down through the water: the deeper, the bluer and the darker. On its way the waves bend it into a net that glides over everything; and when the sunken lamp burns, its light comes on top */
+void inSea(vec3 rp, vec3 n, inout vec3 sun, inout vec3 amb) {
+  float dep = max(uDeepA.y - rp.y, 0.0); vec2 p = rp.xz + uCam.xz + uSun.xz * (dep / max(uSun.y, 0.25));
+  float net = min(texture(uDeepN, p * 0.071 + uTime * vec2(0.021, 0.013)).r, texture(uDeepN, vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) * 0.053 - uTime * vec2(0.014, 0.019)).g);
+  sun *= exp(-dep * vec3(0.046, 0.023, 0.018) - max(dep - 27.0, 0.0) * 0.070) * mix(1.0, 0.24 + (2.6 + 18.0 * net) * net, uDeepA.z * exp(-dep * 0.018) * smoothstep(0.02, 0.50, n.y)); amb *= 1.45 * exp(clamp(rp.y * 0.042, -4.0, 0.35));
+  if (uDeepB.w > 0.0) { vec3 d = vec3(uDeepB.x - rp.x, uDeepA.w - rp.y, uDeepB.y - rp.z); float l = length(d), g = uDeepB.w * (1.0 - smoothstep(uDeepB.z - 16.0, uDeepB.z, length(d.xz))); amb += vec3(1.05, 1.22, 1.05) * (g * (0.16 + 1.20 * max(dot(n, d) / (l + 0.1), 0.0)) * (0.05 + 19.0 / (19.0 + 1.5 * l))); }
 }
 /* 1 in sunlight, 0 in shadow. n: the surface normal */
 float shadowAt(vec3 rp, vec3 n) {
@@ -156,13 +179,13 @@ vec3 lit(vec3 alb, vec3 n, vec3 v, vec3 rp, float rough, float f0, float ao, flo
   float D = a2 / (3.14159 * dd * dd), k = (rough + 1.0) * (rough + 1.0) / 8.0;
   float G = (nl / (nl * (1.0 - k) + k)) * (nv / (nv * (1.0 - k) + k));
   float F = f0 + (1.0 - f0) * five(1.0 - vh);
-  vec3 sun = uSunCol * sh * (alb * nl + vec3(min(D * G * F / (4.0 * nv + 0.05), 6.0)) );
   float up = n.y * 0.5 + 0.5;
-  vec3 amb = mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, up)) * (0.55 + 0.45 * ao) * ao;
+  vec3 sc = uSunCol * sh, amb = mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, up)) * (0.55 + 0.45 * ao) * ao; if (uDeepA.x > 0.5) inSea(rp, n, sc, amb);
+  vec3 sun = sc * (alb * nl + vec3(min(D * G * F / (4.0 * nv + 0.05), 6.0)) );
   float fr = f0 + (max(1.0 - rough, f0) - f0) * five(1.0 - nv);
   vec3 r = reflect(-v, n);
   vec3 env = mix(uGnd, skyCol(normalize(vec3(r.x, max(r.y, 0.02), r.z))), smoothstep(-0.25, 0.25, r.y)) * fr * ao * (1.0 - rough * 0.6);
-  return sun + alb * amb + env;
+  return sun + alb * (amb + lampLight(rp, n)) + env;
 }
 /* that ring of light: sharp in front, with a long glow behind it */
 vec3 ring(vec3 c, vec3 rp) {
@@ -177,7 +200,7 @@ vec3 air(vec3 c, vec3 rp) {
   float y0 = uCam.y, dy = rp.y, thin = abs(dy * uAir.y) < 0.001 ? 1.0 : (1.0 - exp(-dy * uAir.y)) / (dy * uAir.y);
   float f = 1.0 - exp(-max(d - uAir.z, 0.0) * uAir.x * exp(-max(y0 - 48.0, 0.0) * uAir.y) * thin);
   f = min(f, uAir.w);
-  vec3 hz = skyCol(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)));
+  vec3 hz = uDeepA.x > 0.5 ? waterCol(dir) : skyCol(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)));
   return mix(c, hz, f);
 }
 /* exposure, a film-like shoulder, and back to screen colours */
@@ -198,6 +221,8 @@ float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) { const log = gl.getShaderInfoLog(s) || ''; console.error('SHADER ' + log + '\n' + src.split('\n').map((l, i) => (i + 1) + ': ' + l).filter((l, i) => log.includes(':' + (i + 1) + ':')).join('\n')); throw new Error('shader: ' + log.slice(0, 300)); }
     return s;
   }
+  /* things to do in free flight. Each file adds its own: { id, name, line, art, ... step(dt), ready(dt), draw(wet), clear(wet), cast(), news(m) } */
+  SPK.extras = SPK.extras || [];
   SPK.program = function (vs, fs) {   // vs and fs are the bodies only: the shared text above goes in front of each
     const p = gl.createProgram(), own = t => t.replace(/\bsmoothstep\(/g, 'ramp(');
     gl.attachShader(p, compile(gl.VERTEX_SHADER, own(SPK.GLSL + vs))); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, own(SPK.GLSL_FS + fs))); gl.linkProgram(p);
@@ -211,8 +236,19 @@ float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a
     gl.uniformMatrix4fv(P.u('uVP'), false, sh ? SPK.shVP : SPK.vp);
     gl.uniform3fv(P.u('uCam'), SPK.cam); gl.uniform1f(P.u('uTime'), SPK.time);
     gl.uniform3fv(P.u('uSun'), E.sun); gl.uniform3fv(P.u('uSunCol'), E.sunCol); gl.uniform3fv(P.u('uZen'), E.zen); gl.uniform3fv(P.u('uHor'), E.hor); gl.uniform3fv(P.u('uGnd'), E.gnd);
-    gl.uniform4fv(P.u('uAir'), E.air); gl.uniform1f(P.u('uExpo'), E.expo);
-    if (!sh) { gl.uniform4f(P.u('uWave'), wave.x - SPK.cam[0], wave.z - SPK.cam[2], wave.r, wave.k); gl.uniformMatrix4fv(P.u('uShMat'), false, SPK.shVP); gl.uniform1f(P.u('uShOn'), shTex ? 1 : 0); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, shTex || none()); gl.uniform1i(P.u('uShMap'), 15); gl.activeTexture(gl.TEXTURE0); }
+    gl.uniform4fv(P.u('uAir'), E.air); gl.uniform1f(P.u('uExpo'), E.expo); gl.uniform4f(P.u('uDeepA'), sea.on, 28.9 - SPK.cam[1], sea.net, sea.y - SPK.cam[1]); gl.uniform4f(P.u('uDeepB'), sea.x - SPK.cam[0], sea.z - SPK.cam[2], sea.r, sea.k);
+    if (!sh) { gl.uniform4f(P.u('uWave'), wave.x - SPK.cam[0], wave.z - SPK.cam[2], wave.r, wave.k); gl.uniformMatrix4fv(P.u('uShMat'), false, SPK.shVP); gl.uniform1f(P.u('uShOn'), shTex ? 1 : 0); for (let i = 0; i < 4; i++) { const l = LT[i]; gl.uniform4f(P.u(LN[i]), l.x - SPK.cam[0], l.y - SPK.cam[1], l.z - SPK.cam[2], l.r); if (l.r > 0) gl.uniform3f(P.u(LC[i]), l.a, l.b, l.c); } gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, shTex || none()); gl.uniform1i(P.u('uShMap'), 15); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, sea.tex || noNet()); gl.uniform1i(P.u('uDeepN'), 13); gl.activeTexture(gl.TEXTURE0); }
+  };
+  let grey = null; const noNet = () => { if (!grey) { grey = gl.createTexture(); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, grey); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([34, 34, 34, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); } return grey; };   // (as long as the real net is not made yet)
+  /* light(): something shines during this picture. Of everything that shines the four that matter most to the camera are taken (night, cave and sea have more of them than the day, when they hardly show).
+     at: [x, y, z]; r: how far it reaches; col: [r, g, b], linear, 1 = as bright as a lamp at dusk */
+  const LN = ['uL0', 'uL1', 'uL2', 'uL3'], LC = ['uC0', 'uC1', 'uC2', 'uC3'], LT = LN.map(() => ({ x: 0, y: 0, z: 0, r: 0, a: 0, b: 0, c: 0, v: 0 })), LW = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, r: 0, a: 0, b: 0, c: 0, v: 0 })); let ln = 0;
+  SPK.light = function (at, r, col, k) { if (ln >= LW.length || !(r > 0)) return; const l = LW[ln++], q = k === undefined ? 1 : k; l.x = at[0]; l.y = at[1]; l.z = at[2]; l.r = r; l.a = col[0] * q; l.b = col[1] * q; l.c = col[2] * q; };
+  /* once per picture, after the camera is set and before anything is drawn. dim: 0..1, how little they count (by day) */
+  SPK.lightsReady = function (dim, dt) {
+    if (!ln && !dt && LT[0].r) return;   // (a still picture: what shone in the last one shines on)
+    const c = SPK.cam, f = [-Math.sin(SPK.yaw) * Math.cos(SPK.pitch), Math.sin(SPK.pitch), -Math.cos(SPK.yaw) * Math.cos(SPK.pitch)]; for (let i = 0; i < ln; i++) { const l = LW[i], x = l.x - c[0], y = l.y - c[1], z = l.z - c[2], d = Math.hypot(x, y, z), front = x * f[0] + y * f[1] + z * f[2]; l.v = front < -l.r ? 0 : (l.a + l.b + l.c) * l.r / (20 + d); }
+    for (let k = 0; k < 4; k++) { let b = -1; for (let i = 0; i < ln; i++) if (LW[i].v > 0 && (b < 0 || LW[i].v > LW[b].v)) b = i; const t = LT[k]; if (b < 0) { t.r = 0; continue; } const l = LW[b]; t.x = l.x; t.y = l.y; t.z = l.z; t.r = l.r; t.a = l.a * dim; t.b = l.b * dim; t.c = l.c * dim; l.v = 0; } ln = 0;
   };
   let dummy = null;
   const depthTex = n => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, n, n); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };

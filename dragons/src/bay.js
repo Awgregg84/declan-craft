@@ -33,6 +33,24 @@ function bayModule() {
   /* open places without trees: where you start, the five great lamps, the three sea rocks. [x, z, how far] */
   const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14]];
   const open = (x, z) => { let o = 0; for (const c of CLEAR) { const d = Math.hypot(x - c[0], z - c[1]); if (d < c[2]) o = Math.max(o, 1 - sst(c[2] * 0.6, c[2], d)); } return o; };
+  /* ---- the deep in the south: a reef, a canyon that winds down through it, and a wide dark basin with the sunken lamp at its bottom. Only south of z = 175: not one block north of it is touched ---- */
+  const SOUTH = 175, DEEP = -31.5, POOL = [72, 297, 38], FOOT = [71, 300];
+  const WAY = [[60, 168, 8, 30], [56, 190, 7.5, 19], [59, 206, 3, 11.5], [75, 220, -4, 9.5], [90, 233, -11, 9], [91, 248, -18.5, 11.5], [84, 263, -27, 18], [74, 282, -31, 13]];   // the middle of the canyon: x, z, how high its floor is, how wide it is to either side
+  const HEADS = [[33, 200, 8.5, 24], [84, 200, 8.5, 25.2], [22, 222, 7.5, 21], [108, 214, 8, 22.5], [44, 229, 8, 21], [120, 243, 9, 21.5], [14, 252, 8, 19], [62, 243, 8, 20], [132, 274, 9, 21], [12, 294, 9, 20], [138, 310, 8, 19], [47, 357, 9, 20], [100, 354, 8, 19]];   // coral heads on the reef: x, z, how wide, how high their tops are
+  const SPIRES = [[35, 284, 5.6, -7], [32, 304, 5.0, -14], [46, 332, 6.2, -1], [88, 336, 5.6, -8], [110, 315, 6.4, -3], [112, 293, 4.8, -15]];   // towers of rock round the edge of the basin
+  const steps = (v, n) => { const t = c01(v) * n, i = Math.min(n - 1, Math.floor(t)); return (i + sst(0.22, 0.86, t - i)) / n; };   // (ledges in a wall, where things can grow)
+  function south(x, z, h) {
+    if (h < 8) h = 8; const on = sst(SOUTH, 197, z), a = nD(x * 0.055 + 4, z * 0.055), b = nT(x * 0.15 + 7, z * 0.15), reef = on * sst(-16, 12, x) * (1 - sst(140, 176, x)) * (1 - sst(356, 398, z));
+    let top = 8 + on * (0.8 + 1.1 * nE(x * 0.02, z * 0.02 + 3)) + reef * (3.6 + 2.9 * a + 0.9 * b); if (reef <= 0) return Math.max(h, top);
+    for (const [cx, cz, r, t] of HEADS) { const d = Math.hypot(x - cx + 1.8 * b, z - cz + 1.8 * a) / r; if (d < 1) top = Math.max(top, 7 + (t - 7) * Math.pow(1 - d * d, 0.42) + 1.1 * b); }
+    let near = 1e9, fl = 8; const rim = top; for (let i = 0; i < WAY.length - 1; i++) { const p = WAY[i], q = WAY[i + 1], ux = q[0] - p[0], uz = q[1] - p[1], t = c01(((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz)), d = Math.hypot(x - p[0] - ux * t, z - p[1] - uz * t) - p[3] - (q[3] - p[3]) * t; if (d < near) { near = d; fl = p[2] + (q[2] - p[2]) * t; } }
+    top = rim + reef * 2.6 * Math.exp(-(near - 13) * (near - 13) / 70); let y = top; if (near < 16) { const f = fl + 0.5 * b, k = near + 3.2 * a + 1.3 * b; y = Math.min(y, f + (top - f) * steps(k / 10.5, 3)); }
+    const r = Math.hypot(x - POOL[0], z - POOL[1]); if (r < POOL[2] + 24) {
+      const l = Math.hypot(x - FOOT[0], z - FOOT[1]), f = DEEP + 0.7 * b + 1.1 * a + 2.6 * Math.exp(-l * l / 90) + 3.0 * sst(18, 44, r), k = r - POOL[2] + 5.5 * a + 2 * b; y = Math.min(y, f + (top - f) * steps(k / 15, 4));
+      for (const [cx, cz, q, t] of SPIRES) { const d = Math.hypot(x - cx + 1.2 * b, z - cz + 1.2 * a) / q; if (d < 1) y = Math.max(y, DEEP + (t - DEEP) * Math.pow(1 - d, 0.55) + 0.9 * b); }
+    }
+    return h > 9 ? Math.max(h, y) : h + (y - h) * on;
+  }
   /* fills out: [height, how far inland, how much it wants to be forest]; returns the height */
   const S = [0, 0, 0];
   function spot(x, z, out) {
@@ -52,8 +70,8 @@ function bayModule() {
     }
     for (const [cx, cz, rad, hh, sharp, cap] of ISLES) { const d = cap ? Math.hypot(x - cx, z - cz) / rad : Math.hypot(wx - cx, wz - cz) / rad; if (d < 1.5) { const q = SEA - 7 + (hh + 7) * Math.pow(c01(1.5 - d) / 1.5, sharp) * (1.45 - 0.25 * hill) + fine * 1.2; h = Math.max(h, cap ? Math.min(q + fine * 1.5, SEA + cap + fine * 0.25) : q); } }
     const vd = Math.hypot(x - 430, z + 430); if (vd < 270) { const cone = 72 * Math.pow(1 - vd / 270, 1.5), crater = 20 * (1 - sst(12, 30, vd)); h = Math.max(h, SEA + 4 + cone * 1.12 - crater + fine * 1.5); }
-    if (h > 100) h = 100 + 17.5 * (1 - Math.exp(-(h - 100) / 30));
-    h = h < 8 ? 8 : h > TOP ? TOP : h;
+    if (h > 100) h = 100 + 17.5 * (1 - Math.exp(-(h - 100) / 30)); if (z > SOUTH && h < SEA) h = south(x, z, h);
+    else h = h < 8 ? 8 : h > TOP ? TOP : h;
     if (out) { out[0] = h; out[1] = e; out[2] = nT(x * 0.012 + 3, z * 0.012) + 0.35 * nD(x * 0.05, z * 0.05); }
     return h;
   }
@@ -75,7 +93,7 @@ function bayModule() {
       const k = (j + 1) * W + i + 1, y = hs[k], nx = hs[k - 1] - hs[k + 1], nz = hs[k - W] - hs[k + W], l = Math.hypot(nx, 2 * st, nz), o = v * 24, f = v * 6, cur = (hs[k - 1] + hs[k + 1] + hs[k - W] + hs[k + W]) * 0.25 - y, x = x0 + i * st, z = z0 + j * st, ny = 2 * st / l;
       F[f] = i * st; F[f + 1] = y - drop + 1; F[f + 2] = j * st;
       I8[o + 12] = 127 * nx / l; I8[o + 13] = 127 * ny; I8[o + 14] = 127 * nz / l; I8[o + 15] = 127 * Math.max(0.35, Math.min(1, 0.86 - cur / st * 0.55));
-      const q = h01(Math.floor(x * 0.5), Math.floor(z * 0.5), 5) - 0.5, steep = 1 - ny, sand = 1 - sst(SEA + 1.6, SEA + 3.4, y + q * 0.5), rock = Math.max(sst(0.15, 0.33, steep + q * 0.05), sst(66, 84, y + q * 6) * 0.72), snow = sst(84, 96, y + q * 6 - steep * 22) * sst(0.56, 0.26, steep);
+      const q = h01(Math.floor(x * 0.5), Math.floor(z * 0.5), 5) - 0.5, steep = 1 - ny, sand = 1 - sst(SEA + 1.6, SEA + 3.4, y + q * 0.5), rock = Math.max(sst(0.15, 0.33, steep + q * 0.05), sst(66, 84, y + q * 6) * 0.72, z > SOUTH && y < SEA - 2 ? sst(9.6, 12.4, y + q * 1.5) * sst(SOUTH, 190, z) * 0.9 : 0), snow = sst(84, 96, y + q * 6 - steep * 22) * sst(0.56, 0.26, steep);
       U8[o + 16] = 255 * sand * (1 - rock * 0.9); U8[o + 17] = 255 * rock; U8[o + 18] = 255 * snow; U8[o + 19] = wood[k]; U8[o + 20] = 255 * lit(i, j); if (y - drop < lo) lo = y - drop; if (y > hi) hi = y; v++;
     };
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) put(i, j, 0);
@@ -111,7 +129,7 @@ function bayModule() {
   }
   /* a coarse map of heights, some rows at a time (for the sea's depth and the mountains' long shadows) */
   function rows(x0, z0, step, n, r0, r1) { const d = new Float32Array(n * (r1 - r0)); for (let z = r0; z < r1; z++) for (let x = 0; x < n; x++) d[(z - r0) * n + x] = H(x0 + (x + 0.5) * step, z0 + (z + 0.5) * step); return d; }
-  return { SEA, H, spot, open, kindOf, tile, trees, grass, rows, N };
+  return { SEA, H, spot, open, kindOf, tile, trees, grass, rows, N, WAY, HEADS, SPIRES, POOL, FOOT };
 }
 /* the background worker's own few lines */
 function bayWorker() {

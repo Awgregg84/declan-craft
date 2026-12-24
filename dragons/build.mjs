@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 const dir = path.dirname(new URL(import.meta.url).pathname);
-export const PARTS = ['core.js', 'bay.js', 'land.js', 'dragon.js', 'breath.js', 'things.js', 'sound.js', 'net.js', 'fly.js', 'together.js', 'story.js', 'start.js'];
+export const PARTS = ['core.js', 'bay.js', 'land.js', 'dragon.js', 'breath.js', 'things.js', 'sound.js', 'net.js', 'sky.js', 'deep.js', 'army.js', 'rocks.js', 'cave.js', 'life.js', 'music.js', 'fly.js', 'together.js', 'voices.js', 'scene.js', 'story.js', 'm3.js', 'm4.js', 'm5.js', 'm6.js', 'rings.js', 'finds.js', 'photo.js', 'snow.js', 'book.js', 'start.js'];
 const ICONS = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 /* the connection between two iPads is the game's own (src/js/12n-net.js), word for word; only a few names come out of it */
 const net = () => `/* ===== The connection between two iPads: Declan-craft's own src/js/12n-net.js ===== */
@@ -34,7 +34,10 @@ export function buildDragons(out = path.join(dir, '..', 'dist', 'site', 'dragons
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
   ].join('\n') + '\n';
   const tail = `<script>
-if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+/* the offline copy; the music follows a little later, one file after the other, when the game itself is ready */
+if ('serviceWorker' in navigator) window.addEventListener('load', function () {
+  navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('keep the music'); }, 20000); }).catch(function () {});
+});
 </script>
 `;
   let html = once(src('page.html'), '/*@CODE@*/', code);
@@ -44,12 +47,15 @@ if ('serviceWorker' in navigator) window.addEventListener('load', function () { 
   if (bad >= 0) throw new Error('dragons: non-ASCII at ' + bad + ' ' + JSON.stringify(html.slice(bad - 40, bad + 40)));
   const hash = crypto.createHash('sha256').update(html);
   for (const i of ICONS) hash.update(fs.readFileSync(path.join(dir, 'site', i)));
+  const sounds = path.join(dir, 'audio'), audio = fs.existsSync(sounds) ? fs.readdirSync(sounds).filter(f => /\.(mp3|m4a)$/.test(f)).sort() : [], heard = crypto.createHash('sha256');
+  for (const f of audio) heard.update(f).update(fs.readFileSync(path.join(sounds, f)));
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'index.html'), html);
-  fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(dir, 'site', 'sw.js'), 'utf8').replace('__VERSION__', hash.digest('hex').slice(0, 12)));
+  fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(dir, 'site', 'sw.js'), 'utf8').replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__SOUNDS__', heard.digest('hex').slice(0, 12)).replace('__AUDIO__', JSON.stringify(audio.map(f => 'audio/' + f))));
+  if (audio.length) { fs.mkdirSync(path.join(out, 'audio')); for (const f of audio) fs.copyFileSync(path.join(sounds, f), path.join(out, 'audio', f)); }
   fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(man, null, 2) + '\n');
   for (const i of ICONS) fs.copyFileSync(path.join(dir, 'site', i), path.join(out, i));
-  console.log('site/dragons/', (html.length / 1024).toFixed(1) + ' KB');
+  console.log('site/dragons/', (html.length / 1024).toFixed(1) + ' KB', audio.length + ' sound files', (audio.reduce((n, f) => n + fs.statSync(path.join(sounds, f)).size, 0) / 1048576).toFixed(1) + ' MB');
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(dir, 'build.mjs')) buildDragons();

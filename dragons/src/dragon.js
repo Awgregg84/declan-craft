@@ -4,7 +4,12 @@
    the legs tucked up gives them a shape of their own for flying; the wing skins are stretched between the bones for each pose.
    There can be many at once: your own with everything, the others with a light body of a quarter as many triangles (the same shape,
    colours and bones), and babies, which are the same animal with other sizes. RainWings can fade into what is behind them.
-   The file goes: bones, looks, spine, cage, smoothing, small parts, skins, moving, shaders, building, many dragons, drawing, places ===== */
+   What a dragon can have besides its tribe, its pose, hide, flash and warm:
+     look      its own colours: { body, second, belly, wing, horn } each [r, g, b] (linear) or null, and pattern 0 to 5 (see PATTERNS). Any choice is made to go together
+     pose.mood and pose.moodK (0 to 1)   how it feels (see MOODS). The face glides there by itself; ears, neck, mouth and tail join in
+     pose.hug  pose.cheer  pose.sit (0 to 1)   arms and wings round somebody (two of the same size stand 2.1 apart, face to face; a smaller one should hang 5.5 times the difference of their scales higher, so that their heads are level); up on the hind legs with the wings in the air; sitting on its haunches
+     mask, loose, ribbon   a painted wooden mask 'red' or 'blue', how loosely it sits, and a scarf. toss(d) makes the mask fly off. spot(d, 'knot') is the bow at the back of the head
+   The file goes: bones, looks, spine, cage, smoothing, small parts, skins, moving, shaders, building, many dragons, drawing, masks and scarves, places ===== */
 (function () {
   'use strict';
   const SPK = window.SPK, D2R = Math.PI / 180;
@@ -18,6 +23,8 @@
   const SIDE = ['ua', 'fa', 'ha', 'to', 'th', 'sh', 'me', 'ht', 'wu', 'wf', 'wh', 'f1a', 'f1b', 'f2a', 'f2b', 'f3a', 'f3b', 'f4a', 'f4b', 'ear'];
   const BI = {}; MID.forEach((n, i) => { BI[n] = i; }); SIDE.forEach((n, i) => { BI[n] = MID.length + i; BI[n + 'L'] = MID.length + SIDE.length + i; });
   const NB = MID.length + SIDE.length * 2, mirB = i => i < MID.length ? i : i < MID.length + SIDE.length ? i + SIDE.length : i - SIDE.length;
+  /* the face has a few more, which only ride on the head and the jaw: brow, eye, corner of the mouth above and below, each right and left. While a dragon is calm they do just what head and jaw do */
+  const BROW = NB, EYES = NB + 2, LIPU = NB + 4, LIPL = NB + 6, MASK = NB + 8, NT = NB + 9, NODES = 9, WIDTH = NT * 3 + NODES * 4;   // (MASK: a wooden mask, which may slip. Behind the bones there is room for the two ends of a scarf: NODES places each, with the way it is wide there)
   /* weights are little lists [bone, w, bone, w ...] */
   const W = o => { const r = []; for (const k in o) r.push(BI[k], o[k]); return r; };
   const wMix = (a, b, t) => { const m = {}; for (let i = 0; i < a.length; i += 2) m[a[i]] = (m[a[i]] || 0) + a[i + 1] * (1 - t); for (let i = 0; i < b.length; i += 2) m[b[i]] = (m[b[i]] || 0) + b[i + 1] * t; const r = []; for (const k in m) r.push(+k, m[k]); return r; };
@@ -442,7 +449,7 @@
     horn([.215, .045, -.17], [[0, 0, 0], [.05, .03, .10], [.09, .05, .24], [.07, .12, .38]], .030, 7);
     horn([.215, -.115, -.17], [[0, 0, 0], [.05, -.01, .09], [.08, -.02, .19], [.07, .03, .30]], .026, 7);
     if (T.spikes) { horn([.17, .12, -.12], [[0, 0, 0], [.06, .10, .10], [.12, .16, .26], [.12, .28, .44]], .034, 8); horn([.16, -.18, -.24], [[0, 0, 0], [.03, -.05, .06], [.05, -.10, .16], [.04, -.12, .28]], .022, 6); }
-    if (!T.baby) horn([.165, .215, -.43], [[0, 0, 0], [.015, .04, .03], [.03, .07, .08], [.03, .10, .17]], .024, 6);      // brow points
+    const b0 = P.k; if (!T.baby) horn([.165, .215, -.43], [[0, 0, 0], [.015, .04, .03], [.03, .07, .08], [.03, .10, .17]], .024, 6); const b1 = P.k;      // brow points
     if (!T.baby) horn([0.0001, .064, -1.03], [[0, 0, 0], [0, .035, -.004], [0, .062, .012], [0, .088, .048]], .023, 5);           // a little nose horn
     /* teeth, neat and small */
     const tooth = (p, down, l, w) => { const b = hp(p); spike(P, b, hd([.10, down, -.10]), hd([0, 0, .25]), l, [.016, .013], X, 5, 2, w, { mat: MTOOTH, a: () => [0, 0, 0, .9] }); };
@@ -462,10 +469,25 @@
     FC.forEach((F, i) => { const [m, n] = Z.finger, ff = fat(m, 6), pts = [], rr = [], ws = []; for (let k = 0; k <= n; k++) { const t = k / n; pts.push(F.at(t * 1.012)); const g = Math.exp(-Math.pow((t - .5) / .05, 2)), r = lerp(.050, .012, Math.pow(t, .75)) * (1 + .30 * g) * (i === 0 ? 1.12 : 1) * ff; rr.push([r, r]); ws.push(F.w(t)); } tube(P, pts, rr, [0, 1, 0], m, k => ws[k], { mat: MSKIN, uv: (t, a, l) => [Math.abs(a - .5) * 6, l * 14], li: .8, a: () => [.12, .5, 0, .85] });
       if (Z.teeth) { const e = F.at(1), d = norm(sub(F.at(1), F.at(.93))); spike(P, e, d, mul(sub(F.at(1), F.at(.86)), -.1), .11, [.013, .013], [0, 1, 0], 5, 2, F.w(1), {}); } });
     /* tail barb */
-    P.mirrorFrom(k0, i0);
+    { const d = P.k - k0; P.mirrorFrom(k0, i0); P.brow = [b0, b1, b0 + d, b1 + d]; }
     if (T.barb) { const q = SP.at(LAST - .3); spike(P, q.c, norm(add(q.tan, [0, .5, 0])), [0, .55, -.35], .55, [.060, .060], X, Z.barb[0], Z.barb[1], spineW(LAST), { pow: .7 }); }
     /* tongue */
     { const pts = [], rr = []; const [m, n] = Z.tongue; for (let i = 0; i <= n; i++) { const t = i / n; pts.push(hp([0, lerp(-.118, -.112, t) + .012 * Math.sin(t * 3.1), lerp(-.46, -1.04, t)])); const k = t > .85 ? .55 : 1; rr.push([.050 * k * lerp(1, .6, t), .016 * k]); } tube(P, pts, rr, X, m, jawW, { mat: MMOUTH, a: () => [.5, 0, 0, .7] }); }
+  }
+  /* gives the points of the face to the little bones of the face, by where they lie: over the eye, round the eye, at the corner of the mouth. How much of a point hangs on the head and on the jaw stays the same, so a calm face stays the very same face */
+  const LIPS = [[.206, -.080, -.43], [.166, -.092, -.63], [.142, -.098, -.80]];
+  function faceBones(P, T) {
+    const inHead = p => { const y = p[1] - HEADO[1], z = p[2] - HEADO[2]; return [Math.abs(p[0]) / HS, (y * HC + z * HSn) / HS, (z * HC - y * HSn) / HS]; }, E = eyeOf(T), mid = hp(E.c), c = inHead(mid), r = E.r * (T.baby ? 1.5 : 1), lip = LIPS.map(q => hp([q[0] * (T.flat ? 1.14 : 1), q[1] * (T.flat ? .86 : 1), q[2]])), L = lip.map(inHead), horns = P.brow;
+    for (let k = 0; k < P.k; k++) {
+      let h = 0, j = 0; for (let n = 0; n < 4; n++) { const b = P.b[k * 4 + n]; if (b === BI.head) h += P.w[k * 4 + n]; else if (b === BI.jaw) j += P.w[k * 4 + n]; } if (h + j < 30) continue; const p = [P.p[k * 3], P.p[k * 3 + 1], P.p[k * 3 + 2]], q = inHead(p), sd = p[0] < 0 ? 1 : 0, d = sub(q, c), a = dot(d, E.s) / r, b = dot(d, E.u) / r, far = len(d) / r;
+      let br = sst(.30, .85, b) * (1 - sst(1.9, 3.0, b)) * (1 - sst(1.2, 2.2, Math.abs(a))) * sst(.01, .06, q[0]), ey = 1 - sst(1.25, 2.1, far), co = 0; if (P.c[k * 8] === MEYE) { br = 0; ey = 1; } else if (P.c[k * 8] !== MSKIN) br = ey = 0; if (horns && ((k >= horns[0] && k < horns[1]) || (k >= horns[2] && k < horns[3]))) { br = 1; ey = 0; }
+      if (P.c[k * 8] === MSKIN) for (let n = 0; n < 2; n++) { const u = sub(L[n + 1], L[n]), t = clamp(dot(sub(q, L[n]), u) / dot(u, u), 0, 1), g = (1 - sst(.02, .125, len(sub(q, add(L[n], mul(u, t)))))) * (n ? .5 * (1 - t) : 1 - .5 * t); co = Math.max(co, g); }
+      const hb = h * br, he = (h - hb) * ey, hc = (h - hb - he) * co, jc = j * co; if (hb + he + hc + jc < 3) continue;
+      const was = []; for (let n = 0; n < 4; n++) { const o = P.b[k * 4 + n], w = P.w[k * 4 + n]; if (w && o !== BI.head && o !== BI.jaw) was.push([o, w]); } const parts = [[BROW + sd, hb, 0], [EYES + sd, he, 0], [LIPU + sd, hc, 0], [LIPL + sd, jc, 1]].filter(x => x[1] >= 1.5).sort((x, y) => y[1] - x[1]); let H = h, J = j; const list = was.slice();
+      for (const x of parts) { const w = Math.round(x[1]), left = x[2] ? J : H; if (!w) continue; const needs = list.length + 1 + (H - (x[2] ? 0 : w) > 0 ? 1 : 0) + (J - (x[2] ? w : 0) > 0 ? 1 : 0); if (needs > 4 || w > left) continue; list.push([x[0], w]); if (x[2]) J -= w; else H -= w; } if (H > 0) list.push([BI.head, H]); if (J > 0) list.push([BI.jaw, J]);
+      for (let n = 0; n < 4; n++) { P.b[k * 4 + n] = list[n] ? list[n][0] : 0; P.w[k * 4 + n] = list[n] ? list[n][1] : 0; }
+    }
+    return { eye: mid, out: hd(E.d), up: hd(E.u), fore: hd(E.s), lift: hd([0, 1, 0]), back: hd([0, 0, 1]), r: r * HS };
   }
   /* finger curves (spread shape) and their weights */
   function fingers(T) {
@@ -545,27 +567,65 @@
     const X = K[b] * x + K[b + 1] * y + K[b + 2] * z + K[b + 3], Y = K[b + 4] * x + K[b + 5] * y + K[b + 6] * z + K[b + 7], Z = K[b + 8] * x + K[b + 9] * y + K[b + 10] * z + K[b + 11];
     K[k] = r0; K[k + 1] = r1; K[k + 2] = r2; K[k + 3] = X - (r0 * x + r1 * y + r2 * z); K[k + 4] = r3; K[k + 5] = r4; K[k + 6] = r5; K[k + 7] = Y - (r3 * x + r4 * y + r5 * z); K[k + 8] = r6; K[k + 9] = r7; K[k + 10] = r8; K[k + 11] = Z - (r6 * x + r7 * y + r8 * z);
   }
-  const SITNECK = [.26, .16, .12, .08, .06, .06, .26], AIRUP = [.16, .06, .02, -.02, -.05, -.08, -.10, -.08, -.06], REST = [.02, .02, .0, .0, .0, .02, .04, .04, .04], ROUND = [.03, .06, .08, .10, .12, .14, .16, .18, .2], NECK = [-.59, .07, .0, .03, .05, .16], FAN = [0, -.10, -.20, -.34];
+  const SITNECK = [.26, .16, .12, .08, .06, .06, .26], REAR = .82, HUGNECK = [.10, -.03, -.14, -.24, -.22, -.14, -.10], HUGSIDE = [.12, .12, .06, -.02, -.08, -.10, -.14], PAWUP = [.62, 1.05, -.80, -.55, .22], PAWHUG = [.50, .42, -.50, -.90, .16], WIDE = [.0253, .1473, .1673, .9745], AIRUP = [.16, .06, .02, -.02, -.05, -.08, -.10, -.08, -.06], REST = [.02, .02, .0, .0, .0, .02, .04, .04, .04], ROUND = [.03, .06, .08, .10, .12, .14, .16, .18, .2], NECK = [-.59, .07, .0, .03, .05, .16], FAN = [0, -.10, -.20, -.34];
   /* the numbers of a pose, in the order they are kept in o.v (kept to notice that nothing has changed) */
   function put(o, i, x) { if (o.v[i] !== x) { o.v[i] = x; o.moved = true; } }
   function take(o, s) {
-    put(o, 0, +s.x || 0); put(o, 1, +s.y || 0); put(o, 2, +s.z || 0); put(o, 3, +s.yaw || 0); put(o, 4, +s.pitch || 0); put(o, 5, +s.roll || 0); put(o, 6, +s.flap || 0); put(o, 7, +s.glide || 0); put(o, 8, +s.fold || 0); put(o, 9, +s.legs || 0); put(o, 10, +s.walk || 0); put(o, 11, +s.walkAmt || 0); put(o, 12, +s.turn || 0); put(o, 13, +s.t || 0); put(o, 14, +s.lookYaw || 0); put(o, 15, +s.lookPitch || 0); put(o, 16, +s.jaw || 0); put(o, 17, s.scale === undefined ? 1 : +s.scale || 0); put(o, 18, s.sit === undefined ? -1 : clamp(+s.sit || 0, 0, 1));
+    put(o, 0, +s.x || 0); put(o, 1, +s.y || 0); put(o, 2, +s.z || 0); put(o, 3, +s.yaw || 0); put(o, 4, +s.pitch || 0); put(o, 5, +s.roll || 0); put(o, 6, +s.flap || 0); put(o, 7, +s.glide || 0); put(o, 8, +s.fold || 0); put(o, 9, +s.legs || 0); put(o, 10, +s.walk || 0); put(o, 11, +s.walkAmt || 0); put(o, 12, +s.turn || 0); put(o, 13, +s.t || 0); put(o, 14, +s.lookYaw || 0); put(o, 15, +s.lookPitch || 0); put(o, 16, +s.jaw || 0); put(o, 17, s.scale === undefined ? 1 : +s.scale || 0); put(o, 18, s.sit === undefined ? -1 : clamp(+s.sit || 0, 0, 1)); put(o, 19, clamp(+s.hug || 0, 0, 1)); put(o, 20, clamp(+s.cheer || 0, 0, 1));
+  }
+  /* ---- how somebody feels. For each mood, what the face and the body do: [brow up (blocks), brow tilted (inner end up +, down -), upper lid shut 0..1, lid slanting (down towards the nose -), lower lid up 0..1, pupil larger, pupil rounder, corners of the mouth up (blocks), ears up, ears spread, head up, neck up, mouth open, tail wagging, eyes larger, trembling, shaking with laughter, eyes shut for joy] */
+  /* the lids: every few seconds, never quite as often as one expects, now and then twice in a row; shut in a wink, open more slowly */
+  const wink = x => x < 0 || x > .27 ? 0 : x < .07 ? x / .07 : x < .10 ? 1 : 1 - (x - .10) / .17;
+  function blinking(t) { const c = Math.floor(t / 3.3), x = t - c * 3.3, q = Math.sin(c * 12.9898 + 4.1) * 43758.5453, h = q - Math.floor(q), k = h * 57 - Math.floor(h * 57), a = .2 + h * 2.4; return Math.max(wink(x - a), k > .70 ? wink(x - a - .32) : 0); }
+  /* the eyes: now and then they dart somewhere else, and when the head turns they are there first */
+  const chance = n => { const q = Math.sin(n * 78.233 + 1.7) * 43758.5453; return q - Math.floor(q); }, aims = (c, k) => chance(c * 3 + k) < .42 ? 0 : (chance(c * 3 + k + .5) - .5) * (k ? .16 : .42);
+  function gazing(o, a) { const t = o.v[13] / 1.3, c = Math.floor(t), k = Math.min(1, (t - c) * 16), F = o.face, on = still || o.mask ? 0 : 1 - Math.min(1, F[2]); a[22] = on * (aims(c - 1, 0) * (1 - k) + aims(c, 0) * k + clamp((o.eyes - o.v[14]) * .8, -.26, .26)); a[23] = on * (aims(c - 1, 1) * (1 - k) + aims(c, 1) * k) - .14 * Math.max(0, -F[10]) * 2; }
+  let still = false;   // (only for the tests: without breathing and the like, everything is as it was)
+  const NF = 18, CALM = new Float64Array(NF), MOODS = {
+    happy: [.050, .16, .10, 0, .62, .30, .55, .085, .42, .12, .12, .12, .16, 1, .06, 0, 0, 0],
+    laugh: [.055, .14, .10, 0, .62, .30, .55, .095, .45, .15, .24, .12, .46, 1, 0, 0, 1, 1],
+    cross: [-.062, -.58, .46, -.62, .24, -.18, 0, -.055, -.22, .62, -.10, -.22, .04, .35, -.02, 0, 0, 0],
+    sad: [.032, .62, .42, .50, .10, .34, .45, -.075, -.95, -.22, -.24, -.44, 0, 0, .05, 0, 0, 0],
+    scared: [.085, .56, 0, .30, .10, -.30, .60, -.060, -.85, -.25, -.10, .16, .12, 0, .20, 1, 0, 0],
+    surprised: [.130, .10, 0, 0, 0, -.40, .80, -.012, .62, .42, .12, .34, .50, 0, .26, 0, 0, 0],
+    sleepy: [-.004, .34, .66, .36, .16, .10, .3, -.008, -.62, -.12, -.14, -.34, 0, 0, 0, 0, 0, 0],
+    asleep: [-.030, .10, 1, 0, 1, 0, 0, .022, -.75, -.20, -.18, -.80, 0, 0, 0, 0, 0, 0],
+  }, NECKMOOD = [.52, .30, .18, .06, -.04, -.12];
+  /* the face glides into a new mood by itself, once for every picture (at once: no gliding) */
+  function feel(o, s, at) {
+    const dt = SPK.time - o.when; if (dt === 0 && !at) return; o.when = SPK.time; const M = MOODS[s.mood] || CALM, k = s.moodK === undefined ? 1 : clamp(+s.moodK || 0, 0, 1), f = o.face, q = at || !(dt > 0 && dt < .5) ? 1 : 1 - Math.exp(-dt * 11); o.eyes += (o.v[14] - o.eyes) * (q === 1 ? 1 : 1 - Math.exp(-dt * 5));
+    for (let i = 0; i < NF; i++) { const t = M[i] * k; if (f[i] !== t) { const x = f[i] + (t - f[i]) * q; f[i] = Math.abs(t - x) < 1e-4 ? t : x; o.moved = true; } }
+  }
+  /* bone i = the bone p, after the spot c has been turned by the angle a about the way n points, made k times as large and moved by (x, y, z). sd: 1 right, -1 the mirror image */
+  function act(o, i, p, c, n, a, k, x, y, z, sd) {
+    const K = o.K, b = p * 12, d = i * 12, s = Math.sin(a), e = Math.cos(a), t = 1 - e, X = n[0], Y = n[1], Z = n[2], r0 = (t * X * X + e) * k, r1 = (t * X * Y - s * Z) * k * sd, r2 = (t * X * Z + s * Y) * k * sd, r3 = (t * X * Y + s * Z) * k * sd, r4 = (t * Y * Y + e) * k, r5 = (t * Y * Z - s * X) * k, r6 = (t * X * Z - s * Y) * k * sd, r7 = (t * Y * Z + s * X) * k, r8 = (t * Z * Z + e) * k, cx = c[0] * sd, px = cx + x * sd - (r0 * cx + r1 * c[1] + r2 * c[2]), py = c[1] + y - (r3 * cx + r4 * c[1] + r5 * c[2]), pz = c[2] + z - (r6 * cx + r7 * c[1] + r8 * c[2]);
+    for (let r = 0; r < 12; r += 4) { const A = K[b + r], B = K[b + r + 1], C = K[b + r + 2]; K[d + r] = A * r0 + B * r3 + C * r6; K[d + r + 1] = A * r1 + B * r4 + C * r7; K[d + r + 2] = A * r2 + B * r5 + C * r8; K[d + r + 3] = A * px + B * py + C * pz + K[b + r + 3]; }
+  }
+  /* breathing: ribs and belly get a little wider and narrower about the spine */
+  function swellUp(o, i, k) { const K = o.K, J = o.G.J, d = i * 12, y = J[i * 3 + 1], e = 1 - k; for (let r = 0; r < 12; r += 4) { const b = K[d + r + 1]; K[d + r] *= k; K[d + r + 1] = b * k; K[d + r + 3] += b * y * e; } }
+  function makeFace(o) {
+    const K = o.K, f = o.face, A = o.G.act; let any = 0; if (A) for (let i = 0; i < 8; i++) any += Math.abs(f[i]); if (A) any += Math.abs(f[14]);
+    if (o.mask) { const l = o.loose, t = o.v[13], w = l * (.16 * Math.sin(t * 9.1) + .10 * Math.sin(t * 5.3 + 1)); act(o, MASK, BI.head, MASKO, hd([0, 0, -1]), .42 * l + w, 1, .06 * l, -.10 * l, -.16 * l, 1); act(o, MASK, MASK, MASKO, [1, 0, 0], -.20 * l + .5 * l * w, 1, 0, 0, 0, 1); }   // (loose, it slips down over the nose, crooked, and wobbles)
+    if (!any) { for (let i = 0; i < 6; i++) for (let k = 0; k < 12; k++) K[(BROW + i) * 12 + k] = K[BI.head * 12 + k]; for (let i = 0; i < 2; i++) for (let k = 0; k < 12; k++) K[(LIPL + i) * 12 + k] = K[BI.jaw * 12 + k]; return; }
+    const U = A.up, L = A.lift, N = A.out, B = A.back, h = f[0], c = f[7], big = 1 + f[14], w = Math.abs(f[1]) * .02 + Math.max(0, -h) * .35; for (let sd = 1, i = 0; i < 2; sd = -1, i++) {
+      act(o, BROW + i, BI.head, A.eye, N, f[1], 1 + Math.abs(f[1]) * .12, U[0] * h + N[0] * w, U[1] * h + N[1] * w, U[2] * h + N[2] * w, sd); act(o, EYES + i, BI.head, A.eye, N, 0, big, 0, 0, 0, sd);
+      const b = Math.abs(c) * .55, u = Math.max(0, c) * .35; act(o, LIPU + i, BI.head, A.eye, N, 0, 1, u, L[1] * c + B[1] * b, L[2] * c + B[2] * b, sd); act(o, LIPL + i, BI.jaw, A.eye, N, 0, 1, u, L[1] * c + B[1] * b, L[2] * c + B[2] * b, sd); }
   }
   function bones(o) {
-    const G = o.G, v = o.v, K = o.K, sin = Math.sin, cos = Math.cos;
-    const flap = v[6], glide = v[7], fold = v[8], air = v[9] * G.dangle, walk = v[10], wa = v[11], turn = v[12], t = v[13], ly = v[14], lp = v[15], jaw = v[16], sc = v[17], beat = (1 - glide) * (1 - fold), br = sin(t * 1.7);
+    const G = o.G, v = o.v, M = o.face, hov = still ? 0 : o.hover, K = o.K, sin = Math.sin, cos = Math.cos;
+    const hug = v[19], cheer = v[20], flap = v[6], glide = v[7] * (1 - cheer), fold = v[8] * (1 - sst(0, .55, hug)) * (1 - cheer), air = v[9] * G.dangle, walk = v[10], wa = v[11], turn = v[12], t = v[13], ly = v[14], lp = v[15] + M[10], jaw = Math.max(v[16], M[12] + M[16] * .16 * sin(t * 15), cheer * (.42 + .10 * sin(t * 8.5))), sc = v[17], beat = (1 - glide) * (1 - fold), br = sin(t * 1.7);
     /* sitting down like a cat: a baby does so whenever it stands still with its wings shut, others only when asked to */
-    const sit = (v[18] < 0 ? (G.baby ? sst(.45, .95, fold) : 0) : v[18]) * (1 - air) * (1 - wa), Z = G.sit, float = G.baby * air * (1 - glide), lean = sit * Z.lean + float * .38;
+    const sit = (v[18] < 0 ? (G.baby ? sst(.45, .95, v[8]) * (1 - cheer) : 0) : v[18]) * (1 - air) * (1 - wa), Z = G.sit, float = G.baby * air * (1 - glide), rear = (1 - air) * (1 - .92 * sit) * Math.max(cheer, .92 * hug), lean = sit * Z.lean + float * .38 + rear * REAR + air * (.42 * cheer + .72 * hug), paw = Math.max(hug, cheer);   // (rear: up on the hind legs)
     /* the spine */
-    yx(BI.sp, turn * .06, .03 * beat * sin(flap * TP) + sit * .10); yx(BI.chest, turn * .08, .012 * br - sit * .10);
+    yx(BI.sp, turn * .06 + M[15] * .010 * sin(t * 43), .03 * beat * sin(flap * TP) + sit * .10); yx(BI.chest, turn * .08, .012 * br - sit * .10);
     /* standing: the neck's own S. flying: stretched out forward with the head level. (sitting: bent forward again, so that it looks ahead and not at the sky) */
-    const hb = -.05 * beat * cos((flap - .1) * TP), reach = air * G.neck;
-    for (let i = 0; i < 6; i++) yx(BI.n0 + i, turn * .13 + ly * .07, NECK[i] * reach + hb * (i < 3 ? 1 : -1) + .012 * sin(t * .9 + i * .7) * (1 - air) - lean * SITNECK[i]);
-    yx(BI.head, turn * .12 + ly * .58, .30 * reach + lp + .02 * sin(t * .8) - lean * SITNECK[6]); yx(BI.jaw, 0, -.62 * jaw);
+    const hb = -.05 * beat * cos((flap - .1) * TP), reach = air * G.neck, nod = M[11] * (1 - .6 * G.baby * M[2]);   // (a sleeping child's head sinks less far, or one would see nothing of its face)
+    for (let i = 0; i < 6; i++) yx(BI.n0 + i, turn * .13 + ly * .07 + hug * HUGSIDE[i], NECK[i] * reach + hb * (i < 3 ? 1 : -1) + .012 * sin(t * .9 + i * .7) * (1 - air) - lean * SITNECK[i] + nod * NECKMOOD[i] + hug * HUGNECK[i] + cheer * (.05 + .03 * sin(t * 8.5 - i * .5)) + M[16] * .022 * sin(t * 15 - i * .5) + M[15] * .012 * sin(t * 43 + i * 1.3));
+    yx(BI.head, turn * .12 + ly * .58 + hug * HUGSIDE[6] + hov * (.13 * sin(t * .83) + .06 * sin(t * 1.9)), .30 * reach + lp + .02 * sin(t * .8) - lean * SITNECK[6] + hug * HUGNECK[6] + cheer * .16 + M[16] * .05 * sin(t * 15 - 3) + M[15] * .02 * sin(t * 43)); yx(BI.jaw, 0, -.62 * jaw);
     const curl = G.T.curl ? 1 : 0;
-    for (let i = 0; i < 9; i++) { const sw = sin(t * 1.15 - i * .55) * (.030 + .010 * i) * (1 - .5 * sit) + turn * -.10, up = air * AIRUP[i] - (1 - air) * REST[i] * (1 - sit) + sit * Z.tail[i], lag = .05 * beat * sin((flap - .06 * i) * TP); yx(BI.t0 + i, sw + (1 - air) * ROUND[i] * .9 * (1 - sit) + sit * Z.round, up + lag + curl * (i > 4 ? -.55 : 0) * (1 - .8 * sit)); }
+    for (let i = 0; i < 9; i++) { const sw = sin(t * 1.15 - i * .55) * (.030 + .010 * i) * (1 - .5 * sit) + turn * -.10 + M[13] * sin(t * 7.5 - i * .6) * (.05 + .012 * i) + hov * .055 * sin(t * 1.7 - i * .5), up = air * AIRUP[i] - (1 - air) * REST[i] * (1 - sit) * (1 - rear) + sit * Z.tail[i] + rear * Z.prop[i], lag = .05 * beat * sin((flap - .06 * i) * TP); yx(BI.t0 + i, sw + (1 - air) * ROUND[i] * .9 * (1 - sit) + sit * Z.round, up + lag + curl * (i > 4 ? -.55 : 0) * (1 - .8 * sit)); }
     /* ears */
-    o.ear = .10 + .05 * sin(t * 1.3) - .25 * air; yx(BI.ear, o.ear, 0); yx(BI.ear + SIDE.length, o.ear, 0); other(BI.ear + SIDE.length);
+    o.ear = .10 + .05 * sin(t * 1.3) - .25 * air + M[9]; o.earUp = M[8] + .10 * M[13] * sin(t * 5.2); yx(BI.ear, o.ear, 0); yx(BI.ear + SIDE.length, o.ear, 0); other(BI.ear + SIDE.length);
     /* the whole body in the world: turned about the middle of the chest (a baby on somebody's back: about the spot it sits on). G.low: how much lower short legs let it stand */
     const ph = flap * TP, bob = beat * -.13 * cos(ph - .6) + (1 - air) * (.010 * br + wa * .03 * cos(walk * TP * 2)) - .25 * air, R = o.root, U = o.up, cy = G.low ? lerp(G.low, 1.9, air) : 1.9, cl = cos(lean), sl = sin(lean), PY = 1.90, PZ = 1.55, sink = sit * Z.down;
     { const a = cos(v[3]), b = sin(v[3]), c = cos(v[4]), d = sin(v[4]), e = cos(v[5]), f = sin(v[5]), y0 = c * f, y1 = c * e, z0 = d * f, z1 = d * e;
@@ -578,11 +638,12 @@
     /* the wings. In the wing's own flat plane: sweep turns it back (+) or forward (-); then it is lifted (+) or lowered (-) */
     const sp = sin(ph), cp = cos(ph), up = Math.max(0, -sp) * beat, dn = Math.max(0, sp) * beat;
     if (fold < 1) {
-      const lift = lerp(.20 + .67 * cp, .11 + .02 * sin(t * .8), glide), bend = beat * (.18 * sp + .12 * cos(ph - .9) + .03) + glide * .02, tipb = beat * (.22 * sp + .05 * cos(ph - 1.2)) + glide * .05;
+      const up2 = .98 + .24 * sin(t * 8.5), lift = lerp(lerp(.20 + .67 * cp, .11 + .02 * sin(t * .8), glide), up2, cheer), bend = lerp(beat * (.18 * sp + .12 * cos(ph - .9) + .03) + glide * .02, .10 * sin(t * 8.5 - 1), cheer), tipb = beat * (.22 * sp + .05 * cos(ph - 1.2)) + glide * .05;
       wq(0, .02 - .10 * dn + .22 * up, lift, -.10 * dn + .16 * up); wq(1, -.34 * up, bend, 0); wq(2, .46 * up, bend * .6, 0); for (let i = 0; i < 4; i++) { wq(3 + i * 2, FAN[i] * up, tipb * .5, 0); wq(4 + i * 2, .05 * up, tipb * .8 + glide * .05, 0); }
       for (let i = 1; i < NW; i++) mul3(Wq, WPAR[i] * 9, i * 9);
       if (fold > 0) for (let i = 0; i < NW; i++) { toQ4(Wq, i * 9, Qa); const b = i * 4, f = G.fq; Qb[0] = f[b]; Qb[1] = f[b + 1]; Qb[2] = f[b + 2]; Qb[3] = f[b + 3]; glideQ(Qa, Qb, fold); toM3(Qa, Wq, i * 9); }   // every part glides from where it is to its own place in the folded wing (as seen from the chest)
     } else for (let i = 0; i < NW; i++) { const b = i * 4, f = G.fq; Qa[0] = f[b]; Qa[1] = f[b + 1]; Qa[2] = f[b + 2]; Qa[3] = f[b + 3]; toM3(Qa, Wq, i * 9); }
+    if (hug > 0) { const a = sst(0, .55, hug), c = sst(.38, 1, hug); for (let i = 0; i < NW; i++) { toQ4(Wq, i * 9, Qa); for (let k = 0; k < 4; k++) Qb[k] = WIDE[k]; glideQ(Qa, Qb, a); if (c > 0) { for (let k = 0; k < 4; k++) Qb[k] = G.hq[i * 4 + k]; glideQ(Qa, Qb, c); } toM3(Qa, Wq, i * 9); } }   // (first the arms are thrown wide open, then they close round somebody)
     const Wk = o.arm; for (let i = 0; i < NW; i++) {   // the joints follow from the turns
       const q = i * 9, k = i * 12, j = (SH + i) * 3, J = G.J, x = J[j], y = J[j + 1], z = J[j + 2]; let X = 0, Y = 0, Z = 0; if (i) { const p = WPAR[i] * 12; X = Wk[p] * x + Wk[p + 1] * y + Wk[p + 2] * z + Wk[p + 3]; Y = Wk[p + 4] * x + Wk[p + 5] * y + Wk[p + 6] * z + Wk[p + 7]; Z = Wk[p + 8] * x + Wk[p + 9] * y + Wk[p + 10] * z + Wk[p + 11]; }
       const a = Wk[k] = Wq[q], b = Wk[k + 1] = Wq[q + 1], c = Wk[k + 2] = Wq[q + 2], d = Wk[k + 4] = Wq[q + 3], e = Wk[k + 5] = Wq[q + 4], f = Wk[k + 6] = Wq[q + 5], g = Wk[k + 8] = Wq[q + 6], h = Wk[k + 9] = Wq[q + 7], l = Wk[k + 10] = Wq[q + 8]; Wk[k + 3] = X - (a * x + b * y + c * z); Wk[k + 7] = Y - (d * x + e * y + f * z); Wk[k + 11] = Z - (g * x + h * y + l * z);
@@ -591,7 +652,7 @@
     /* legs: tucked, or (walking, and standing still while the body breathes) each foot reached to its spot with a two-bone bend; a blend of the two while it takes off and lands */
     for (let n = 0; n < 2; n++) for (let sd = 1; sd > -2; sd -= 2) {
       const tk = n ? TUCK.h : TUCK.f, i0 = (sd > 0 ? RS : LS) + n * 4, sw = n ? sd * turn * air * -.13 : 0;   // (in a turn the trailing hind legs swing with the tail, so no heel touches it)
-      if (air >= 1) { yzx(i0, sw, tk[4] * air, air * tk[0] + air * .06 * sin(t * 1.5 + sd)); yx(i0 + 1, 0, air * tk[1]); yx(i0 + 2, 0, air * tk[2]); yx(i0 + 3, 0, air * tk[3]); }
+      let out, x0, x1, x2, x3; if (air >= 1) { out = tk[4] * air; x0 = air * tk[0] + air * .06 * sin(t * 1.5 + sd); x1 = air * tk[1]; x2 = air * tk[2]; x3 = air * tk[3]; if (hov > 0) { const k = sin(t * 2.3 + sd * 1.25 + n * 1.9); if (n) { x0 += hov * (.50 + .16 * k); x1 -= hov * (.10 + .14 * k); } else { x0 += hov * .16 * k; x1 -= hov * (.12 + .10 * k); } } }
       else {
         const p0 = walk + (n ? .75 : 0) + (sd > 0 ? 0 : .5), p = p0 - Math.trunc(p0), st = .62, L = G.leg, l = n * 9, stride = .62 * wa * G.step, a = L[l], c = L[l + 1]; let dz, dy = 0;
         if (p < st) dz = lerp(-.5, .5, p / st) * stride; else { const q = (p - st) / (1 - st); dz = lerp(.5, -.5, q * q * (3 - 2 * q)) * stride; dy = sin(q * Math.PI) * .24 * wa * G.step; }
@@ -600,20 +661,22 @@
         const X = J[j + 6] - bob * U[0] - (K[k] * x + K[k + 1] * y + K[k + 2] * z + K[k + 3]), Y = cl * wy + sl * wz + PY - (K[k + 4] * x + K[k + 5] * y + K[k + 6] * z + K[k + 7]) + (n ? sit * Z.hip : 0), Zz = cl * wz - sl * wy + PZ - (K[k + 8] * x + K[k + 9] * y + K[k + 10] * z + K[k + 11]);
         const ty = F[f + 1] * X + F[f + 4] * Y + F[f + 7] * Zz, tz = F[f + 2] * X + F[f + 5] * Y + F[f + 8] * Zz, D = clamp(Math.sqrt(ty * ty + tz * tz), Math.abs(a - c) + .01, (a + c) * .999), kn = n ? 1 : -1;
         const dir0 = Math.atan2(tz, ty) - L[l + 2], dir = Math.atan2(sin(dir0), cos(dir0)), A = dir + kn * (Math.acos(clamp((a * a + D * D - c * c) / (2 * a * D), -1, 1)) - L[l + 3]), Kk = kn * (L[l + 4] - Math.acos(clamp((a * a + c * c - D * D) / (2 * a * c), -1, 1))), e = 1 - air, flatF = n ? sit * Z.sole : 0;
-        yzx(i0, sw, tk[4] * air + (n ? sit * Z.knee : 0), A * e + tk[0] * air); yx(i0 + 1, 0, -Kk * e + tk[1] * air); yx(i0 + 2, 0, (-(A - Kk) - lean + flatF + (p >= st ? -.22 * sin((p - st) / (1 - st) * Math.PI) * wa : 0)) * e + tk[2] * air); yx(i0 + 3, 0, tk[3] * air - flatF * e);
+        out = tk[4] * air + (n ? sit * Z.knee : 0); x0 = A * e + tk[0] * air; x1 = -Kk * e + tk[1] * air; x2 = (-(A - Kk) - lean + flatF + (p >= st ? -.22 * sin((p - st) / (1 - st) * Math.PI) * wa : 0)) * e + tk[2] * air; x3 = tk[3] * air - flatF * e;
       }
+      if (paw > 0 && !n) { const a = cheer > hug ? PAWUP : PAWHUG, w = cheer * .22 * sin(t * 8.5 + sd * 1.1); out += (a[4] - out) * paw; x0 += (a[0] + w - x0) * paw; x1 += (a[1] + w - x1) * paw; x2 += (a[2] - x2) * paw; x3 += (a[3] - x3) * paw; }   // the front paws go up, or round somebody
+      yzx(i0, sw, out, x0); yx(i0 + 1, 0, x1); yx(i0 + 2, 0, x2); yx(i0 + 3, 0, x3);
       for (let i = 0; i < 4; i++) { if (sd < 0) other(i0 + i); hang(o, i0 + i); if (n && i === 0 && sit > 0) K[i0 * 12 + 7] -= sit * Z.hip; }   // (sitting, the hips sink into the body a little, or the turned thighs would stick out of the back)
     }
-    hang(o, BI.ear); hang(o, BI.ear + SIDE.length);
+    hang(o, BI.ear); hang(o, BI.ear + SIDE.length); makeFace(o); if (!still) { const deep = .028 + .035 * Math.max(0, M[2] - .6) * 2.5, b = sin(t * (M[2] > .9 ? 1.25 : 1.7)); swellUp(o, BI.sp, 1 + deep * b); swellUp(o, BI.chest, 1 + deep * .7 * b); }
     flat(o, BI.tu, BI.head, G.gum[0], jaw); flat(o, BI.tl, BI.jaw, G.gum[1], jaw);
     /* what the graphics chip gets: every bone in the world (without the place itself, which is added there) */
-    const m = o.m; for (let i = 0; i < NB * 12; i += 12) {
+    const m = o.m; for (let i = 0; i < NT * 12; i += 12) {
       const a = K[i], b = K[i + 1], c = K[i + 2], d = K[i + 3], e = K[i + 4], f = K[i + 5], g = K[i + 6], h = K[i + 7], p = K[i + 8], q = K[i + 9], r = K[i + 10], s = K[i + 11];
       m[i] = R[0] * a + R[1] * e + R[2] * p; m[i + 1] = R[0] * b + R[1] * f + R[2] * q; m[i + 2] = R[0] * c + R[1] * g + R[2] * r; m[i + 3] = R[0] * d + R[1] * h + R[2] * s + R[3];
       m[i + 4] = R[4] * a + R[5] * e + R[6] * p; m[i + 5] = R[4] * b + R[5] * f + R[6] * q; m[i + 6] = R[4] * c + R[5] * g + R[6] * r; m[i + 7] = R[4] * d + R[5] * h + R[6] * s + R[7];
       m[i + 8] = R[8] * a + R[9] * e + R[10] * p; m[i + 9] = R[8] * b + R[9] * f + R[10] * q; m[i + 10] = R[8] * c + R[9] * g + R[10] * r; m[i + 11] = R[8] * d + R[9] * h + R[10] * s + R[11];
     }
-    let f = fold * fold * (3 - 2 * fold); if (f < 1e-6) f = 0; else if (f > 1 - 1e-6) f = 1; o.fold = f; o.tuck = air; o.bil0 = lerp(-.05, .15, glide) + .45 * dn - .75 * up; o.bil1 = .05 * (1 - fold) * air; o.blink = Math.max(0, 1 - Math.abs(((t + 1.3) % 4.1) - .1) * 9);
+    let f = fold * fold * (3 - 2 * fold); if (f < 1e-6) f = 0; else if (f > 1 - 1e-6) f = 1; o.fold = f; o.tuck = air; o.bil0 = lerp(-.05, .15, glide) + .45 * dn - .75 * up; o.bil1 = .05 * (1 - fold) * air; o.blink = still ? Math.max(0, 1 - Math.abs(((t + 1.3) % 4.1) - .1) * 9) : blinking(t);
   }
   const WPAR = [0, 0, 1, 2, 3, 2, 5, 2, 7, 2, 9];   // what each wing bone hangs on: arm, forearm, hand, then two bones for each finger
   function mul3(M, a, b) { const a0 = M[a], a1 = M[a + 1], a2 = M[a + 2], a3 = M[a + 3], a4 = M[a + 4], a5 = M[a + 5], a6 = M[a + 6], a7 = M[a + 7], a8 = M[a + 8], q0 = M[b], q1 = M[b + 1], q2 = M[b + 2], q3 = M[b + 3], q4 = M[b + 4], q5 = M[b + 5], q6 = M[b + 6], q7 = M[b + 7], q8 = M[b + 8]; M[b] = a0 * q0 + a1 * q3 + a2 * q6; M[b + 1] = a0 * q1 + a1 * q4 + a2 * q7; M[b + 2] = a0 * q2 + a1 * q5 + a2 * q8; M[b + 3] = a3 * q0 + a4 * q3 + a5 * q6; M[b + 4] = a3 * q1 + a4 * q4 + a5 * q7; M[b + 5] = a3 * q2 + a4 * q5 + a5 * q8; M[b + 6] = a6 * q0 + a7 * q3 + a8 * q6; M[b + 7] = a6 * q1 + a7 * q4 + a8 * q7; M[b + 8] = a6 * q2 + a7 * q5 + a8 * q8; }   // b becomes a times b
@@ -702,7 +765,7 @@
       }
     }
     /* the ear-fins ride on the head, both alike; the webs between the toes on each foot */
-    { const E = S.ear, J = G.J, j = BI.ear * 3, m = E.n, p = E.p, w = E.w, jx = J[j], jz = J[j + 2], a = Math.cos(o.ear) - 1, b = Math.sin(o.ear), c = -b, d = a; for (let k = 0, n = 0; k < m; k++, n += 3) { const x = p[n] - jx, z = p[n + 2] - jz, g = w[k]; P[n] = p[n] + g * (a * x + b * z); P[n + 1] = p[n + 1]; P[n + 2] = p[n + 2] + g * (c * x + d * z); A[k] = 1; }
+    { const E = S.ear, J = G.J, j = BI.ear * 3, m = E.n, p = E.p, w = E.w, jx = J[j], jz = J[j + 2], a = Math.cos(o.ear) - 1, b = Math.sin(o.ear), c = -b, d = a, jy = J[j + 1], eu = Math.sin(o.earUp), ev = Math.cos(o.earUp); for (let k = 0, n = 0; k < m; k++, n += 3) { const x = p[n] - jx, y0 = p[n + 1] - jy, z0 = p[n + 2] - jz, z = z0 * ev - y0 * eu, g = w[k]; P[n] = p[n] + g * (a * x + b * z); P[n + 1] = p[n + 1] + g * (z0 * eu + y0 * ev - y0); P[n + 2] = p[n + 2] + g * (c * x + d * z + (z - z0)); A[k] = 1; }
       normals(E.nu, E.nv, 1); const h = BI.head * 12; for (let k = 0; k < 12; k++) { v12[k] = K[h + k]; v12[12 + k] = k & 3 ? K[h + k] : -K[h + k]; } carry(D, E.k0, m, v12, 0, G.hs); carry(D, E.k1, m, v12, 12, G.hs); }
     for (const q of S.webs) { const m = q.a.n; lay(q.a, K, P); if (o.tuck > 0) { lay(q.b, K, Lq); for (let k = m * 3 - 1; k >= 0; k--) P[k] += (Lq[k] - P[k]) * o.tuck; } for (let k = 0; k < m; k++) A[k] = 1; normals(q.nu, q.nv, q.sd); keep(D, q.k0, m); }
   }
@@ -732,6 +795,18 @@ vec4 ghost(vec3 N, vec3 V, float line, float soft, float body, float spark, floa
 }
 /* the dragon as it is (keep: how much of it) in front of that */
 vec4 veil(vec3 c, float keep, vec4 g) { return vec4(c * keep, keep) + g * (1.0 - keep); }`;
+  /* a dragon's own pattern (uPat: its colour, and which: 1 stripes, 2 spots, 3 freckles, 4 flames, 5 stars; uPat2: a second, brighter colour of it). Only programs for dragons that have one know about it */
+  const PATTERN = `
+uniform vec4 uPat; uniform vec3 uPat2, uFin;   // uFin: the colour of its fins and spines (below 0: as the tribe has them)
+/* in the dark, stars shine softly by themselves (and everything else a very little, so that a child finds its own colours again) */
+float shine() { return (uPat.w > 4.5 ? 0.50 : 0.05) * (1.0 - smoothstep(0.7, 2.6, uSunCol.r + uSunCol.g)); }
+/* a star with five round-tipped points, r big: below 0 inside */
+float star5(vec2 p, float r) { p += vec2(1e-4, 2e-4); float a = atan(p.x, p.y) * 0.7957747, k = abs(fract(a + 0.5) - 0.5) * 2.0; return length(p) - r * mix(1.0, 0.40, pow(k, 0.72)); }
+/* round dots strewn about, one in some of the cells of a grid (x: how far outside of one, in cells; y: a number for each) */
+vec2 strewn(vec2 p, float some, float small, float big) { vec2 i = floor(p), g = fract(p) - 0.5; float h = hash21(i + 17.3), k = fract(h * 57.0), r = mix(small, big, k * k); vec2 o = (vec2(fract(h * 91.0), fract(h * 173.0)) - 0.5) * (0.94 - 2.0 * r); return vec2(h < some ? length(g - o) - r : 9.0, k); }
+vec2 stars(vec2 p, float some, float small, float big) { vec2 i = floor(p), g = fract(p) - 0.5; float h = hash21(i + 41.7), k = fract(h * 57.0), r = mix(small, big, k), t = h * 40.0; vec2 o = (vec2(fract(h * 91.0), fract(h * 173.0)) - 0.5) * (0.94 - 2.0 * r); g -= o; g = vec2(g.x * cos(t) - g.y * sin(t), g.x * sin(t) + g.y * cos(t)); return vec2(h < some ? star5(g, r) : 9.0, k); }
+/* tongues of flame side by side, leaning over: how high they reach at x (0..1) */
+float tongues(float x) { float i = floor(x), f = fract(x), h = hash21(vec2(i, 5.0)), k = f < 0.62 ? f / 0.62 : (1.0 - f) / 0.38; return pow(clamp(k, 0.0, 1.0), 1.5) * (0.62 + 0.38 * h); }`;
   const VS_SKIN = `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in uvec4 aB; layout(location=3) in vec4 aW; layout(location=4) in vec2 aUv; layout(location=5) in vec4 aA; layout(location=6) in vec4 aC; layout(location=7) in vec4 aD; layout(location=8) in vec3 aTd; layout(location=9) in vec3 aTn;
 uniform highp sampler2D uBn; uniform vec3 uOrg; uniform float uTuck;   // (the bones come in a small picture, three dots for each bone: a long list of numbers handed over directly has crashed the graphics of some iPads)
@@ -749,10 +824,10 @@ void skin() {
   const vsBody = h => VS_SKIN + `
 out vec3 vRp, vN, vBind; out vec2 vUv; out vec4 vA, vC; out float vMt;${h ? ` out float vGo; invariant gl_Position;${WAY}` : ''}
 void main() { skin(); vRp = rp; vN = nw; vBind = aP; vUv = aUv; vA = aA; vC = vec4(aC.yzw, aD.x); vMt = floor(aC.x * 255.0 + 0.5);${h ? ' vGo = way(aP);' : ''} gl_Position = uVP * vec4(rp, 1.0); }`;
-  const fsBody = h => `
+  const fsBody = (h, pt) => `
 in vec3 vRp, vN, vBind; in vec2 vUv; in vec4 vA, vC; in float vMt; out vec4 outColor;
-uniform vec3 uBack, uMid, uSide, uBelly, uAcc, uHorn, uHornTip, uEye, uEye2; uniform vec4 uFeat; uniform float uBlink;   // uFeat: stripes, stars, colour shift, a baby's round eyes
-${GLOW}${h ? GHOST : ''}
+uniform vec3 uBack, uMid, uSide, uBelly, uAcc, uHorn, uHornTip, uEye, uEye2; uniform vec4 uFeat, uEyeK; uniform vec3 uBlink; uniform vec2 uGaze;   // uFeat: stripes, stars, colour shift, a baby's round eyes. uEyeK: the upper lid slants, how high the lower lid stands, how small the pupil is, how round; uBlink: how far the upper lid is shut, how it curves, and whether a mood has it (then the lids may be seen for long, so they are softer); uGaze: where it looks, to the right and up
+${GLOW}${h ? GHOST : ''}${pt ? PATTERN : ''}
 void main() { int vMat = int(vMt + 0.5);   // (the same number at all three corners of every triangle; the keyword made for this freezes Safari on some iPads)
   vec3 N = normalize(vN), V = normalize(-vRp); float ao = vA.w, rough = 0.5, f0 = 0.04; vec3 alb, glow = vec3(0.0); float dim = 1.0;
 ${h ? `  /* how far the wave has gone past here: up to 0 not yet here, above 1.3 long gone */
@@ -760,18 +835,18 @@ ${h ? `  /* how far the wave has gone past here: up to 0 not yet here, above 1.3
   if (vMat == 0 && past > 1.3) { vec2 p = vUv * vec2(0.72, 1.0), rr = vec2(1.7320508, 1.0), hh = rr * 0.5, a = mod(p, rr) - hh, b = mod(p - hh, rr) - hh, g = dot(a, a) < dot(b, b) ? a : b, ag = abs(g); float id = hash21(floor((p - g) * 7.0 + 0.5) * 0.137 + 3.1), hd = max(dot(ag, vec2(0.8660254, 0.5)), ag.y) * 2.0, near = 1.0 - smoothstep(0.10, 0.45, max(length(e1), length(e2)));
     outColor = ghost(N, V, line, soft, 0.15, near * (0.05 * smoothstep(0.70, 1.0, hd) + 0.16 * smoothstep(0.90, 1.0, sin(uTime * (0.5 + id) + id * 40.0))), tone + id * 0.15 * near); return; }   // (only a faint shimmer of scales: a few of them blink)
 ` : ''}  if (vMat == 2) {                                                    // the eye
-    vec2 e = vUv; float r = length(e), n = vnoise(vec2(atan(e.y, e.x) * 9.0, r * 5.0));
-    float iris = smoothstep(0.80, 0.72, r), slit = smoothstep(0.02, 0.07, length(vec2(e.x * mix(3.4, 1.30, uFeat.w), e.y * mix(0.92, 1.12, uFeat.w))) - 0.46);
+    vec2 e = vUv, q = e + vec2(uGaze.x * sign(vBind.x), -uGaze.y); float r = length(q), n = vnoise(vec2(atan(q.y, q.x) * 9.0, r * 5.0));
+    float iris = smoothstep(0.80, 0.72, r), slit = smoothstep(0.02, 0.07, length(vec2(q.x * mix(3.4, 1.30, uEyeK.w), q.y * mix(0.92, 1.12, uEyeK.w))) * uEyeK.z - 0.46);
     alb = mix(uEye2, uEye, clamp(0.25 + 0.75 * smoothstep(0.75, 0.2, r) + (n - 0.5) * 0.5, 0.0, 1.0)); alb = mix(alb * 0.10, alb, smoothstep(0.80, 0.62, r));
     alb = mix(uEye2 * 0.12, alb, iris); alb = mix(vec3(0.004), alb, slit); float shade = smoothstep(0.95, 0.15, e.y);
     vec3 c = lit(alb, N, V, vRp, 0.12, 0.05, 0.9, shadowAt(vRp, N)) * mix(0.35, 1.0, shade) + alb * 0.55 * iris * shade;
     vec2 hl = e - vec2(0.24, 0.13); c += vec3(3.0) * smoothstep(0.15, 0.09, length(hl)) + vec3(0.35) * smoothstep(0.12, 0.03, length(e - vec2(-0.26, -0.22)));
     if (uFeat.w > 0.0) c += vec3(3.2) * uFeat.w * smoothstep(0.24, 0.17, length(e - vec2(0.22, 0.24))); if (uWarm.w > 0.0) c += (alb + 0.04) * warmth(vRp, N, 0.2);
-    float ly = mix(1.25, -1.1, uBlink); vec3 ls = lit(mix(uSide, uMid, 0.5) * (0.8 + 0.3 * sin(e.y * 26.0)), N, V, vRp, 0.5, 0.04, 0.8, shadowAt(vRp, N)); c = mix(c, ls * smoothstep(0.0, 0.14, e.y - ly), smoothstep(-0.02, 0.02, e.y - ly));   // the lid when it blinks
+    float ly = mix(1.25, -1.1, uBlink.x) + uEyeK.x * e.x - uBlink.y * e.x * e.x, lo = uEyeK.y - 0.30 * e.x * e.x - e.y; vec3 la = mix(mix(uSide, uMid, 0.5) * (0.8 + 0.3 * sin(e.y * 26.0)), mix(mix(uSide, uMid, 0.25 + 0.45 * smoothstep(0.0, 0.9, e.y)), uAcc, 0.16) * (0.78 + 0.07 * sin(e.y * 17.0 + e.x * e.x * 3.0)), uBlink.z); la = mix(la, vec3(0.012, 0.19, 0.28), 0.88 * uFeat.z * uBlink.z); vec3 ls = lit(la, N, V, vRp, 0.5, 0.04, 0.8, shadowAt(vRp, N)) + la * la / max(max(la.r, la.g), max(la.b, 0.01)) * (0.18 * uBlink.z) * uHor; c = mix(c, ls * smoothstep(0.0, 0.14, lo), smoothstep(-0.02, 0.02, lo)); c = mix(c, ls * smoothstep(0.0, 0.14, e.y - ly), smoothstep(-0.02, 0.02, e.y - ly));   // the lids: the lower one, and the upper one when it blinks or feels something
     ${h ? 'outColor = veil(finish(air(c, vRp)), 1.0 - 0.45 * smoothstep(0.4, 1.2, past), vec4(0.0)); return;   // (the eyes never go quite away: they float in the air)' : 'outColor = vec4(finish(air(c, vRp)), 1.0); return;'}
   }
   if (vMat == 1) {                                                    // horn, claw, spine: ringed at the root, polished at the tip
-    float t = vUv.x; alb = vC.x > 0.5 ? mix(mix(uBack, uMid, 0.45), mix(uSide, uAcc, 0.65) * 0.80, smoothstep(0.25, 0.95, t)) : mix(uHorn, uHornTip, smoothstep(0.35, 1.0, t)); float w = fwidth(t) * 26.0, rg = sin(t * 100.0 + vnoise(vUv * vec2(8.0, 6.0)) * 3.0); alb *= 1.0 + 0.16 * rg * (1.0 - smoothstep(0.1, 0.5, w)) * smoothstep(0.75, 0.2, t);
+    float t = vUv.x; alb = vC.x > 0.5 ? mix(mix(uBack, uMid, 0.45), mix(uSide, uAcc, 0.65) * 0.80, smoothstep(0.25, 0.95, t)) : mix(uHorn, uHornTip, smoothstep(0.35, 1.0, t));${pt ? ' if (uFin.r >= 0.0 && vC.x > 0.5) alb = mix(uFin * 0.38, uFin, smoothstep(0.05, 0.75, t));' : ''} float w = fwidth(t) * 26.0, rg = sin(t * 100.0 + vnoise(vUv * vec2(8.0, 6.0)) * 3.0); alb *= 1.0 + 0.16 * rg * (1.0 - smoothstep(0.1, 0.5, w)) * smoothstep(0.75, 0.2, t);
     vec3 c = lit(alb, N, V, vRp, mix(0.45, 0.22, t), 0.06, ao, shadowAt(vRp, N)); if (uWarm.w > 0.0) c += alb * warmth(vRp, N, 0.15) * ao;
     ${h ? 'if (past > 0.0) c = mix(c, hues(tone * 1.5 - uTime * 0.9) * 0.9, 0.7 * smoothstep(0.0, 0.3, past)); vec4 g = ghost(N, V, line * 0.5, soft * 0.6, 0.10, 0.0, tone); outColor = veil(finish(air(c, vRp)), 1.0 - smoothstep(0.45, 1.05, past), g); return;' : 'outColor = vec4(finish(air(c, vRp)), 1.0); return;'}
   }
@@ -801,7 +876,15 @@ ${h ? `  /* how far the wave has gone past here: up to 0 not yet here, above 1.3
   alb = mix(alb, mix(uBelly, uBelly * uBelly * 1.1, 0.25 + 0.35 * pr), plate);
   alb = mix(alb, uAcc, 0.30 * head * smoothstep(0.50, 0.42, abs(dors - 0.42) * 3.0) * smoothstep(0.02, 0.09, vA.y) * (1.0 - plate));
   if (uFeat.z > 0.0) { float s = vA.y * 7.0 + m1 * 1.2; float q = 0.5 + 0.5 * sin(s * 1.5 + 0.6), q3 = smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(s * 1.5 + 2.7)); vec3 sh = mix(vec3(0.012, 0.20, 0.10), vec3(0.01, 0.16, 0.30), q); sh = mix(sh, vec3(0.22, 0.05, 0.26), q3 * 0.8); alb = mix(alb, sh * (0.45 + 0.9 * smoothstep(0.0, 0.6, dors)), 0.88 * uFeat.z * (1.0 - plate)); }
-  if (uFeat.x > 0.0) { float s = smoothstep(0.045, 0.02, abs(dors - 0.44 - 0.03 * sin(vA.y * 60.0))) * smoothstep(0.25, 0.45, fract(vA.y * 24.0)) * smoothstep(0.16, 0.03, limb); glow = uAcc * s * 1.5 * uFeat.x;
+${pt ? `  if (uPat.w > 0.5) {   // its own pattern, laid along the body and the limbs as the scales lie: every scale has one colour, so the edges look grown, not painted
+    vec2 at = vUv - g * vec2(1.39, 1.0) * near; float s = dot(at, fl), q = dot(at, vec2(-fl.y, fl.x)), aa = px * 0.8, m = 0.0, top = smoothstep(0.80, 0.45, dors), own = (1.0 - plate) * (1.0 - mouth) * (1.0 - smoothstep(0.08, 0.30, vC.z) * smoothstep(0.92, 0.70, vC.z)), face = head * smoothstep(-6.0, -13.0, vUv.x); vec3 k = uPat.rgb;
+    if (uPat.w < 1.5) { float x = s / 23.0 + (m1 - 0.5) * 0.30 - dors * 0.55, i = floor(x), h1 = hash21(vec2(i, 7.0)), w = (0.62 - 0.12 * h1) * smoothstep(0.62 + 0.28 * h1, 0.12, dors) * (1.0 - 0.75 * face); m = smoothstep(-aa / 11.0, aa / 11.0, w - abs(fract(x) - 0.5) * 2.0 - 0.10 * (m2 - 0.5)) * step(0.03, w); }
+    else if (uPat.w < 2.5) { float z = mix(15.0, 9.0, max(head, limb)); vec2 d = strewn(vec2(s, q) / z + 0.37, 0.86, 0.20, 0.42); float a2 = aa / z; m = smoothstep(a2, -a2, d.x) * smoothstep(0.92, 0.70, dors + 0.1 * d.y); k = mix(k, uPat2, 0.55 * smoothstep(-0.05 + a2, -0.10 - a2, d.x) * (1.0 - 0.6 * smoothstep(-0.14, -0.30, d.x))); m *= 1.0 - 0.8 * face; }
+    else if (uPat.w < 3.5) { float z = 6.4, a2 = aa / z, thick = smoothstep(0.74, 0.30, dors) * (0.35 + 0.9 * m1); vec2 d = strewn(vec2(s, q) / z + 3.1, thick, 0.20, 0.44); m = mix(smoothstep(a2, -a2, d.x), thick * 0.30, smoothstep(0.3, 0.8, a2)); }
+    else if (uPat.w < 4.5) { float leg = smoothstep(0.50, 0.70, limb), x = mix(s / 19.0 + (1.0 - dors) * 1.5, q / 9.0 + limb * 0.8, leg), t = tongues(x + (m1 - 0.5) * 0.18), b = mix(dors - 0.74 + 0.62 * t * (1.0 - 0.6 * face), limb - 0.86 + 0.26 * t, leg); m = smoothstep(-0.015 - aa * 0.02, 0.015 + aa * 0.02, b); k = mix(k, uPat2, smoothstep(0.0, mix(0.34, 0.20, leg), b)); }
+    else { float z = mix(17.0, 11.0, max(head, limb)); vec2 d = stars(vec2(s, q) / z + 0.21, 0.80, 0.24, 0.44), e = strewn(vec2(s, q) / 6.0 + 8.7, 0.34, 0.09, 0.17); float a2 = aa / z; m = max(smoothstep(a2, -a2, d.x), smoothstep(aa / 6.0, -aa / 6.0, e.x) * 0.8) * smoothstep(0.90, 0.66, dors); k = mix(k, uPat2, 0.45 * smoothstep(0.0, -0.16, d.x)); m *= 1.0 - 0.8 * face; }
+    m *= own; alb = mix(alb, k, m * 0.94); glow += k * m * shine(); }
+` : ''}  if (uFeat.x > 0.0) { float s = smoothstep(0.045, 0.02, abs(dors - 0.44 - 0.03 * sin(vA.y * 60.0))) * smoothstep(0.25, 0.45, fract(vA.y * 24.0)) * smoothstep(0.16, 0.03, limb); glow += uAcc * s * 1.5 * uFeat.x;
     if (dot(uFlash, vec4(1.0)) > 0.0) {   // lit up like a deep-sea creature: the skin goes dark, the stripes blaze, and round lights shine in two rows along the back and the flank
       float l = lamps(vA.y), k = max(fwidth(vUv.y), 1e-5) / max(fwidth(dors), 1e-5), x = (fract(vUv.x / 6.0) - 0.5) * 6.0, r = min(length(vec2(x, (dors - 0.18) * k)), length(vec2(x, (dors - 0.60) * k)));
       float spot = smoothstep(1.7, 1.0, r) * (1.0 - smoothstep(0.1, 0.4, limb)) * (1.0 - plate), halo = smoothstep(0.20, 0.0, abs(dors - 0.44)) * smoothstep(0.6, 0.1, limb) + 0.6 * smoothstep(4.0, 1.0, r) * (1.0 - smoothstep(0.1, 0.4, limb)) * (1.0 - plate);
@@ -822,10 +905,10 @@ layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2)
 vec3 place() { vec4 p = vec4(aP, 1.0); return vec3(dot(uB0, p), dot(uB1, p), dot(uB2, p)) + uOrg; }`;   // (the membranes come ready posed: only the whole body's turn is left to do)
   const vsMemb = h => VS_MEM0 + `
 out vec3 vRp, vN; out vec2 vUv, vW; out vec4 vA;${h ? ' layout(location=6) in float aGo; out float vGo; invariant gl_Position;' : ''} void main() {${h ? ' vGo = aGo;' : ''} vW = aWd; vRp = place(); vN = vec3(dot(uB0.xyz, aN), dot(uB1.xyz, aN), dot(uB2.xyz, aN)); vUv = aUv; vA = vec4(aA.xyz, aA.w * aS); gl_Position = uVP * vec4(vRp, 1.0); }`;
-  const fsMemb = h => `
+  const fsMemb = (h, pt) => `
 in vec3 vRp, vN; in vec2 vUv, vW; in vec4 vA; out vec4 outColor;
 uniform vec3 uDeep, uGold, uEdge, uAcc; uniform vec4 uFeat;
-${GLOW}${h ? GHOST : ''}
+${GLOW}${h ? GHOST : ''}${pt ? PATTERN : ''}
 float vein(float q, float w) { float d = fwidth(q), f = abs(fract(q) - 0.5); return (1.0 - smoothstep(w, w + max(d * 1.3, 0.035), f)) * (1.0 - smoothstep(0.22, 0.7, d)); }
 void main() {
   vec3 V = normalize(-vRp), N = normalize(vN); bool under = dot(N, V) < 0.0; if (under) N = -N;
@@ -840,7 +923,16 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     if (sort > 0.5) { float q = p.x * 1.55 - far * 0.30 + wob * 0.9; float g = smoothstep(0.7, 1.2, p.x) * smoothstep(3.4, 0.2, far); ve = max(ve, vein(q, 0.050 * smoothstep(3.0, 0.0, far)) * g * 0.8); ve = max(ve, vein(q * 2.0 + far * 0.35, 0.022) * 0.45 * smoothstep(0.7, 1.7, far) * smoothstep(0.7, 1.2, p.x) * (1.0 - edge)); }
   }
   ve *= 1.0 - edge * 0.6; float mot = fbm(p * 2.4 + id * 9.0), lum = smoothstep(0.05, 0.98, mid) * (0.74 + 0.50 * mot);
-  vec3 alb = mix(uDeep, uGold, clamp(lum, 0.0, 1.0)); alb = mix(alb, mix(uDeep, uEdge, 0.5), 0.80 * edge * edge); vec3 thin = alb; alb *= 1.0 - 0.42 * ve;
+  vec3 alb = mix(uDeep, uGold, clamp(lum, 0.0, 1.0)); alb = mix(alb, mix(uDeep, uEdge, 0.5), 0.80 * edge * edge);${pt ? ' if (sort > 2.5 && uFin.r >= 0.0) alb = mix(mix(uFin * 0.42, uFin, clamp(lum, 0.0, 1.0)), uFin * 0.30, 0.80 * edge * edge);' : ''} ${pt ? `
+  vec3 lit2 = vec3(0.0); if (uPat.w > 0.5 && sort < 3.5) {   // the pattern goes on over the wings, larger there
+    float m = 0.0, aa = fwidth(far) * 0.9, x = (u - 0.5) * wide; vec3 k = uPat.rgb; vec2 e = vec2(x + id * 13.0, far);
+    if (uPat.w < 1.5) { float y = far * 1.25 - (w1 - 0.5) * 0.9 - 0.35 * cos(6.2832 * u), i = floor(y), h1 = hash21(vec2(i, id * 9.0)), b = abs(u - 0.5) * 2.0, w = (0.50 - 0.15 * h1) * mix(0.35, 1.0, sort < 0.5 ? smoothstep(0.0, 0.75, b) : 1.0); m = smoothstep(-aa * 1.6, aa * 1.6, w - abs(fract(y) - 0.5) * 2.0) * smoothstep(0.25, 0.8, far); }
+    else if (uPat.w < 2.5) { vec2 d = strewn(e / 0.74 + 0.2, 0.80, 0.18, 0.40); float a2 = aa / 0.74; m = smoothstep(a2, -a2, d.x) * smoothstep(0.3, 0.9, far); k = mix(k, uPat2, 0.55 * smoothstep(-0.05 + a2, -0.10 - a2, d.x) * (1.0 - 0.6 * smoothstep(-0.14, -0.30, d.x))); }
+    else if (uPat.w < 3.5) { float a2 = aa / 0.32, thick = 0.25 + 0.55 * smoothstep(0.35, 0.75, w1); vec2 d = strewn(e / 0.32 + 0.7, thick, 0.16, 0.42); m = mix(smoothstep(a2, -a2, d.x), thick * 0.24, smoothstep(0.3, 0.8, a2)); }
+    else if (uPat.w < 4.5) { float t = tongues(u * (sort < 0.5 ? 2.0 : 5.0) + id * 11.0 + far * 0.10), b = 1.15 + 2.5 * t - far + (w2 - 0.5) * 0.5; m = smoothstep(-0.05 - aa, 0.05 + aa, b); k = mix(k, uPat2, smoothstep(0.05, 1.5, b)); }
+    else { vec2 d = stars(e / 0.92 + 0.33, 0.78, 0.22, 0.43), f = strewn(e / 0.40 + 5.1, 0.30, 0.08, 0.16); float a2 = aa / 0.92; m = max(smoothstep(a2, -a2, d.x), 0.8 * smoothstep(aa / 0.4, -aa / 0.4, f.x)) * smoothstep(0.3, 0.8, far); k = mix(k, uPat2, 0.45 * smoothstep(0.0, -0.16, d.x)); }
+    alb = mix(alb, k * (0.72 + 0.5 * mot), m * 0.92 * (sort > 2.5 ? 0.5 : 1.0)); lit2 = k * m * shine(); }
+  ` : ''}vec3 thin = alb; alb *= 1.0 - 0.42 * ve;
   float sd = dot(vN, uSun) > 0.0 ? 1.0 : -1.0, sh = mix(0.38, 1.0, shadowAt(vRp, normalize(vN) * sd));   // (a wing's own shadow is thin: some light comes through the skin above)
   vec3 c = lit(alb, N, V, vRp, 0.93, 0.010, vA.w, sh * step(0.0, dot(N, uSun)));
   /* light coming through from the other side, like stained glass */
@@ -851,19 +943,20 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   if (uFeat.x > 0.0 && dot(uFlash, vec4(1.0)) > 0.0) {
     float l = lamps(0.42 + far * 0.14), b = min(u, 1.0 - u), s = sort < 0.5 ? smoothstep(0.17, 0.05, b) * vein(far * 1.3, 0.18) * smoothstep(0.1, 0.5, far) : 0.0; vec2 g = vec2(u * wide, far) * 2.0; float d = length(fract(g) - 0.5) * 0.5, on = sort < 1.5 ? step(0.62, hash21(floor(g) + floor(id * 20.0 + 0.5) * 1.7)) : 0.0;   // (id is rounded: a number carried across a triangle wobbles in its last digit, and that would make every dot another cell)
     c = c * (1.0 - 0.72 * l) + (DEEP * (2.6 * s + on * (2.4 * smoothstep(0.075, 0.045, d) + 0.30 * smoothstep(0.24, 0.05, d)) + 0.30 * edge * edge) + vec3(1.0) * (0.9 * s * s * s + on * 1.2 * smoothstep(0.045, 0.02, d))) * l; }
-  if (uWarm.w > 0.0) c += (thin * 0.7 + 0.03) * warmth(vRp, N, 0.35);
+  ${pt ? 'c += lit2; ' : ''}if (uWarm.w > 0.0) c += (thin * 0.7 + 0.03) * warmth(vRp, N, 0.35);
   ${h ? `if (past > 0.0) { vec3 k = hues(w1 * 0.9 + w2 * 0.4 + vGo * 3.0 - uTime * 0.8); c = mix(c, k * k * (0.35 + 0.65 * dot(c, vec3(0.4))) * 1.6, smoothstep(0.0, 0.32, past + (w2 - 0.5) * 0.3)); }
   outColor = veil(finish(air(c, vRp)), 1.0 - smoothstep(0.50, 0.95, past + (w2 - 0.5) * 0.5), ghost(N, V, line, soft, 0.10, 0.035, tone));` : 'outColor = vec4(finish(air(c, vRp)), 1.0);'}
 }`;
 
   /* ================================================= building ================================================= */
-  const made = {}, prog = [null, null, null, null], veiled = [null, null, null, null];   // the programs: body, skins, and the two that only write how far away things are (for shadows)
+  const made = {}, prog = [null, null, null, null], veiled = [null, null, null, null], deco = [null, null];   // the programs: body, skins, and the two that only write how far away things are (for shadows); deco: body and skins with a pattern of their own
   /* hidden: also the ones for taking on the colours behind it. Their last two also draw that dragon's shadow, thinner the less there is to see of it */
   function programs(hidden) {
     const D1 = 'out vec4 outColor; void main() { outColor = vec4(1.0); }', D2 = `out vec4 outColor; uniform float uThin; void main() { if (uThin > 0.0) { vec2 q = mod(floor(gl_FragCoord.xy), 2.0); if (0.25 * (q.x + 2.0 * abs(q.x - q.y)) + 0.125 < uThin) discard; } outColor = vec4(1.0); }`;
     if (!prog[0]) { prog[0] = SPK.program(vsBody(0), fsBody(0)); prog[1] = SPK.program(vsMemb(0), fsMemb(0)); prog[2] = SPK.program(VS_SKIN + 'void main() { skin(); gl_Position = uVP * vec4(rp, 1.0); }', D1); prog[3] = SPK.program(VS_MEM0 + 'void main() { gl_Position = uVP * vec4(place(), 1.0); }', D1); }
-    if (hidden && !veiled[0]) { veiled[0] = SPK.program(vsBody(1), fsBody(1)); veiled[1] = SPK.program(vsMemb(1), fsMemb(1)); veiled[2] = SPK.program(VS_SKIN + 'invariant gl_Position; void main() { skin(); gl_Position = uVP * vec4(rp, 1.0); }', D2); veiled[3] = SPK.program(VS_MEM0 + 'invariant gl_Position; void main() { vec3 vRp = place(); gl_Position = uVP * vec4(vRp, 1.0); }', D2); }
+    if (hidden && !veiled[0]) { veiled[0] = SPK.program(vsBody(1), fsBody(1, 1)); veiled[1] = SPK.program(vsMemb(1), fsMemb(1, 1)); veiled[2] = SPK.program(VS_SKIN + 'invariant gl_Position; void main() { skin(); gl_Position = uVP * vec4(rp, 1.0); }', D2); veiled[3] = SPK.program(VS_MEM0 + 'invariant gl_Position; void main() { vec3 vRp = place(); gl_Position = uVP * vec4(vRp, 1.0); }', D2); veiled[0].pat = veiled[1].pat = 1; }
   }
+  function patterns() { if (!deco[0]) { deco[0] = SPK.program(vsBody(0), fsBody(0, 1)); deco[1] = SPK.program(vsMemb(0), fsMemb(0, 1)); deco[0].pat = deco[1].pat = 1; } }
   function toGpu(P) {
     const n = P.k, st = 56, buf = new ArrayBuffer(n * st), I16 = new Int16Array(buf), F = new Float32Array(buf), I8 = new Int8Array(buf), U8 = new Uint8Array(buf);
     for (let i = 0; i < n; i++) {
@@ -893,7 +986,7 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   const shapes = {}; function shapeOf(T, SP, tb, light) { const key = [T.bulk, T.flat, T.whip, T.baby, light].map(x => x ? 1 : 0).join(''), was = shapes[key], B = new Pile(); if (was) { for (const k in was) B[k] = typeof was[k] === 'number' ? was[k] : was[k].slice(); return B; } smoothBody(B, buildCage(T, SP, 0), buildCage(T, SP, 1), tb, T.baby ? CHUBBY.map(([a, b, r, h]) => [hp(a), hp(b), r * HS, h * HS]) : FACE, light, T.baby ? .3 : 1); const o = shapes[key] = {}; for (const k in B) if (typeof B[k] === 'number') o[k] = B[k]; else if (typeof B[k] !== 'function') o[k] = B[k].slice(); return B; }
   function get(tribe, kind) {
     const light = kind && kind.light ? 1 : 0, baby = kind && kind.baby ? 1 : 0, key = tribe + light + baby; if (made[key]) return made[key]; const t0 = performance.now(), T0 = TRIBES[tribe] || TRIBES.sky, T = baby ? Object.assign({}, T0, { baby: 1, back: mix(T0.back, T0.mid, .5), belly: mix(T0.belly, [.95, .90, .80], .25), horn: mix(T0.horn, T0.hornTip, .35) }) : T0;
-    programs(false); const t1 = performance.now(); childish = !!baby; const Z = light ? FAR : NEAR, SP = makeSpine(T), tb = tuckBones(), K = { feet: [FOOT.f, FOOT.h] }, B = shapeOf(T, SP, tb, light), bodyTris = B.i.length / 3, joints = makeJoints(T, SP), skin = buildSkins(T, K, SP, Z.skin, joints); addParts(B, T, K, SP, tb, Z); places(joints, SP, tb); childish = false; if (joints.S) trueFacing(B, joints.S);
+    programs(false); const t1 = performance.now(); childish = !!baby; const Z = light ? FAR : NEAR, SP = makeSpine(T), tb = tuckBones(), K = { feet: [FOOT.f, FOOT.h] }, B = shapeOf(T, SP, tb, light), bodyTris = B.i.length / 3, joints = makeJoints(T, SP), skin = buildSkins(T, K, SP, Z.skin, joints); addParts(B, T, K, SP, tb, Z); places(joints, SP, tb); if (joints.S) trueFacing(B, joints.S); joints.act = faceBones(B, T); childish = false;
     const G = Object.assign({ T, body: null, memb: null, skin }, joints); wayOut(G); G.body = toGpu(B); G.memb = skinsToGpu(skin); G.tris = (G.body.n + G.memb.n) / 3; G.bodyTris = bodyTris; G.membTris = G.memb.n / 3; G.points = B.k; G.buildMs = Math.round(performance.now() - t1); G.shaderMs = Math.round(t1 - t0); return made[key] = G;
   }
   /* bones that are longer or thicker than they were modelled tilt the way a surface faces the wrong way round: this is taken out beforehand */
@@ -922,9 +1015,14 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     const fa = [[-.02, -.16, .985], [0, -.24, .97], [.03, -.32, .945], [.06, -.40, .915]], fb = [[-.10, -.34, .935], [-.09, -.40, .91], [-.07, -.46, .885], [-.05, -.50, .865]], IN = [-.96, -.20, 0];
     fc.forEach((f, i) => { FR['f' + (i + 1) + 'a'] = turnTo(sub(f.m, WW), UPN, fa[i], IN); FR['f' + (i + 1) + 'b'] = turnTo(sub(f.t, f.m), UPN, fb[i], IN); });
     /* as plain rows of numbers, in the order of the bones */
-    const G = { J: new Float64Array(NB * 3), par: new Int16Array(NB), fq: new Float64Array(NW * 4), leg: new Float64Array(18), low: 0, mid: 0, dangle: 1, neck: 1, step: 1, baby: T.baby ? 1 : 0, sit: null, gum: [hp([0, -.084, 0]), hp([0, -.132, 0])], S: null, ws: 1, hs: 1 }, q = [0, 0, 0, 1], r = [0, 0, 0, 1], M = new Float64Array(9);
+    const G = { J: new Float64Array(NB * 3), par: new Int16Array(NB), fq: new Float64Array(NW * 4), hq: new Float64Array(NW * 4), leg: new Float64Array(18), low: 0, mid: 0, dangle: 1, neck: 1, step: 1, baby: T.baby ? 1 : 0, sit: null, gum: [hp([0, -.084, 0]), hp([0, -.132, 0])], S: null, ws: 1, hs: 1 }, q = [0, 0, 0, 1], r = [0, 0, 0, 1], M = new Float64Array(9);
     for (const n in BI) { G.J.set(J[n], BI[n] * 3); G.par[BI[n]] = PA[n] ? BI[PA[n]] : 0; }
     for (let i = 0; i < NW; i++) { const n = SIDE[SH - RS + i]; if (n === 'wh') continue; toQ4(FR[n], 0, q); G.fq.set(q, i * 4); } G.fq.subarray(4, 8).forEach((x, i) => { q[i] = x; }); toQ4(FR.f2a, 0, r); glideQ(q, r, .5); toM3(q, M, 0); toQ4(M, 0, q); G.fq.set(q, 8);
+    /* and round somebody: the arms go forwards, the fingers close in front like two big hands; the upper side looks outwards */
+    const low = v => { const c = Math.cos(-.76), d = Math.sin(-.76); return [v[0], v[1] * c - v[2] * d, v[1] * d + v[2] * c]; }, round = (d0, d1, n1) => turnTo(d0, UPN, low(d1), low(n1));   // (somebody who hugs stands upright, so what is forwards for the others is downwards for the chest)
+    const ha = [[-.12, -.10, -.98], [-.12, -.24, -.95], [-.10, -.40, -.90], [-.06, -.60, -.79]], hb = [[-.90, -.10, -.42], [-.87, -.26, -.40], [-.80, -.44, -.38], [-.66, -.66, -.34]], HU = { wu: round(sub(WE, WS), [.78, .10, -.62], [.50, .30, .80]), wf: round(sub(WW, WE), [.10, -.06, -.99], [.93, .34, .10]) };
+    fc.forEach((f, i) => { HU['f' + (i + 1) + 'a'] = round(sub(f.m, WW), ha[i], [.94, .20, -.20]); HU['f' + (i + 1) + 'b'] = round(sub(f.t, f.m), hb[i], [.52, .16, -.84]); });
+    for (let i = 0; i < NW; i++) { const n = SIDE[SH - RS + i]; if (n === 'wh') continue; toQ4(HU[n], 0, q); G.hq.set(q, i * 4); } G.hq.subarray(4, 8).forEach((x, i) => { q[i] = x; }); toQ4(HU.f2a, 0, r); glideQ(q, r, .5); G.hq.set(q, 8);
     fitBody(G, T, SP);
     return G;
   }
@@ -948,10 +1046,11 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     if (S) G.low = Math.max(...legs.map(l => l.h[1] - l.foot - (l.a + l.c) * .93));
     legs.forEach((l, n) => { const { h, f, a, c, D } = l; G.leg.set([a, c, Math.atan2(f[2] - h[2], f[1] - h[1]), Math.acos(clamp((a * a + D * D - c * c) / (2 * a * D), -1, 1)), Math.acos(clamp((a * a + c * c - D * D) / (2 * a * c), -1, 1)), S ? G.low + l.foot : f[1], f[2]], n * 9); });
     /* sitting: the body leans back until the front legs are nearly straight, its seat comes down to the ground, the tail lies on the ground in a bow */
-    const lean = T.baby ? .80 : .73, c = Math.cos(lean), s = Math.sin(lean), py = J[1], pz = J[2], turned = p => [p[0], c * (p[1] - py) - s * (p[2] - pz) + py, s * (p[1] - py) + c * (p[2] - pz) + pz]; let seat = 1e9; for (let r = 14; r < 17; r += .5) { const q = SP.at(r); seat = Math.min(seat, turned(carried(spineW(r), add(q.c, mul(q.up, -q.d))))[1]); }
-    const down = seat - G.low - .02, sh = turned(legs[0].h), hip = turned(legs[1].h), bones = S ? CHILD : null, tail = [], Zs = G.sit = { lean, down, knee: T.baby ? .42 : .30, sole: 1.00, round: T.baby ? .26 : .20, hip: T.baby ? 0 : .18, tail };
+    const lean = T.baby ? .80 : .73, py = J[1], pz = J[2], tilt = a => { const c = Math.cos(a), s = Math.sin(a); return p => [p[0], c * (p[1] - py) - s * (p[2] - pz) + py, s * (p[1] - py) + c * (p[2] - pz) + pz]; }, turned = tilt(lean); let seat = 1e9; for (let r = 14; r < 17; r += .5) { const q = SP.at(r); seat = Math.min(seat, turned(carried(spineW(r), add(q.c, mul(q.up, -q.d))))[1]); }
+    const down = seat - G.low - .02, sh = turned(legs[0].h), hip = turned(legs[1].h), bones = S ? CHILD : null, tail = [], prop = [], Zs = G.sit = { lean, down, prop, knee: T.baby ? .42 : .30, sole: 1.00, round: T.baby ? .26 : .20, hip: T.baby ? 0 : .18, tail };
     G.leg[7] = G.low + legs[0].foot; G.leg[8] = sh[2] - (T.baby ? .10 : .12); G.leg[16] = G.low + legs[1].foot * .42; G.leg[17] = hip[2] - .06;
-    { let q = turned(at(BI.t0, j3(BI.t0))), sum = lean; q[1] -= down; for (let i = 0; i < 9; i++) { const b = BI.t0 + i, n = i < 8 ? at(b, j3(b + 1)) : null, m = at(b, j3(b)), r = n ? sub(n, m) : [0, 0, 1], l = Math.hypot(r[1], r[2]) || 1, wide = i < 8 ? SP.at([19, 20.2, 21.4, 22.5, 23.6, 24.7, 25.8, 26.9][i]).d * (bones ? bones['t' + (i + 1)][1] : 1) : .03, e = clamp((G.low + wide * .92 - q[1]) / l, -.8, .8), a = n ? Math.atan2(r[1], r[2]) - Math.asin(e) - sum : 0; tail.push(a); sum += a; q = [0, q[1] + e * l, q[2] + Math.sqrt(1 - e * e) * l]; } }
+    for (const [tail, sit, down, lean] of [[Zs.tail, turned, Zs.down, Zs.lean], [prop, tilt(REAR), 0, REAR]]) { let q = sit(at(BI.t0, j3(BI.t0))), sum = lean; q[1] -= down; for (let i = 0; i < 9; i++) {   // (up on its hind legs it leans on its tail)
+      const b = BI.t0 + i, n = i < 8 ? at(b, j3(b + 1)) : null, m = at(b, j3(b)), r = n ? sub(n, m) : [0, 0, 1], l = Math.hypot(r[1], r[2]) || 1, wide = i < 8 ? SP.at([19, 20.2, 21.4, 22.5, 23.6, 24.7, 25.8, 26.9][i]).d * (bones ? bones['t' + (i + 1)][1] : 1) : .03, e = clamp((G.low + wide * .92 - q[1]) / l, -.8, .8), a = n ? Math.atan2(r[1], r[2]) - Math.asin(e) - sum : 0; tail.push(a); sum += a; q = [0, q[1] + e * l, q[2] + Math.sqrt(1 - e * e) * l]; } }
     return Zs;
   }
   const turnTo = (d0, n0, d1, n1) => { const fr = (d, n) => { d = norm(d); n = norm(sub(n, mul(d, dot(n, d)))); return [d, n, cross(d, n)]; }, A = fr(d0, n0), C = fr(d1, n1), o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(C[0][i] * A[0][j] + C[1][i] * A[1][j] + C[2][i] * A[2][j]); return o; };   // the turn that takes one direction and facing to another
@@ -965,27 +1064,34 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   function tuckBones() { const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0], o = []; for (let i = 0; i < NB; i++) o.push(I); for (const k in LEG) { let m = I; LEG[k].b.forEach((b, i) => { m = mm(m, about(LEG[k].j[i], i ? rx(TUCK[k][i]) : mm(rz(TUCK[k][4]), rx(TUCK[k][0])))); o[BI[b]] = m; o[BI[b + 'L']] = flipX(m); }); } return o; }
   /* ================================================= many dragons =================================================
      A dragon is only what the others know of it (its tribe, its pose, ...); what it needs for being drawn hangs on it unseen, as d.own */
-  const numbers = G => ({ G, v: new Float64Array(19).fill(NaN), K: new Float64Array(NB * 12), m: new Float32Array(NB * 12), root: new Float64Array(12), up: new Float64Array(3), wing: new Float64Array(24), arm: new Float64Array(NW * 12), ear: 0, skin: new Float32Array(G.skin.n * 7), moved: true, fold: 0, tuck: 0, bil0: 0, bil1: 0, blink: 0 });
-  function make(o) { const d = Object.assign({ tribe: 'sky', light: 0, baby: 0, pose: {}, hide: 0, flash: 0, warm: 0, shown: true }, o); Object.defineProperty(d, 'own', { value: null, writable: true, enumerable: false }); return d; }
+  const numbers = G => ({ G, v: new Float64Array(21).fill(NaN), K: new Float64Array(NT * 12), m: new Float32Array(WIDTH * 4), face: new Float64Array(NF), when: -9, earUp: 0, mask: 0, loose: 0, flow: null, hover: 0, eyes: 0, go: new Float64Array(7).fill(NaN), root: new Float64Array(12), up: new Float64Array(3), wing: new Float64Array(24), arm: new Float64Array(NW * 12), ear: 0, skin: new Float32Array(G.skin.n * 7), moved: true, fold: 0, tuck: 0, bil0: 0, bil1: 0, blink: 0 });
+  function make(o) { const d = Object.assign({ tribe: 'sky', light: 0, baby: 0, pose: {}, hide: 0, flash: 0, warm: 0, shown: true, look: null, mask: null, loose: 0, ribbon: null }, o); if (d.mask || d.ribbon) gear(); Object.defineProperty(d, 'own', { value: null, writable: true, enumerable: false }); return d; }
   /* gives a dragon what it needs, or other skins when it has become one of another tribe */
   function fit(d) {
     let o = d.own; if (o && o.tribe === d.tribe && o.light === d.light && o.baby === d.baby) return o;
     const G = get(d.tribe, d), was = o; if (!was || was.G !== G) {
-      o = numbers(G); o.sets = null; o.tex = was ? was.tex : null; o.turn = 0; o.sent = false; o.at = new Float64Array(18); o.lamp = was ? was.lamp : { old: new Float32Array(PAST), q: new Float32Array(4), i: 0, rest: 0, f: 0, when: -9 }; if (was) for (const s of was.sets || []) { gl.deleteVertexArray(s.v); gl.deleteBuffer(s.b); }
+      o = numbers(G); o.sets = null; o.tex = was ? was.tex : null; o.turn = 0; o.sent = false; o.at = new Float64Array(25); o.lamp = was ? was.lamp : { old: new Float32Array(PAST), q: new Float32Array(4), i: 0, rest: 0, f: 0, when: -9 }; if (was) for (const s of was.sets || []) { gl.deleteVertexArray(s.v); gl.deleteBuffer(s.b); }
       if (d.own === undefined) Object.defineProperty(d, 'own', { value: o, writable: true, enumerable: false }); else d.own = o;
     }
     o.tribe = d.tribe; o.light = d.light; o.baby = d.baby; return o;
   }
   /* its bones as they are now (worked out once, however often somebody asks) */
-  function posed(d) { const o = fit(d); take(o, d.pose); if (o.moved) { bones(o); o.moved = false; o.sent = false; } return o; }
+  function posed(d) { const o = fit(d); take(o, d.pose); going(o); feel(o, d.pose, 0); const k = d.mask ? 1 : 0, l = k ? clamp(+d.loose || 0, 0, 1) : 0; if (k !== o.mask || l !== o.loose) { o.mask = k; o.loose = l; o.moved = true; } if (o.moved) { bones(o); o.moved = false; o.sent = false; } return o; }
   /* hands this moment's bones and wings to the graphics chip. Done before anything of the picture is drawn, and into one of three copies in turn, so that nothing the chip is still reading is ever written over */
   function ready(d) {
-    const o = posed(d); if (o.G.T.stripes) lamp(o, d.flash); if (o.sent) return d; stretch(o);
-    if (!o.tex) { o.tex = []; for (let i = 0; i < 3; i++) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, NB * 3, 1); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); o.tex.push(t); } }
+    const o = posed(d); fresh = true; if (o.G.T.stripes) lamp(o, d.flash); if (d.mask || d.ribbon) { gear(); if (d.ribbon && SPK.time !== (o.flow ? o.flow.when : -99)) o.sent = false; } if (o.sent) return d; stretch(o); if (d.ribbon) stream(o);
+    if (!o.tex) { o.tex = []; for (let i = 0; i < 3; i++) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, WIDTH, 1); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); o.tex.push(t); } }
     if (!o.sets) o.sets = ownSkins(o.G);
-    const n = o.turn = (o.turn + 1) % 3; gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, o.tex[n]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NB * 3, 1, gl.RGBA, gl.FLOAT, o.m); gl.activeTexture(gl.TEXTURE0);
+    const n = o.turn = (o.turn + 1) % 3; gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, o.tex[n]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, d.ribbon ? WIDTH : NT * 3, 1, gl.RGBA, gl.FLOAT, o.m); gl.activeTexture(gl.TEXTURE0);
     gl.bindBuffer(gl.ARRAY_BUFFER, o.sets[n].b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, o.skin); gl.bindBuffer(gl.ARRAY_BUFFER, null);
-    const a = o.at; for (let i = 0; i < 12; i++) a[i] = o.root[i]; for (let i = 0; i < 3; i++) a[12 + i] = o.v[i]; a[15] = o.tuck; a[16] = o.blink; o.sent = o.ever = true; return d;   // (kept for the drawing: from here on the pose may change again)
+    const a = o.at; for (let i = 0; i < 12; i++) a[i] = o.root[i]; for (let i = 0; i < 3; i++) a[12 + i] = o.v[i]; a[15] = o.tuck; const F = o.face, H = Math.max(o.v[19], F[17]), Z = sst(.7, 1, F[2]); a[16] = Math.max(H * .58, F[2] * (o.G.T.baby ? .74 - .13 * Z : .62), o.blink); a[17] = F[3] * (1 - o.blink);
+    a[18] = H > 0 ? lerp(-1.1, .03, H) : F[4] > 0 ? lerp(-1.1, -.24 + .64 * Z, F[4]) : -9; a[21] = .45 * H - .30 * Z * (1 - H); a[24] = Math.min(1, 2.5 * (H + F[2] + F[4]));   // (somebody who hugs or laughs shuts its eyes to little arches, somebody asleep to little bowls)
+    gazing(o, a); a[19] = 1 / (1 + F[5]); a[20] = Math.max(o.G.T.baby ? 1 : 0, F[6]); o.sent = o.ever = true; return d;   // (kept for the drawing: from here on the pose may change again)
+  }
+  /* how fast it moves, from where it was in the last picture. o.go: speed in x, y, z (evened out), then that place, then the time. o.hover: how much it just hangs in the air */
+  function going(o) {
+    const g = o.go, t = SPK.time - g[6]; if (t === 0) return; const v = o.v, k = t > 0 && t < .5 ? 1 - Math.exp(-t * 8) : 0, j = !k || Math.abs(v[0] - g[3]) + Math.abs(v[1] - g[4]) + Math.abs(v[2] - g[5]) > 40 * t + 3; for (let c = 0; c < 3; c++) { g[c] = j ? 0 : g[c] + ((v[c] - g[3 + c]) / t - g[c]) * k; g[3 + c] = v[c]; } g[6] = SPK.time;
+    const h = v[9] >= 1 ? 1 - sst(2.5, 8, Math.hypot(g[0], g[1], g[2])) : 0, n = k ? o.hover + (h - o.hover) * (1 - Math.exp(-t * 1.6)) : j && t > 0 ? 0 : o.hover; if (n !== o.hover) { o.hover = n < .002 ? 0 : n; o.moved = true; }
   }
   /* a SeaWing's lights: the tail shows now what `flash` was a moment ago at the head, so every change of it runs down the body as a wave of light */
   const RUN = .40, PAST = 64; function lamp(o, f) {
@@ -1000,18 +1106,38 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     SPK.use(P); const a = o.at, c = SPK.cam; if (sheet) { gl.uniform4f(P.u('uB0'), a[0], a[1], a[2], a[3]); gl.uniform4f(P.u('uB1'), a[4], a[5], a[6], a[7]); gl.uniform4f(P.u('uB2'), a[8], a[9], a[10], a[11]); }
     else { gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, o.tex[o.turn]); gl.uniform1i(P.u('uBn'), 14); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(P.u('uTuck'), a[15]); } gl.uniform3f(P.u('uOrg'), a[12] - c[0], a[13] - c[1], a[14] - c[2]);
   }
+  /* d.look: colours of its own. The child chooses a few; everything else (the dark back, the pale tip of a horn, the glow inside a wing) is worked out from them so that any choice goes together. Kept until something in it changes */
+  const PARTS = ['body', 'second', 'belly', 'wing', 'horn'], WHITE = [.90, .88, .84], lum = c => .30 * c[0] + .59 * c[1] + .11 * c[2];
+  function dress(o, L) {
+    const D = o.dress || (o.dress = { key: new Float64Array(PARTS.length * 3 + 2).fill(NaN), T: null, pat: [0, 0, 0], pat2: [0, 0, 0], wpat: [0, 0, 0], wpat2: [0, 0, 0], n: 0 }), key = D.key; let same = D.G === o.G; const see = (i, x) => { if (key[i] !== x) { key[i] = x; same = false; } };
+    for (let i = 0; i < PARTS.length; i++) { const c = L[PARTS[i]]; for (let k = 0; k < 3; k++) see(i * 3 + k, c ? +c[k] || 0 : -1); } see(15, clamp(Math.round(+L.pattern || 0), 0, 5)); if (same) return D; D.G = o.G;
+    const T0 = o.G.T, T = D.T = Object.assign({}, T0), pick = n => { const c = L[n]; if (!c) return null; const x = [0, 1, 2].map(k => clamp(+c[k] || 0, 0, 1)), l = lum(x); return x.map(v => clamp(l + (v - l) * .93, .012, .86)); }, soft = (c, k) => { const l = Math.max(lum(c), .001), q = c.map(v => l * Math.pow(v / l, 1.25)); return q.map(v => clamp(v * k, .004, .9)); };   // (soft: darker, and a little richer in colour, as shade is)
+    const body = pick('body'), second = pick('second'), belly = pick('belly'), wing = pick('wing'), horn = pick('horn');
+    if (body) { const tint = second || body; T.side = body; T.mid = soft(mix(body, tint, .06), .56); T.back = soft(mix(body, tint, .16), .24); T.shift = 0; if (!belly) T.belly = mix(body, WHITE, .62); if (!second) T.accent = mix(body, WHITE, .35); if (T0.baby) T.back = mix(T.back, T.mid, .5); }
+    if (belly) T.belly = belly; if (second) T.accent = second; if (horn) { T.horn = soft(horn, .30); T.hornTip = mix(horn, WHITE, .42); }
+    if (wing) { T.gold = wing; T.deep = soft(wing, .34); T.membEdge = soft(wing, .16); }
+    /* the pattern must stand out from what it lies on, whatever was chosen. White dots on a pale pink dragon: the pink gets deeper; orange flames on red wings: the flames get yellower. [pattern, ground] */
+    const lighter = (c, l) => { const m = Math.max(c[0], c[1], c[2], .02); let lo = 0, hi = 1, x = c; for (let i = 0; i < 9; i++) { const p = (lo + hi) / 2; x = c.map(v => .88 * Math.pow(Math.max(v, .004) / m, p)); if (lum(x) > l) lo = p; else hi = p; } return x; };   // (a colour as light as l, going from red over orange to yellow, from blue to sky blue, and to white only at the very end)
+    const apart = (c, on) => {
+      const a = lum(c) + .03, b = lum(on) + .03, far = a > b ? a / b : b / a, h = Math.hypot(c[0] / a - on[0] / b, c[1] / a - on[1] / b, c[2] / a - on[2] / b), want = h > 1.7 ? 1.7 : 2.9; if (far >= want) return [c, on];
+      if (a >= b) return b * want - .03 < .62 ? [lighter(c, b * want - .03), on] : [c, soft(on, Math.max(.1, (a / want - .03) / Math.max(b - .03, .01)))]; return b / want - .03 > .006 ? [soft(c, (b / want - .03) / Math.max(a - .03, .005)), on] : [lighter(c, b * want + .06), on]; };
+    const n = D.n = key[15], hot = c => lighter(c, Math.min(.60, lum(c) * 1.45 + .06));
+    if (n) { const p = second || (body ? soft(body, .3) : T0.accent), A = apart(p, T.side), B = apart(p, T.gold); D.pat = A[0]; D.pat2 = hot(A[0]); D.wpat = B[0]; D.wpat2 = hot(B[0]); if (A[1] !== T.side) { T.side = A[1]; T.mid = soft(T.side, .62); T.back = soft(T.side, .30); } if (B[1] !== T.gold) { T.gold = B[1]; T.deep = soft(T.gold, .40); T.membEdge = soft(T.gold, .20); } }
+    return D;
+  }
   /* its colours, and the light of its own fire and stripes */
   function look(P, o, d, sheet) {
-    const T = o.G.T, w = clamp(+d.warm || 0, 0, 1); gl.uniform4f(P.u('uFeat'), T.stripes || 0, T.stars || 0, T.shift || 0, o.baby ? 1 : 0); c3(P, 'uAcc', T.accent); if (T.stripes) gl.uniform4fv(P.u('uFlash'), o.lamp.q); else gl.uniform4f(P.u('uFlash'), 0, 0, 0, 0);
+    const L = d.look, own = L ? dress(o, L) : null, T = own ? own.T : o.G.T, w = clamp(+d.warm || 0, 0, 1); gl.uniform4f(P.u('uFeat'), T.stripes || 0, T.stars || 0, T.shift || 0, o.baby ? 1 : 0); c3(P, 'uAcc', T.accent); if (T.stripes) gl.uniform4fv(P.u('uFlash'), o.lamp.q); else gl.uniform4f(P.u('uFlash'), 0, 0, 0, 0);
     if (w > 0) { spot(d, d.warmAt || 'mouth', here); const k = d.warmAt ? .3 : 1.3, c = SPK.cam; gl.uniform4f(P.u('uWarm'), here.p[0] + here.f[0] * k - c[0], here.p[1] + here.f[1] * k - c[1], here.p[2] + here.f[2] * k - c[2], w * 9); c3(P, 'uWarmCol', d.warmColor || FIRE); } else gl.uniform4f(P.u('uWarm'), 0, 0, 0, 0);
-    if (sheet) { c3(P, 'uDeep', T.deep); c3(P, 'uGold', T.gold); c3(P, 'uEdge', T.membEdge); } else { c3(P, 'uBack', T.back); c3(P, 'uMid', T.mid); c3(P, 'uSide', T.side); c3(P, 'uBelly', T.belly); c3(P, 'uHorn', T.horn); c3(P, 'uHornTip', T.hornTip); c3(P, 'uEye', T.eye); c3(P, 'uEye2', T.eye2); gl.uniform1f(P.u('uBlink'), o.at[16]); }
+    if (P.pat) { const n = own ? own.n : 0; if (n) { const a = sheet ? own.wpat : own.pat; gl.uniform4f(P.u('uPat'), a[0], a[1], a[2], n); c3(P, 'uPat2', sheet ? own.wpat2 : own.pat2); } else gl.uniform4f(P.u('uPat'), 0, 0, 0, 0); if (own && L.second) c3(P, 'uFin', T.accent); else gl.uniform3f(P.u('uFin'), -1, -1, -1); }
+    if (sheet) { c3(P, 'uDeep', T.deep); c3(P, 'uGold', T.gold); c3(P, 'uEdge', T.membEdge); } else { c3(P, 'uBack', T.back); c3(P, 'uMid', T.mid); c3(P, 'uSide', T.side); c3(P, 'uBelly', T.belly); c3(P, 'uHorn', T.horn); c3(P, 'uHornTip', T.hornTip); c3(P, 'uEye', T.eye); c3(P, 'uEye2', T.eye2); const a = o.at; gl.uniform3f(P.u('uBlink'), a[16], a[21], a[24]); gl.uniform2f(P.u('uGaze'), a[22], a[23]); gl.uniform4f(P.u('uEyeK'), a[17], a[18], a[19], a[20]); }
   }
   const FIRE = [1.0, .42, .10], here = { p: [0, 0, 0], f: [0, 0, 0], u: [0, 0, 0] };
   const bodyOf = o => { gl.bindVertexArray(o.G.body.vao); gl.drawElements(gl.TRIANGLES, o.G.body.n, gl.UNSIGNED_SHORT, 0); }, skinOf = o => { gl.disable(gl.CULL_FACE); gl.bindVertexArray(o.sets[o.turn].v); gl.drawElements(gl.TRIANGLES, o.G.memb.n, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE); };
   function draw(d) {
     let o = d.own; if (!o || !o.ever) { ready(d); o = d.own; }
-    if (SPK.pass === 'shadow') { const h = clamp(+d.hide || 0, 0, 1), thin = h >= .02 && veiled[0] ? 1 : 0, S = thin ? veiled : prog; start(S[2], o, 0); if (thin) gl.uniform1f(S[2].u('uThin'), h * .62); bodyOf(o); start(S[3], o, 1); if (thin) gl.uniform1f(S[3].u('uThin'), h * .62); skinOf(o); gl.bindVertexArray(null); return; }
-    start(prog[0], o, 0); look(prog[0], o, d, 0); bodyOf(o); start(prog[1], o, 1); look(prog[1], o, d, 1); skinOf(o); gl.bindVertexArray(null);
+    if (SPK.pass === 'shadow') { const h = clamp(+d.hide || 0, 0, 1), thin = h >= .02 && veiled[0] ? 1 : 0, S = thin ? veiled : prog; start(S[2], o, 0); if (thin) gl.uniform1f(S[2].u('uThin'), h * .62); bodyOf(o); start(S[3], o, 1); if (thin) gl.uniform1f(S[3].u('uThin'), h * .62); skinOf(o); if (d.mask || d.ribbon) wear(d, o, 1); gl.bindVertexArray(null); return; }
+    const S = d.look && (+d.look.pattern > .5 || d.look.second) ? deco : prog; if (S === deco) patterns(); start(S[0], o, 0); look(S[0], o, d, 0); bodyOf(o); start(S[1], o, 1); look(S[1], o, d, 1); skinOf(o); if (d.mask || d.ribbon) wear(d, o, 0); if (fresh) { fresh = false; if (lost.length) strays(); } gl.bindVertexArray(null);
   }
   /* one that is (partly) hidden: first only how far away it is, so that its inner parts do not show through each other, then its colours, with whatever is behind it shining through */
   function drawHidden(d) {
@@ -1022,11 +1148,123 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 0); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
 
+  /* ================================================= masks and scarves =================================================
+     The two captains wear them. Everything is made once for all: a big carved and painted mask of wood that sits round the face like the petals of a sunflower (the snout looks out, so its wearer can still talk), and a
+     scarf: a roll of cloth round the neck, and two ends that stream behind */
+  const MASKO = hp([0, .05, -.52]), VS_GEAR = VS_SKIN + `
+uniform vec4 uF0, uF1, uF2; uniform float uFree; out vec3 vRp, vN; out vec2 vUv; out vec4 vA, vC;   // uFree: it flies through the air on its own, turned as uF0 to uF2 say
+void main() {
+  vUv = aUv; vA = aA; vC = vec4(floor(aC.x * 255.0 + 0.5), aC.yzw);
+  if (vC.x > 1.5) {   // the end of a scarf: a smooth band through its places
+    int b = ${NT * 3} + int(aB.x) * ${NODES * 2}, i = int(clamp(floor(aUv.x), 0.0, ${NODES - 2}.0)); float t = aUv.x - float(i); vec4 p1 = texelFetch(uBn, ivec2(b + i * 2, 0), 0), p2 = texelFetch(uBn, ivec2(b + i * 2 + 2, 0), 0), s1 = texelFetch(uBn, ivec2(b + i * 2 + 1, 0), 0), s2 = texelFetch(uBn, ivec2(b + i * 2 + 3, 0), 0);
+    vec3 p0 = texelFetch(uBn, ivec2(b + max(i - 1, 0) * 2, 0), 0).xyz, p3 = texelFetch(uBn, ivec2(b + min(i + 2, ${NODES - 1}) * 2, 0), 0).xyz, m1 = (p2.xyz - p0) * 0.5, m2 = (p3 - p1.xyz) * 0.5, d = p2.xyz - p1.xyz, q2 = 3.0 * d - 2.0 * m1 - m2, q3 = m1 + m2 - 2.0 * d, side = normalize(mix(s1.xyz, s2.xyz, t) + 1e-5);
+    vRp = p1.xyz + t * (m1 + t * (q2 + t * q3)) + side * (aUv.y * mix(p1.w, p2.w, t)) + uOrg; vN = cross(m1 + t * (2.0 * q2 + 3.0 * t * q3), side);
+  } else if (uFree > 0.5) { vec4 p = vec4(aP, 1.0); vRp = vec3(dot(uF0, p), dot(uF1, p), dot(uF2, p)); vN = vec3(dot(uF0.xyz, aN), dot(uF1.xyz, aN), dot(uF2.xyz, aN)); } else { skin(); vRp = rp; vN = nw; }
+  gl_Position = uVP * vec4(vRp, 1.0);
+}`, FS_GEAR = `
+in vec3 vRp, vN; in vec2 vUv; in vec4 vA, vC; out vec4 outColor; uniform vec3 uMain;   // vA: colour (as its root) and how much of it is the captain's own, vC: what it is made of, bare wood, shade
+void main() {
+  vec3 V = normalize(-vRp), N = normalize(vN), alb = mix(vA.rgb * vA.rgb, uMain, vA.w), c; float sh = shadowAt(vRp, N);
+  if (vC.x > 0.5) {   // cloth: a pale border, light coming through
+    if (dot(N, V) < 0.0) N = -N; float e = vC.x > 1.5 ? smoothstep(0.80, 0.86, abs(vUv.y)) : 0.0, z = vC.x > 1.5 ? smoothstep(0.05, 0.10, abs(vUv.x - ${NODES - 2}.15) - 0.13) : 1.0, w = fwidth(vUv.x) * 60.0, th = vnoise(vUv * vec2(5.0, 3.0));
+    alb = mix(alb, vec3(0.86, 0.80, 0.66), max(e, 1.0 - z)) * (0.80 + 0.35 * th) * (1.0 - 0.14 * (1.0 - smoothstep(0.4, 1.2, w)) * (0.5 + 0.5 * sin(vUv.x * 150.0)));
+    c = lit(alb, N, V, vRp, 0.92, 0.015, vC.z, sh); c += alb * uSunCol * (0.35 * max(dot(-N, uSun), 0.0) * mix(0.4, 1.0, sh));
+  } else {   // wood: paint with the grain showing, rubbed off here and there
+    float g = vnoise(vUv * vec2(3.0, 34.0)) * 0.6 + vnoise(vUv * vec2(7.0, 90.0)) * 0.4, chip = smoothstep(0.80, 0.85, vnoise(vUv * vec2(9.0, 38.0) + 3.0)) * 0.7; vec3 raw = vec3(0.26, 0.13, 0.055) * (0.55 + 0.9 * g);
+    alb = mix(alb * (0.80 + 0.36 * g), raw, max(vC.y, chip * (1.0 - vC.y))); c = lit(alb, N, V, vRp, mix(0.42, 0.75, vC.y), 0.05, vC.z, sh);
+  }
+  outColor = vec4(finish(air(c, vRp)), 1.0);
+}`;
+  const OWN = { red: C('#d8201a'), blue: C('#1a63d8') }, ALIKE = { red: C('#c81a16'), blue: C('#1657c4'), gold: C('#e8a818'), green: C('#2a9a3c'), white: C('#e8e2d4') }, dyed = (list, c) => (typeof c === 'object' ? c : list[c] || list.red);   // (a colour of one's own [r, g, b] will do as well)
+  let things = null, fresh = false; const lost = [];
+  function gear() {
+    if (things) return things; const CREAM = [.90, .82, .62], GOLD = [.98, .62, .10], INK = [.022, .018, .024], WOOD = [.30, .16, .07], root = c => c.map(Math.sqrt), ON = [MASK, 1], M = new Pile(), D = Math.PI / 180;
+    /* flat pieces, each side with its own light, as cut with a knife. All places in head space; out: roughly which way it faces */
+    const tri = (P, a, b, c, out, col, main, raw, ao, uv) => { let n = norm(cross(sub(b, a), sub(c, a))); if (dot(n, out) < 0) { [b, c] = [c, b]; n = mul(n, -1); } const N = hd(n), r = root(col), k = [a, b, c].map(p => P.add(hp(p), N, ON, uv ? uv(p) : [p[1] * 1.6 + p[2], p[0] * 1.6 + p[2] * .6], [r[0], r[1], r[2], main || 0], [0, raw || 0, ao === undefined ? 1 : ao, 0, 0, 0, 0, 0])); P.i.push(...k); };
+    const poly = (P, q, out, ...o) => { for (let i = 1; i + 1 < q.length; i++) tri(P, q[0], q[i], q[i + 1], out, ...o); };
+    const plank = (P, q, thick, out, col, main, uv, both) => { const back = q.map(p => add(p, thick)), m = q.reduce((a, b) => add(a, mul(b, 1 / q.length)), [0, 0, 0]); poly(P, q, out, col, main, 0, 1, uv); poly(P, back, mul(out, -1), both ? mul(col, .8) : WOOD, both ? main : 0, both ? .18 : 1, .85, uv); q.forEach((a, i) => { const j = (i + 1) % q.length, o = sub(mul(add(a, q[j]), .5), m); poly(P, [a, q[j], back[j], back[i]], o, mul(col, .7), main * .7, .3, .9, uv); }); };
+    const button = (P, c, n, r, h, col, main) => { const s = norm(cross([0, 1, 0], n)), u = cross(n, s), m = 14, top = [], low = []; for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2, d = add(mul(s, Math.cos(a) * r), mul(u, Math.sin(a) * r)); top.push(add(add(c, d), mul(n, h))); low.push(add(add(c, mul(d, 1.04)), mul(n, -.10))); } poly(P, top, n, col, main); for (let i = 0; i < m; i++) { const j = (i + 1) % m; poly(P, [top[i], top[j], low[j], low[i]], sub(add(top[i], top[j]), mul(add(c, mul(n, h)), 2)), mul(col, .8), main); } };
+    /* the bowl round the snout: ten boards, two steps from the nose back to the rim */
+    const RINGS = [[-.90, .205, .190, .010], [-.66, .425, .415, .035], [-.24, .620, .640, .060]], at = (r, a) => { const [z, x, y, c] = RINGS[r]; return [Math.sin(a) * x, c + Math.cos(a) * y, z + (r === 2 ? .12 * (1 - Math.cos(a)) * .5 : 0)]; }, n = 10, A = i => (-116 + 232 * i / n) * D, inside = p => [p[0] * .87, .03 + (p[1] - .03) * .87, p[2] + .055];
+    for (let i = 0; i < n; i++) { const a = A(i), b = A(i + 1), m = (a + b) / 2, out = [Math.sin(m), Math.cos(m), -.6]; for (let r = 0; r < 2; r++) { const q = [at(r, a), at(r, b), at(r + 1, b), at(r + 1, a)]; poly(M, q, out, r ? [.8, .1, .1] : [.5, .1, .1], 1, 0, 1); poly(M, q.map(inside), mul(out, -1), WOOD, 0, 1, .45); }
+      const e = [at(2, a), at(2, b)]; poly(M, [e[0], e[1], inside(e[1]), inside(e[0])], [0, 0, 1], WOOD, 0, 1, .9);
+      { const f = norm(cross(sub(at(2, a), at(1, a)), sub(at(1, b), at(1, a)))), g = dot(f, out) < 0 ? mul(f, -1) : f, l = mix(at(1, a), at(1, b), .5), h = mul(g, .012); tri(M, add(at(2, a), h), add(at(2, b), h), add(mix(l, mix(at(2, a), at(2, b), .5), .42), h), out, i % 2 ? CREAM : GOLD, 0); } }   // (a row of pale and golden teeth along the rim)
+    for (const a of [A(0), A(n)]) for (let r = 0; r < 2; r++) poly(M, [at(r, a), at(r + 1, a), inside(at(r + 1, a)), inside(at(r, a))], [Math.sin(a) * .2, -1, 0], WOOD, 0, 1, .8);
+    { const pts = [], rr = []; for (let i = 0; i <= 14; i++) { pts.push(hp(add(at(0, (-122 + 244 * i / 14) * D), [0, 0, -.01]))); rr.push([.045, .045]); } const g = root(GOLD); tube(M, pts, rr, hd([0, 0, 1]), 7, ON, { mat: 0, a: () => [g[0], g[1], g[2], 0], uv: (t, a) => [t * 6, a], h: 1 }); }
+    /* the rays round it: long ones on top, short ones at the cheeks */
+    for (let i = 0; i < 9; i++) { const a = (-104 + 26 * i) * D, k = Math.cos(a), l = i === 4 ? .84 : lerp(.36, .66, (k + .25) / 1.25), w = lerp(.105, .15, (k + .25) / 1.25), c = at(2, a), o = norm([Math.sin(a), Math.cos(a), .22]), s = [Math.cos(a), -Math.sin(a), 0], b = add(c, mul(o, -.07)), at2 = (x, y) => add(add(b, mul(o, y)), mul(s, x)); plank(M, [at2(-w * .62, 0), at2(-w, l * .48), at2(-w * .55, l * .82), at2(0, l), at2(w * .55, l * .82), at2(w, l * .48), at2(w * .62, 0)], [0, 0, .045], [0, 0, -1], i % 2 ? CREAM : [.8, .1, .1], i % 2 ? 0 : 1, p => [dot(p, o) * 1.4 + i, dot(p, s) * 2.2], 1);   // (painted on both sides: whoever chases a captain sees which one it is)
+      const y0 = l * .30; poly(M, [at2(-w * .34, y0), at2(0, l * .74), at2(w * .34, y0), at2(0, l * .14)].map(p => add(p, [0, 0, -.012])), [0, 0, -1], i % 2 ? [.8, .1, .1] : GOLD, i % 2 ? 1 : 0); }
+    /* two staring eyes, a little crossed, and very cross brows */
+    for (const sd of [1, -1]) { const a = 41 * D * sd, p = [Math.sin(a) * .435, .035 + Math.cos(a) * .425, -.655], q = norm([Math.sin(a) * .74, Math.cos(a) * .62, -.86]), s = norm(cross([0, 1, 0], q)), u = cross(q, s), i = -sd * (s[0] > 0 ? 1 : -1); button(M, p, q, .215, .035, INK, 0); button(M, p, q, .178, .055, [.95, .93, .86], 0); button(M, add(p, add(mul(s, i * .050), mul(u, -.030))), q, .078, .068, INK, 0); button(M, add(p, add(mul(s, i * .078), mul(u, .005))), q, .020, .078, [.95, .95, .95], 0);
+      const e = (x, y, h) => add(add(p, add(mul(s, i * x), mul(u, y))), mul(q, h)); plank(M, [e(.25, .035, .13), e(.23, .125, .13), e(-.10, .285, .12), e(-.27, .315, .10), e(-.23, .195, .10)], mul(q, -.10), q, INK, 0); }
+    /* tusks at the corners of the mouth */
+    for (const sd of [1, -1]) { const g = root([.88, .82, .66]); spike(M, hp([sd * .19, -.075, -.86]), hd(norm([sd * .75, -.10, -.60])), hd([sd * .10, .95, -.10]), .34, [.050, .050], [0, 0, 1], 7, 7, ON, { mat: 0, a: () => [g[0], g[1], g[2], 0], uv: (t, a) => [t * 2, a], h: 1, pow: .6 }); }
+    /* the strap round the back of the head, tied in a big bow: whoever wants to loosen it aims at that */
+    { const pts = [], rr = [], g = root([.20, .10, .045]), y = root(GOLD), k = (p, r, col, side) => tube(M, p.map(hp), p.map((_, i) => typeof r === 'function' ? r(i / (p.length - 1)) : r), side || hd([0, 1, 0]), 6, ON, { mat: 0, a: () => [col[0], col[1], col[2], 0], uv: (t, a) => [t * 3, a], h: 1, li: .2 }); for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI; pts.push([Math.cos(a) * .60, .075 + .03 * Math.sin(a), -.18 + .43 * Math.sin(a)]); } k(pts, [.020, .055], g);
+      for (const sd of [1, -1]) { const l = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI * 2; l.push([sd * (.23 - .23 * Math.cos(a)), .125 + .125 * Math.sin(a) + .05 * (1 - Math.cos(a)), .29 + .07 * Math.sin(a / 2)]); } k(l, [.022, .078], y); k([[0, .11, .28], [sd * .07, -.02, .34], [sd * .16, -.18, .37], [sd * .22, -.36, .35]], t => [.018, .070 * (1 + .5 * t)], y); } button(M, [0, .12, .28], [0, 0, 1], .075, .075, GOLD, 0); }
+    /* the scarf: two turns round the neck, a knot, and its two ends. For a thick neck and for a slim one */
+    const scarf = bulk => { const P = new Pile(), SP = makeSpine(bulk ? { bulk: 1 } : {}), m = 18, own = [1, 0, 0, 1]; for (const [r0, tilt, fat] of [[6.05, .34, .098], [6.75, -.26, .088]]) { const pts = [], ws = [], rr = []; for (let i = 0; i <= m; i++) { const a = i / m * Math.PI * 2, r = r0 + tilt * Math.cos(a + .5), q = SP.at(r), e = Math.cos(a); pts.push(add(q.c, add([Math.sin(a) * (q.w + .030), 0, 0], mul(q.up, e * ((e > 0 ? q.u : q.d) + .030))))); ws.push(spineW(r)); rr.push([fat * (1 + .10 * Math.sin(a * 3)), fat * .72]); } const q = SP.at(r0); tube(P, pts, rr, q.tan, 7, i => ws[i], { mat: 1, a: () => own, uv: (t, a) => [t * 6, a * 3 - 1.5], h: 1 }); }
+      const q = SP.at(6.4), k = add(q.c, add([-(q.w + .07) * .36, 0, 0], mul(q.up, (q.u + .07) * .97))), w = spineW(6.4); spike(P, add(k, mul(q.tan, -.10)), norm(add(q.tan, mul(q.up, .2))), [0, 0, 0], .26, [.12, .10], [1, 0, 0], 7, 5, w, { mat: 1, a: () => own, pow: .35, uv: (t, a) => [t, a], h: 1 });
+      const L = (NODES - 1) * 3; for (let e = 0; e < 2; e++) { const k0 = P.k; for (let i = 0; i <= L; i++) for (let j = 0; j < 3; j++) { const x = j - 1, u = i / L * (NODES - 1); P.add([0, 0, 0], [0, 1, 0], [e, 1], [i === L ? (x ? u : u - .75) : Math.min(u, x ? 9 : NODES - 1.75), x], own, [2, 0, 1, 0, 0, 0, 0, 0]); } for (let i = 0; i < L; i++) for (let j = 0; j < 2; j++) { const a = k0 + i * 3 + j; P.i.push(a, a + 3, a + 4, a, a + 4, a + 1); } }
+      const G = toGpu(P); G.knot = k; G.w = w; return G; };
+    /* (the ends of a scarf ride on no bone: where one says which bone, theirs says which end) */
+    const g0 = SPK.program(VS_GEAR, FS_GEAR), g1 = SPK.program(VS_GEAR, 'in vec3 vRp; out vec4 outColor; void main() { outColor = vec4(1.0); }'); return things = { P: [g0, g1], mask: toGpu(M), scarf: [scarf(0), scarf(1)] };
+  }
+  function wear(d, o, shadow) {
+    const g = gear(), P = g.P[shadow]; start(P, o, 0); gl.uniform1f(P.u('uFree'), 0); const one = m => { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); };
+    if (d.mask) { if (!shadow) c3(P, 'uMain', dyed(OWN, d.mask)); one(g.mask); } if (d.ribbon) { if (!shadow) c3(P, 'uMain', dyed(ALIKE, d.ribbon)); gl.disable(gl.CULL_FACE); one(g.scarf[o.G.T.bulk ? 1 : 0]); gl.enable(gl.CULL_FACE); }
+  }
+  /* the two ends of a scarf. Each is a row of places a hand's breadth apart: the first is tied to the knot, every other one goes on as it went, is held back by the air and pulled down by its weight, and may not be further from its neighbour than the cloth allows. So
+     it streams behind in flight, flutters, and hangs down over the shoulder when its wearer stands still */
+  const LONG = [.53, .40], kn = [0, 0, 0], ax = [0, 0, 0], sideway = [0, 0, 0], fw = [0, 0, 0], upw = [0, 0, 0], spine0 = [0, 0, 0], spine1 = [0, 0, 0], DOWN = [0, -1, 0];
+  function stream(o) {
+    const G = o.G, R = o.root, sc = o.v[17] || 1, S = things.scarf[G.T.bulk ? 1 : 0], fl = o.flow || (o.flow = { x: new Float64Array(NODES * 6), y: new Float64Array(NODES * 6), when: -99, at: new Float64Array(3) }), dt0 = SPK.time - fl.when, X = fl.x, Y = fl.y, V = o.v, m = o.m, t = SPK.time;
+    kn[0] = kn[1] = kn[2] = 0; for (let i = 0; i < S.w.length; i += 2) carryTo(o, S.w[i], S.knot, null, 0, 1, S.w[i + 1], kn); for (let c = 0; c < 3; c++) { kn[c] += V[c]; sideway[c] = R[c * 4] / sc; upw[c] = R[c * 4 + 1] / sc; fw[c] = -R[c * 4 + 2] / sc; spine0[c] = spine1[c] = V[c]; } carryTo(o, BI.chest, BACK0, null, 0, 1, 1, spine0); carryTo(o, BI.pel, BACK1, null, 0, 1, 1, spine1);
+    const far = Math.hypot(kn[0] - fl.at[0], kn[1] - fl.at[1], kn[2] - fl.at[2]), anew = !(dt0 >= 0 && dt0 < .6) || far > 9, sp = dt0 > 0 && !anew ? far / dt0 : 0; fl.speed = lerp(fl.speed || 0, sp, anew ? 1 : clamp(dt0 * 6, 0, 1)); fl.when = t; for (let c = 0; c < 3; c++) fl.at[c] = kn[c];
+    const steps = anew ? 60 : dt0 > .034 ? 2 : 1, dt = anew ? .03 : Math.min(dt0, .1) / steps, ux = spine1[0] - spine0[0], uy = spine1[1] - spine0[1], uz = spine1[2] - spine0[2], uu = ux * ux + uy * uy + uz * uz || 1, girth = (G.T.bulk ? 1.15 : 1) * sc; if (dt > 0) for (let q = 0; q < steps; q++) for (let e = 0; e < 2; e++) {
+      const b = e * NODES * 3, L = LONG[e] * sc; if (anew && !q) for (let i = 0; i < NODES; i++) { X[b + i * 3] = Y[b + i * 3] = kn[0] - sideway[0] * i * L * .5 - fw[0] * i * L * .3; X[b + i * 3 + 1] = Y[b + i * 3 + 1] = kn[1] - i * L * .7; X[b + i * 3 + 2] = Y[b + i * 3 + 2] = kn[2] - sideway[2] * i * L * .5 - fw[2] * i * L * .3; } for (let c = 0; c < 3; c++) X[b + c] = Y[b + c] = kn[c];
+      const hold = Math.exp(-dt * 3.2), blow = Math.min(fl.speed, 26) * .55 + .25;
+      for (let i = 1; i < NODES; i++) {   // on as it went, held back by the air, fluttering, falling
+        const k = b + i * 3, w = blow * dt * dt * (1.5 + i * .75), f = Math.sin(t * (8.5 + e * 1.7) - i * .95 + e * 2) * w, g = Math.sin(t * 5.3 - i * .7 + e) * w * .8, x = X[k], y = X[k + 1], z = X[k + 2]; X[k] += (x - Y[k]) * hold + sideway[0] * g + upw[0] * f; X[k + 1] += (y - Y[k + 1]) * hold + sideway[1] * g + upw[1] * f - 6.5 * dt * dt; X[k + 2] += (z - Y[k + 2]) * hold + sideway[2] * g + upw[2] * f; Y[k] = x; Y[k + 1] = y; Y[k + 2] = z; }
+      for (let n = 0; n < 5; n++) for (let i = 1; i < NODES; i++) {   // as long as the cloth is, without sharp bends, and not through the back
+        const k = b + i * 3; if (i > 1) for (let c = 0; c < 3; c++) X[k + c] += (2 * X[k - 3 + c] - X[k - 6 + c] - X[k + c]) * .05;
+        let x = X[k] - X[k - 3], y = X[k + 1] - X[k - 2], z = X[k + 2] - X[k - 1]; const l = Math.sqrt(x * x + y * y + z * z) || 1, h = (l - L) / l * (i > 1 ? .5 : 1); if (i > 1) { X[k - 3] += x * h; X[k - 2] += y * h; X[k - 1] += z * h; } X[k] -= x * h; X[k + 1] -= y * h; X[k + 2] -= z * h;
+        x = X[k] - spine0[0]; y = X[k + 1] - spine0[1]; z = X[k + 2] - spine0[2]; const a = clamp((x * ux + y * uy + z * uz) / uu, -.25, 1), r = (.70 - .16 * a) * girth; x -= ux * a; y -= uy * a; z -= uz * a; const m = Math.sqrt(x * x + y * y + z * z) || 1; if (m < r) { const j = (r - m) / m; X[k] += x * j; X[k + 1] += y * j; X[k + 2] += z * j; }
+        if (V[9] < .5 && X[k + 1] < V[1] + .05) X[k + 1] = V[1] + .05; }
+    }
+    for (let e = 0; e < 2; e++) for (let i = 0; i < NODES; i++) {   // handed over with the bones: where, how wide, and which way it is wide
+      const b = e * NODES * 3 + i * 3, a = e * NODES * 3 + Math.max(i - 1, 0) * 3, c = e * NODES * 3 + Math.min(i + 1, NODES - 1) * 3, at = (NT * 3 + e * NODES * 2 + i * 2) * 4; let tx = X[c] - X[a], ty = X[c + 1] - X[a + 1], tz = X[c + 2] - X[a + 2]; const l = 1 / (Math.sqrt(tx * tx + ty * ty + tz * tz) || 1); tx *= l; ty *= l; tz *= l;
+      const h = Math.abs(tx * upw[0] + ty * upw[1] + tz * upw[2]), tw = Math.sin(t * 2.3 - i * .55 + e * 1.8) * .55 * Math.min(1, i * .3); let x = sideway[0] * (1 - h) + fw[0] * h, y = sideway[1] * (1 - h) + fw[1] * h, z = sideway[2] * (1 - h) + fw[2] * h; const d = x * tx + y * ty + z * tz; x -= tx * d; y -= ty * d; z -= tz * d; const n = 1 / (Math.sqrt(x * x + y * y + z * z) || 1), s = Math.sin(tw) * n, k = Math.cos(tw) * n;
+      m[at] = X[b] - V[0]; m[at + 1] = X[b + 1] - V[1]; m[at + 2] = X[b + 2] - V[2]; m[at + 3] = (i ? .20 - .02 * e : .09) * sc; m[at + 4] = x * k + (ty * z - tz * y) * s; m[at + 5] = y * k + (tz * x - tx * z) * s; m[at + 6] = z * k + (tx * y - ty * x) * s; m[at + 7] = 1;
+    }
+  }
+  const BACK0 = [0, 1.98, -.60], BACK1 = [0, 1.90, 1.60];
+  /* the mask comes off and spins away through the air, on its own: it is drawn until it is gone, whoever wore it */
+  function toss(d) {
+    if (!d.mask) return null; const o = posed(d), c = d.mask, g = gear(), F = o.flow, b = MASK * 12, m = new Float64Array(9), p = [0, 0, 0]; for (let r = 0; r < 3; r++) { for (let k = 0; k < 3; k++) m[r * 3 + k] = o.m[b + r * 4 + k]; p[r] = o.m[b + r * 4] * MASKO[0] + o.m[b + r * 4 + 1] * MASKO[1] + o.m[b + r * 4 + 2] * MASKO[2] + o.m[b + r * 4 + 3] + o.v[r]; }
+    const R = o.root, sc = o.v[17] || 1, side = Math.sin(o.v[13] * 7 + o.v[0]) > 0 ? 1 : -1, v = [0, 1, 2].map(r => (o.go ? o.go[r] : 0) * .75 + (R[r * 4] * side * 3.4 + R[r * 4 + 1] * 7.6 + R[r * 4 + 2] * 1.4) / sc), a = norm([0, 1, 2].map(r => R[r * 4] / sc + .5 * side * R[r * 4 + 2] / sc + .3 * R[r * 4 + 1] / sc)); d.mask = null; d.loose = 0; if (lost.length > 5) lost.shift(); lost.push({ m, p, v, a, t: SPK.time, col: c, sc }); return lost[lost.length - 1];
+  }
+  const AWAY = 6, turn9 = new Float64Array(9), rows = new Float64Array(12);
+  /* where a lost mask is t seconds later: thrown up a little, tumbling, slower and slower through the air, then down like a big leaf; at the very end it gets small and is gone */
+  function whirl(L, t) {
+    const k = .9, e = (1 - Math.exp(-k * t)) / k, w = 5.5 * t - .25 * t * t, s = Math.sin(w), c = Math.cos(w), q = 1 - c, a = L.a, M = turn9, z = t > AWAY - .5 ? (AWAY - t) * 2 : 1;
+    M[0] = q * a[0] * a[0] + c; M[1] = q * a[0] * a[1] - s * a[2]; M[2] = q * a[0] * a[2] + s * a[1]; M[3] = q * a[0] * a[1] + s * a[2]; M[4] = q * a[1] * a[1] + c; M[5] = q * a[1] * a[2] - s * a[0]; M[6] = q * a[0] * a[2] - s * a[1]; M[7] = q * a[1] * a[2] + s * a[0]; M[8] = q * a[2] * a[2] + c;
+    for (let r = 0; r < 3; r++) { const A = M[r * 3], B = M[r * 3 + 1], D = M[r * 3 + 2], x = (A * L.m[0] + B * L.m[3] + D * L.m[6]) * z, y = (A * L.m[1] + B * L.m[4] + D * L.m[7]) * z, u = (A * L.m[2] + B * L.m[5] + D * L.m[8]) * z; rows[r * 4] = x; rows[r * 4 + 1] = y; rows[r * 4 + 2] = u; rows[r * 4 + 3] = L.p[r] + L.v[r] * e + (r === 0 ? Math.sin(t * 2.1) : r === 2 ? Math.cos(t * 1.7) - 1 : 0) * .5 * Math.min(1, t * .6) - (r === 1 ? 6.5 * (t - e) / k : 0) - x * MASKO[0] - y * MASKO[1] - u * MASKO[2]; }
+    return rows;
+  }
+  function strays() {
+    for (let i = lost.length - 1; i >= 0; i--) {
+      const L = lost[i], t = SPK.time - L.t; if (!(t >= 0 && t < AWAY)) { lost.splice(i, 1); continue; } const g = gear(), P = g.P[0], F = whirl(L, t), c = SPK.cam;
+      SPK.use(P); gl.uniform1f(P.u('uFree'), 1); gl.uniform1i(P.u('uBn'), 14); c3(P, 'uMain', dyed(OWN, L.col)); gl.uniform4f(P.u('uF0'), F[0], F[1], F[2], F[3] - c[0]); gl.uniform4f(P.u('uF1'), F[4], F[5], F[6], F[7] - c[1]); gl.uniform4f(P.u('uF2'), F[8], F[9], F[10], F[11] - c[2]);
+      gl.bindVertexArray(g.mask.vao); gl.drawElements(gl.TRIANGLES, g.mask.n, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+
   /* ---- exact places on a dragon, found once for each body (in the shape it was modelled in). Each is a spot on a bone, or two whose middle counts ---- */
   function places(G, SP, tb) {
     const P = new Pile(), f = FOOT.f, hook = [.46, 1.025, -.155], ground = [.52, .12, -.72], z = [0, 0, 0, 0], to = BI.to, r = 10.3, q = SP.at(r); P.add(ground, [0, 1, 0], W({ [f.b1]: 1 }), [0, 0], z, [0, 0, 0, 0, 0, 0, 0, 0]); tuckTo(P, 0, tb, hook, [0, 1, 0]);   // (the claws: tucked, the front toes close into a hook, and a stick lies in it)
     const seat = add(q.c, mul(q.up, q.u - .035)), ahead = mul(q.tan, -1), out = hd([0, -.02, -1]), up = hd([0, 1, 0]);
-    G.spots = { mouth: { b: BI.head, p: hp([0, -.100, -1.215]), b2: BI.jaw, p2: hp([0, -.106, -1.205]), f: out, u: up }, head: { b: BI.head, p: hp([0, .190, -.53]), f: hd([0, 0, -1]), u: up }, back: { b: BI.chest, p: seat, f: ahead, u: q.up }, claws: { b: to, p: ground, b2: to + SIDE.length, p2: [-ground[0], ground[1], ground[2]], d: P.d.slice(0, 3), on: BI.chest, f: [0, 0, -1], u: [0, 1, 0] } };
+    G.spots = { mouth: { b: BI.head, p: hp([0, -.100, -1.215]), b2: BI.jaw, p2: hp([0, -.106, -1.205]), f: out, u: up }, head: { b: BI.head, p: hp([0, .190, -.53]), f: hd([0, 0, -1]), u: up }, back: { b: BI.chest, p: seat, f: ahead, u: q.up }, knot: { b: BI.head, p: hp([0, .12, .32]), f: hd([0, 0, -1]), u: up }, claws: { b: to, p: ground, b2: to + SIDE.length, p2: [-ground[0], ground[1], ground[2]], d: P.d.slice(0, 3), on: BI.chest, f: [0, 0, -1], u: [0, 1, 0] } };
   }
   /* where such a place is in the world right now: p the place, f forwards (at the mouth: the way the breath comes out), u up; all of them [x, y, z]. r: an earlier answer to be used again */
   function spot(d, name, r) {
@@ -1041,8 +1279,8 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   }
   const unit = v => { const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; v[0] /= l; v[1] /= l; v[2] /= l; };
   function drop(d) { const o = d.own; if (!o) return; for (const t of o.tex || []) gl.deleteTexture(t); for (const s of o.sets || []) { gl.deleteVertexArray(s.v); gl.deleteBuffer(s.b); } d.own = null; }
-  function prepare(tribe, kind) { get(tribe, kind); if ((TRIBES[tribe] || TRIBES.sky).shift) programs(true); }
+  function prepare(tribe, kind) { get(tribe, kind); if (kind && (kind.gear || kind.mask || kind.ribbon)) gear(); if ((TRIBES[tribe] || TRIBES.sky).shift) programs(true); if (!(kind && kind.light) || kind.look) patterns(); }   // (your own dragon may have colours and a pattern of its own)
   /* for the tests: the numbers of one pose */
-  const trial = {}; function pose(tribe, s, kind) { const G = get(tribe, kind), key = tribe + (kind && kind.light ? 1 : 0) + (kind && kind.baby ? 1 : 0), o = trial[key] || (trial[key] = numbers(G)); take(o, s || {}); if (o.moved) { bones(o); stretch(o); o.moved = false; } return o; }
-  SPK.dragon = { TRIBES, make, prepare, ready, draw, drawHidden, spot, drop, pose, info(tribe, kind) { const G = get(tribe, kind); return { tris: G.tris, body: G.bodyTris, memb: G.membTris, points: G.points, skinPoints: G.skin.n, draws: 2, buildMs: G.buildMs, shaderMs: G.shaderMs }; } };
+  const trial = {}; function pose(tribe, s, kind) { const G = get(tribe, kind), key = tribe + (kind && kind.light ? 1 : 0) + (kind && kind.baby ? 1 : 0), o = trial[key] || (trial[key] = numbers(G)); take(o, s || {}); feel(o, s || {}, 1); if (o.moved) { bones(o); stretch(o); o.moved = false; } return o; }
+  SPK.dragon = { TRIBES, MOODS: ['calm'].concat(Object.keys(MOODS)), PATTERNS: ['plain', 'stripes', 'spots', 'freckles', 'flames', 'stars'], still(on) { still = on; }, make, prepare, ready, draw, drawHidden, spot, drop, toss, pose, info(tribe, kind) { const G = get(tribe, kind); return { tris: G.tris, body: G.bodyTris, memb: G.membTris, points: G.points, skinPoints: G.skin.n, draws: 2, buildMs: G.buildMs, shaderMs: G.shaderMs }; } };
 })();

@@ -122,23 +122,28 @@ Build a frame of obsidian 4 wide and 5 tall (the corners can be left out) and li
 
   Each player plays their own game and has their own tickets, and nothing at the carnival can hurt anybody. A world from before the carnival gets one too, on whichever side of the village nothing was built (and none at all if every side was built on).
 
-## Dragon missions (a first try)
+## The Seven Lamps (the dragon story)
 
-A page of its own on the same website, with smooth dragons instead of blocks: tap **Dragons** on Declan-craft's title screen, or open https://awgregg84.github.io/declan-craft/dragons/
+A storybook adventure on a page of its own on the same website, with smooth dragons instead of blocks: tap **Dragons** on Declan-craft's title screen, or open https://awgregg84.github.io/declan-craft/dragons/
 
-It is a test for a dragon world that will come into Declan-craft later. Pick one of seven dragons, then a mission:
+Seven great lamps kept the dragon lands bright and warm. In one night all seven went out, every tribe blamed the others, and a war began. Pick one of seven dragons, paint it in your own colors if you like, and open the book:
 
-- **Five Cold Lamps.** The great stone lamps round the bay have gone out. Fly to each one and breathe fire into it. Dragons that have no fire carry a burning branch in their claws instead. The haze lifts a little with every lamp.
-- **The Show-off and the Sneak.** A baby dragon is stuck in a net between two guards with lanterns. A RainWing is the sneak: it hides when a light comes near and melts the knots. Everybody else is the show-off, and keeps both guards looking while a friend does the sneaking.
-- **Just fly**, wherever you like.
+1. **Five Cold Lamps.** Fly round the bay and light five of the great stone lamps with your fire. Dragons that have no fire carry a burning branch in their claws instead.
+2. **The Show-off and the Sneak.** Crumb, a baby dragon, is stuck in a net between two guards with lanterns. A RainWing is the sneak: it hides when a light comes near and melts the knots. Everybody else is the show-off, and keeps both guards looking while a friend does the sneaking.
+3. **The Lamp Under the Sea.** Dive into the bay, wake five sleepy glow-jellies, which then follow you like ducklings, and tickle Madame Blub, the giant octopus who sleeps on the sixth lamp. SeaWings can breathe under water; everybody else swims through the bubbles for a breath.
+4. **The Two Captains.** Two dragon armies circle in the sunset, and each says that the other put out the lamps. Chase their two captains and loosen their masks.
+5. **Left! Left! LEFT!** A stormy night on the mountain. Fetch five little dragons from its ledges while rocks tumble down. Only a NightWing can see where they will land.
+6. **Hold Up the Roof.** Inside the mountain. Light seven little lamps: with each one a friend from another tribe comes and holds up a piece of the roof. The end of the story is the children's own choice, and it changes the bay for good.
 
-Nobody gets hurt: whoever is caught tumbles through the air, and beaten guards go home in a huff.
+**Just fly** is flying wherever you like, by day, at sunset, at night, in the storm or at dawn, over the sea or under it.
 
-**Two iPads.** On one, tap **Play together**, then **Open a room**: it shows a picture and a number. On the other, tap **Play together**, then **Find my friend's room**, and pick the same picture and number; then the first one taps **Let them in**. Both pick a dragon, and whoever taps a mission starts it for both. The five lamps are shared. In the other mission a RainWing sneaks while the friend shows off; if nobody (or everybody) is a RainWing, the computer's dragon does the job that is left. If one of the two leaves, the other simply flies on.
+Nobody gets hurt: whoever is hit or caught tumbles through the air, and whoever is beaten goes home in a huff. No chapter is locked, nobody can lose, and a child who does nothing for a while is helped along.
 
-The left thumb steers (up to climb, down to dive), the buttons on the right do the rest, and a finger on the right half of the screen looks around. **Speed check** flies by itself for a minute and tells how well the device manages the smooth picture. The page can go on the Home Screen like the game (its icon is called Dragons), works without internet after the first time, and saves nothing. The two iPads find each other and talk in the same way as in the game (see below); what they send is only where the dragons are and what happens in the mission, no names.
+**Two iPads.** On one, tap **Together**, then **Open a room**: it shows a picture and a number. On the other, tap **Together**, then **Find my friend's room**, and pick the same picture and number; then the first one taps **Let them in**. Both pick a dragon, and whoever opens a chapter opens it for both. In every chapter each of the two has something to do: in the fifth, for example, only the NightWing sees where the rocks will land, and has to shout to the other. If one of the two leaves, a dragon flown by the computer takes over.
 
-A home-made fan page: only the names of the seven tribes come from a series of books. It is not connected with their author or publisher.
+The left thumb steers (up to climb, down to dive), the buttons on the right do the rest, and a finger on the right half of the screen looks around. The page can go on the Home Screen like the game (its icon is called Dragons) and works without internet after the first time; the music is fetched a little later. It remembers on this iPad which chapters are done, the colors of your dragons and the end you chose, nothing else. The two iPads find each other and talk in the same way as in the game (see below); what they send is only where the dragons are, how they look and what happens in the story, no names. The **Speed check** (behind the gear) flies by itself for a minute and tells how well the device manages the smooth picture.
+
+The story, its dragons, the music and everything else are home-made; only the names of the seven tribes come from a series of books. It is not connected with their author or publisher.
 
 ## Playing together
 
@@ -160,7 +165,7 @@ How it works: the devices find each other through matchmaking services that only
 Requires Node.js.
 
 - `node build.mjs` writes `dist/site/` (the website, published on the `gh-pages` branch) and `dist/declan-craft.html` (a single file that opens in a desktop browser).
-- The dragon missions are in `dragons/`. `node build.mjs` builds them as well, into `dist/site/dragons/`. `node dragons/test/play.mjs` has a pretend child play both missions with every dragon, `node dragons/test/two.mjs` two of them together in every pairing (no browser needed for either), `node dragons/test/pages.mjs` lets two real pages find each other and play, and `node dragons/test/site.mjs` checks that the game and the dragon page each keep their own offline copy.
+- The dragon story is in `dragons/`. `node build.mjs` builds it as well, into `dist/site/dragons/`. `node dragons/test/play.mjs` has a pretend child play all six chapters with every dragon, `node dragons/test/two.mjs` two of them together in every pairing (no browser needed for either; `CH=3` picks a chapter), `node dragons/test/pages.mjs` lets two real pages find each other and play, and `node dragons/test/site.mjs` checks that the game and the dragon page each keep their own offline copy, the music too.
 - `node tools/make-assets.mjs` regenerates the icons and link-preview picture in `assets/`. It needs Playwright.
 - `test/` holds browser tests that use Playwright with Chromium, for example `node test/site.mjs`. `test/wishlist.mjs` covers the bows, TNT, machines, endermen, ghasts and vehicles, `test/wishlist2.mjs` the armor, enchanting, books, potions, fish, boats, TVs, coloring boards, Hardcore and made characters, and `test/wishlist3.mjs` the golems, weather, Snorks, flying, the Moon, wands, plans, cameras, dungeons, robots and Hogwarts, `test/wishlist4.mjs` the doors, airlocks, garage doors and planes, `test/wishlist5.mjs` the tanks, the Hogwarts students and Quidditch, and Declan Falls, `test/wishlist6.mjs` the story books, lasers, money and stores, trains, the planets, Ghostbusters and Life Cycle, `test/wishlist7.mjs` the Mars world, its Martians, the flying saucer and the races, `test/wishlist8.mjs` the Air Makers, the alien pet, the ruins, meteors and dust storms, the ball and the sandboard, and `test/wishlist9.mjs` the easier ways to the Nether (sections can be picked: `node test/wishlist2.mjs fish boats`). `test/upgrade-wishlist2.mjs <previous build>` opens a world saved by the previous version, and `test/upgrade-mars.mjs <previous build>` a Mars world. `test/loading.mjs` checks that a world always finishes loading (at every render distance, and when part of it never arrives). The playing-together tests (`test/mp.mjs`, `test/mp-touch.mjs`, `test/mp-nether.mjs`, `test/mp-backup.mjs`, `test/mp-wishlist.mjs`, `test/mp-wishlist2.mjs`, `test/mp-wishlist3.mjs`, `test/mp-wishlist4.mjs`, `test/mp-wishlist5.mjs`, `test/mp-wishlist6.mjs`, `test/mp-wishlist7.mjs`, `test/mp-wishlist8.mjs`, `test/mp-wishlist9.mjs`) run local copies of the PeerJS and MQTT services; install them first with `npm install` in `tools/`.
 
@@ -225,7 +230,8 @@ Requires Node.js.
   - `12s-carnival.js`: the carnival: the Ferris wheel, the searchlights, the games, tickets and prizes (its grounds are built in `02-gen.js`)
 - `src/style.css`, `src/body.html`: screens and controls
 - `src/site/`: offline support (`sw.js`) and the Home Screen app manifest
-- `dragons/`: the dragon missions
-  - `src/`: `core.js` (light, shadows, sky), `bay.js` and `land.js` (the bay, its trees, grass and sea), `dragon.js` (the dragons), `breath.js` (fire, frost, venom, light), `things.js` (lamps, nest, net, lanterns), `sound.js`, `fly.js` (flying and the camera), `together.js` (two iPads; the connection itself is the game's `12n-net.js`), `story.js` (the two missions), `start.js` (menus, controls, speed check), `page.html`
+- `dragons/`: the dragon story
+  - `src/`: `page.html`, `core.js` (light and shadows), `sky.js` (the hours of the day, stars, storm, northern lights), `bay.js` and `land.js` (the bay, its trees, grass and sea), `deep.js` (under the sea), `cave.js` (inside the mountain), `rocks.js` (falling rocks, ledges, ice), `life.js` (animals, waterfalls, the village), `army.js` (dozens of dragons at once), `dragon.js` (the dragons), `breath.js` (fire, frost, venom, light), `things.js` (lamps, nest, net, lanterns), `sound.js` and `music.js`, `fly.js` (flying, swimming and the camera), `together.js` (two iPads; the connection itself is the game's `12n-net.js`), `scene.js` (the little films, speech bubbles and the storyteller), `story.js` (chapters 1 and 2, and what all chapters share), `m3.js` to `m6.js` (the other chapters), `book.js` (the storybook), `start.js` (menus, controls, speed check)
+  - `audio/`: the music, a few big sounds and the storyteller
   - `site/`: its icon, offline support and Home Screen app manifest
 - `assets/`: icons and link-preview picture

@@ -5,7 +5,7 @@
    3. light in the air (beams, lantern cones): how much light the eye looks through is worked out exactly for every dot, so that there is no edge to see ===== */
 (function () {
   'use strict';
-  const SPK = window.SPK, fx = SPK.fx = { stats: { alive: 0, draws: 0 } }, TAU = Math.PI * 2, REACH = 26, SEA = 28.9;
+  const SPK = window.SPK, fx = SPK.fx = { stats: { alive: 0, draws: 0 } }, TAU = Math.PI * 2, REACH = 26; let SEA = 28.9;   // (SEA: sprites melt away at the surface; under water there is none)
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sst = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const dice = new Int32Array([20261224]), rnd = () => { let d = dice[0]; d ^= d << 13; d ^= d >>> 17; d ^= d << 5; dice[0] = d; return (d >>> 0) / 4294967296; }, any = (a, b) => a + (b - a) * rnd();   // (dice of our own: the same scene always gives the same picture)
 
@@ -50,24 +50,25 @@
 
   /* aP: place, size. aV: drawn out along (blocks), turned by. aC: colour, how dense. aK: age 0..1, chance number, look, how high the ground or the sea is under it. aE: how much it covers, a number of its own; for breath: how fast it flies, how wide the stream is there */
   const SPRITE_VS = `layout(location=0) in vec2 aQ; layout(location=1) in vec4 aP; layout(location=2) in vec4 aV; layout(location=3) in vec4 aC; layout(location=4) in vec4 aK; layout(location=5) in vec4 aE;
-  uniform vec3 uRt, uUp, uSide; out vec2 vQ, vL; out vec4 vN, vA, vB, vK; out float vY; ${AIR}
+  uniform vec3 uRt, uUp, uSide, uIn; out vec2 vQ, vL;   // (uIn: light from all sides inside the mountain)
+  out vec4 vN, vA, vB, vK; out float vY; ${AIR}
   void main() {
     vec3 c = aP.xyz - uCam, C = aC.rgb, p; float d = max(length(c), 0.01), u = aK.x, look = aK.z, s = max(aP.w, d * 0.0011), lg = 1.0, l = 0.0; vec3 f = c / d; vec2 e = vec2(1.0, 0.0);
     if (look > 7.5 && look < 8.5) { vec3 n = aV.xyz, a = normalize(cross(n, abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))), b = cross(a, n); p = c + (a * aQ.x + b * aQ.y) * s; }   // (a ring lies flat)
     else { vec2 w = vec2(dot(aV.xyz, uRt), dot(aV.xyz, uUp)); l = length(w); if (l > 0.0001) e = w / l; lg += l / s; w = e * aQ.x * s * lg + vec2(-e.y, e.x) * aQ.y * s; p = c + uRt * w.x + uUp * w.y; }   // (the others face you, drawn out along their way)
     /* it melts away towards the ground, and counts as a little nearer than it is: otherwise land and sea would cut it off in a straight line */
     vY = look > 7.5 ? 1.0 : (p.y + uCam.y - aK.w) / (s * 0.40 + 0.10);
-    vec4 q = uVP * vec4(p, 1.0), z = uVP * vec4(p - f * min(s * 0.7, d * 0.5), 1.0); gl_Position = vec4(q.xy, q.w > 0.1 && z.w > 0.1 ? z.z / z.w * q.w : q.z, q.w);
+    vec4 q = uVP * vec4(p, 1.0), z = uVP * vec4(p - f * min(s * 0.7, look > 2.5 && look < 3.5 ? min(d * 0.5, 4.0) : d * 0.5), 1.0); gl_Position = vec4(q.xy, q.w > 0.1 && z.w > 0.1 ? z.z / z.w * q.w : q.z, q.w);
     float cs = cos(aV.w), sn = sin(aV.w); mat2 m = mat2(cs, sn, -sn, cs); vec2 g = m * vec2(aQ.x * lg, aQ.y), o = fract(aK.y * vec2(7.13, 13.7)) * 16.0;
     vQ = aQ; vL = vec2(0.0); vK = vec4(0.0, aE.y, look, aE.x); vN = vec4(g * 1.15 + o, g * 2.5 + o.yx); vA.a = aC.a; vec4 hz = haze(c); vec3 H = film(hz.rgb);
     if (look < 1.5) {
-      vK.x = 1.9 * u * u - 0.25 * (1.0 - u); vK.y = aE.y + mix(0.68, -0.30, smoothstep(-0.05, 0.93, u)) + 0.35 * max(1.0 - u * 7.0, 0.0); vA.rgb = H; vB = vec4(1.18 - 0.55 * dim(), mix(0.42, 1.0, smoothstep(0.0, 0.20, u)), 0.0, hz.a * 0.5);   // (eaten away, and cooler, as it gets older. At the lips it is smooth and even, further on it gets wilder)
+      vK.x = 1.9 * u * u - 0.25 * (1.0 - u); vK.y = aE.y + mix(0.68, -0.30, smoothstep(-0.05, 0.93, u)) + 0.35 * max(1.0 - u * 7.0, 0.0); vA.rgb = H; vB = vec4(1.18 - 0.55 * dim() * (1.0 - min(uIn.x * 9.0, 1.0)), mix(0.42, 1.0, smoothstep(0.0, 0.20, u)), 0.0, hz.a * 0.5);   // (eaten away, and cooler, as it gets older. At the lips it is smooth and even, further on it gets wilder)
       /* All puffs of one breath are windows onto one and the same flowing pattern (along: when that bit of fire left the mouth; across: how far from the middle of the stream).
          So they melt together into one body of fire, drawn out where it is fast and rolling where it slows down, instead of looking like a heap of balls */
       float R = max(aE.w, 0.05), si = l / max(length(aV.xyz), 0.0001), co = sqrt(max(1.0 - si * si, 0.0)), x = aQ.x * s * lg, y = aQ.y * s; vec2 t = vec2(dot(C, uRt), dot(C, uUp)); y += dot(t, vec2(-e.y, e.x)); float v = (x + dot(t, e)) * co;
       vL = vec2(y, v) / R; g = m * vec2(-x * si * min(22.0 / max(aE.z, 1.0), 1.3 / R) + v * 1.1 / R, y * 1.1 / R) + vec2(aK.y * 16.0, 3.0); vN = vec4(g, g * 2.3 + vec2(5.0, u * 0.8));
     } else if (look < 2.5) {   // a cloud: one side in the sun, the other in its own shade. A young one is only a soft blur, and so is a thin one all its life; only a thick one gets an outline. Otherwise small ones would look like balls
-      vec3 amb = mix(uHor, uZen, 0.45) * 0.95 + uGnd * 0.3; vA.rgb = mix(film(C * (uSunCol * 0.62 + amb)), H, hz.a); vB = vec4(mix(film(C * (uSunCol * 0.13 + amb * 0.85)), H, hz.a), mix(0.65, 0.40 - 0.40 * smoothstep(0.50, 0.85, aC.a), smoothstep(0.0, 0.45, u))); vN.zw = m * (aQ + uSide.xy * 0.24) * 1.15 + o; vK.x = 1.25 * u * u + aE.y;
+      vec3 amb = mix(uHor, uZen, 0.45) * 0.95 + uGnd * 0.3 + uIn; vA.rgb = mix(film(C * (uSunCol * 0.62 + amb)), H, hz.a); vB = vec4(mix(film(C * (uSunCol * 0.13 + amb * 0.85)), H, hz.a), mix(0.65, 0.40 - 0.40 * smoothstep(0.50, 0.85, aC.a), smoothstep(0.0, 0.45, u))); vN.zw = m * (aQ + uSide.xy * 0.24) * 1.15 + o; vK.x = 1.25 * u * u + aE.y;
     } else if (look > 3.5 && look < 4.5) { vA.rgb = C; vB = vec4(mix(film(C * (uSunCol * 0.30 + 0.15) * aE.y), H, hz.a), clamp(1.25 - aE.y, 0.0, 1.0)); vN.xy = vec2(dot(vec2(-0.34, 0.40), e), dot(vec2(-0.34, 0.40), vec2(-e.y, e.x))); }   // (a drop. Its own number says how light its body is: near 0 black and shiny, 0.6 clear, over 1 a dull pebble)
     else { vA.rgb = mix(mix(C, vec3(1.0, 0.98, 0.90), 0.72), H, hz.a * 0.5); vB = vec4(mix(C, H, hz.a * 0.5), 0.0); if (look < 3.5 && aE.y < 0.01) vA.a *= mix(1.0, dim(), smoothstep(2.0, 8.0, s)); }   // (things that shine: white-hot in the middle. A wide halo hardly shows in full sun)
   }`;
@@ -172,7 +173,7 @@
   fx.trail = function (points, color, power) { anew(); const n = points ? Math.min(points.length, 12) : 0, o = nT * 40, p = power === undefined ? 1 : power; if (nT >= 3 || n < 2 || !(p > 0.004)) return; for (let i = 0; i < n; i++) { if (!ok(points[i])) return; three(TL, o + i * 3, points[i]); } three(TL, o + 36, color || PALE); TL[o + 39] = Math.min(p, 1.2); TN[nT++] = n; };
 
   /* ================================================= breath ================================================= */
-  const floor = (x, z) => Math.max(SPK.land.H(x, z) + 1, SEA);   // (the ground, or the sea)
+  const floor = (x, z) => (SPK.place === 'cave' ? SPK.cave.floor(x, z, 12) : Math.max(SPK.land.H(x, z) + 1, SEA));   // (the ground, or the sea)
   /* up to six mouths at once. Each remembers where it was one picture ago (o: place, e: direction): from that come its own speed v, and the line along which the new puffs are spread. a, b, c: puffs due; t: for how long it has been breathing; hx, hn: where the middle of its fire is */
   const mouths = [1, 2, 3, 4, 5, 6].map(me => ({ me, kind: '', who: null, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: -1, ox: 0, oy: 0, oz: 0, ex: 0, ey: 0, ez: -1, vx: 0, vy: 0, vz: 0, aim: false, ax: 0, ay: 0, az: 0, power: 0, seen: -9, on: false, a: 0, b: 0, c: 0, t: 0, hx: 0, hy: 0, hz: 0, hn: 0 })); let picture = 0;
   fx.stream = function (kind, at, dir, aim, dt, power, who) {   // (who: any object, when several dragons breathe at the same time. Without it a mouth is known by its place)
@@ -298,7 +299,7 @@
       if (j >= 0) { const k = dt > 0 ? 1 - Math.exp(-7 * dt) : 0, n = Math.max(dt, 0.001); vx = last[j + 3]; vy = last[j + 4]; vz = last[j + 5]; vx += ((x - last[j]) / n - vx) * k; vy += ((y - last[j + 1]) / n - vy) * k; vz += ((z - last[j + 2]) / n - vz) * k; }
       const sd = j >= 0 ? last[j + 6] : rnd(), v = Math.sqrt(vx * vx + vy * vy + vz * vz), k = v > 0.5 ? Math.min(0.095, 2.1 / v) : 0, t = SPK.time * 0.55 + sd * 40, H = 2.35 * size * (0.45 + 0.55 * Math.min(p, 1)), away = Math.sqrt((x - c[0]) * (x - c[0]) + (y - c[1]) * (y - c[1]) + (z - c[2]) * (z - c[2]));
       now[e] = x; now[e + 1] = y; now[e + 2] = z; now[e + 3] = vx; now[e + 4] = vy; now[e + 5] = vz; now[e + 6] = sd;
-      FD[q] = x; FD[q + 1] = y; FD[q + 2] = z; FD[q + 3] = Math.max(H, away * 0.036 * Math.min(1, size / 5)); FD[q + 4] = Math.sin(t * 1.3) * 0.10 - vx * k; FD[q + 5] = -vy * k * 0.5; FD[q + 6] = Math.cos(t) * 0.10 - vz * k; FD[q + 7] = Math.min(1, p * 1.6); FD[q + 8] = sd; FD[q + 9] = 0.42; FD[q + 10] = (SPK.time * 2.9 / Math.sqrt(size)) % 1600; FD[q + 11] = clamp(0.24 + (size - 1) * 0.12, 0.24, 0.62);   // (far away it is drawn a little larger, or it would not be seen)
+      FD[q] = x; FD[q + 1] = y; FD[q + 2] = z; FD[q + 3] = Math.max(H, away * 0.036 * Math.min(1, size / 5)); FD[q + 4] = Math.sin(t * 1.3) * 0.10 - vx * k; FD[q + 5] = -vy * k * 0.5; FD[q + 6] = Math.cos(t) * 0.10 - vz * k; FD[q + 7] = Math.min(1, p * 1.6) * sst(2, 7, Math.hypot(x - c[0], z - c[2], Math.max(0, y - c[1], c[1] - y - H))); FD[q + 8] = sd; FD[q + 9] = 0.42; FD[q + 10] = (SPK.time * 2.9 / Math.sqrt(size)) % 1600; FD[q + 11] = clamp(0.24 + (size - 1) * 0.12, 0.24, 0.62);   // (far away it is drawn a little larger, or it would not be seen)
       if (away < 130 && left > 150 && rnd() < dt * (size > 2 ? 5 : 9) * p) { const w = Math.sqrt(size), a = rnd() * TAU, r = 0.26 * size * rnd(), s = ember(x + Math.cos(a) * r, y + H * any(0.25, 0.7), z + Math.sin(a) * r, vx * 0.55 + any(-0.8, 0.8) * w, vy * 0.55 + any(2.0, 4.2) * w, vz * 0.55 + any(-0.8, 0.8) * w, any(0.7, 1.4) * Math.sqrt(w), 0.055 * w); PULL[s] = 0.6; DRAG[s] = 0.9; RISE[s] = 0.12; FALL[s] = 0.6; }   // (now and then a spark flies up)
     }
     last.set(now); nLast = nFl = nF;
@@ -328,10 +329,11 @@
   }
 
   fx.ready = function (dt) {
+    SEA = SPK.place === 'cave' || (SPK.deep && SPK.deep.under > 0.5) ? -999 : 28.9;
     dt = dt > 0 ? Math.min(dt, 0.1) : 0; if (!told && dt > 0) none(); const c = SPK.cam; let n = 0, down = 0;
     /* the living ones fly on */
     for (let k = 0; k < count; k++) {
-      const i = order[k], a = AGE[i] += dt, rest = Math.min(dt, dt - a + LIFE[i]); if (a > 0 && rest > 0) { TICK[0] = rest; step(i); } if (a < LIFE[i] && (Y[i] > 28.6 || (LOOK[i] !== GLOW && LOOK[i] !== DROP))) { order[n++] = i; continue; }   // (sparks and drops end in the sea)
+      const i = order[k], a = AGE[i] += dt, rest = Math.min(dt, dt - a + LIFE[i]); if (a > 0 && rest > 0) { TICK[0] = rest; step(i); } if (a < LIFE[i] && (Y[i] > SEA - 0.3 || (LOOK[i] !== GLOW && LOOK[i] !== DROP))) { order[n++] = i; continue; }   // (sparks and drops end in the sea)
       spare[left++] = i; if (NEXT[i] && down < 48) { DOWN[down++] = X[i]; DOWN[down++] = Y[i]; DOWN[down++] = Z[i]; }
     }
     count = n; for (let k = 0; k < down; k += 3) sizzle(DOWN[k], DOWN[k + 1], DOWN[k + 2], 1);
@@ -366,7 +368,7 @@
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);   // (colours come already multiplied by how much they cover: so in one and the same go fire adds light and smoke takes it away)
       if (nLi) { begin(lightP); gl.cullFace(gl.FRONT); gl.bindVertexArray(lights[turn].v); gl.drawElementsInstanced(gl.TRIANGLES, lights[turn].n, gl.UNSIGNED_SHORT, 0, nLi); gl.cullFace(gl.BACK); n++; } gl.disable(gl.CULL_FACE);
       if (nFl) { begin(flameP); gl.bindVertexArray(flames[turn].v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, flames[turn].n, nFl); n++; }
-      if (nD) { begin(spriteP); gl.uniform3f(spriteP.u('uSide'), s[0] * rx + s[1] * ry + s[2] * rz, s[0] * ux + s[1] * uy + s[2] * uz, s[0] * (ry * uz - rz * uy) + s[1] * (rz * ux - rx * uz) + s[2] * (rx * uy - ry * ux)); gl.bindVertexArray(sprites[turn].v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, sprites[turn].n, nD); n++; }
+      if (nD) { begin(spriteP); { const q = SPK.place === 'cave' ? 0.24 + 0.16 * SPK.cave.light : 0; gl.uniform3f(spriteP.u('uIn'), q * 1.02, q, q * 0.98); } gl.uniform3f(spriteP.u('uSide'), s[0] * rx + s[1] * ry + s[2] * rz, s[0] * ux + s[1] * uy + s[2] * uz, s[0] * (ry * uz - rz * uy) + s[1] * (rz * ux - rx * uz) + s[2] * (rx * uy - ry * ux)); gl.bindVertexArray(sprites[turn].v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, sprites[turn].n, nD); n++; }
       gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); if (warm > 0) warm--;
     }
     fx.stats.draws = n;
