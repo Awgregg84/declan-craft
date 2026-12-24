@@ -1,7 +1,7 @@
 {
-  "name": "Dragon missions",
+  "name": "The Seven Lamps",
   "short_name": "Dragons",
-  "description": "Fly a dragon over a smooth bay: light five cold lamps, or free a baby dragon.",
+  "description": "A dragon story for one or two: seven great lamps have gone out, and somebody with wings has to light them again.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
