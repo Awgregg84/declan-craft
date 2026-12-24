@@ -1,7 +1,7 @@
 /* Dragon missions, offline support: keeps a copy of this one page on the device so it starts without internet.
    It is the same helper that Declan-craft has, for this folder only; it never touches the game's own copy.
    Online, the newest version is used; the saved copy covers no connection, a very slow one, or the website being unavailable. */
-const CACHE = 'dragon-missions-99a1cf687746';
+const CACHE = 'dragon-missions-641147d17603';
 const CORE = ['./', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
