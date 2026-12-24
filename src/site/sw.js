@@ -3,6 +3,8 @@
    or the website being unavailable. */
 const CACHE = 'declan-craft-__VERSION__';
 const CORE = ['./', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+/* Pages in folders of their own bring their own offline helper: leave them alone, or one of them would be saved in place of the game. */
+const OTHERS = ['dragons/'].map(d => new URL(d, self.location.href).href);
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -41,6 +43,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (OTHERS.some(d => req.url.startsWith(d))) return;
   if (url.origin === self.location.origin) e.respondWith(networkFirst(req, req.mode === 'navigate' ? './' : req));
   else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') e.respondWith(cacheFirst(req));
 });

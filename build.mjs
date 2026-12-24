@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { buildDragons } from './dragons/build.mjs';
 const dir = path.dirname(new URL(import.meta.url).pathname);
 const src = f => fs.readFileSync(path.join(dir, 'src', f), 'utf8');
 // The public website (GitHub Pages). The Play button in the no-JavaScript preview notice sends people here.
@@ -77,4 +78,5 @@ for (const [name, text] of outputs) {
 if (!missing.length) {
   for (const a of ASSETS) fs.copyFileSync(path.join(dir, 'assets', a), path.join(dir, 'dist', 'site', a));
   console.log('site assets:', ASSETS.join(', '));
+  buildDragons();
 }
