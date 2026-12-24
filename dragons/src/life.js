@@ -287,11 +287,12 @@
   const WAKE_VS = `layout(location=0) in vec2 aQ; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; layout(location=3) in vec4 aC; layout(location=4) in vec4 aD; out vec3 vRp; out vec4 vU; ${AIR} out vec4 vH;
   void main() { float v = aQ.y, age = mix(aC.x, aC.y, v), k = mix(aC.z, aC.w, v), w = aD.x + aD.y * (1.0 - exp(-age * 0.42)) / 0.42; vec2 c = mix(aA.xy, aB.xy, v), d = normalize(mix(aA.zw, aB.zw, v) + 0.0001); vec3 rp = vec3(c.x - d.y * aQ.x * w, ${(SEA + 0.05).toFixed(3)}, c.y + d.x * aQ.x * w) - uCam; vRp = rp; vU = vec4(aQ.x, w, age, k * aD.w); if (aD.z > 0.5) vU.y = -w; vec4 hz = haze(rp); vH = vec4(film(hz.rgb), hz.a); gl_Position = uVP * vec4(rp, 1.0); }`;
   const WAKE_FS = `${SPK.GLSL_NZ} in vec3 vRp; in vec4 vU, vH; out vec4 outColor; vec3 film(vec3 c) { c *= uExpo; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+  float bell(float x) { return exp(-x * x); }   /* (not pow(x, 2.0): below nought that is not a number on iPads) */
   void main() {
     vec2 w = vRp.xz + uCam.xz; float e = abs(vU.x), age = vU.z, n = nzF(w * 0.55) - 0.485, m = nzF(w * 1.5 + 7.0) - 0.485, a, lit_ = 1.0, old = exp(-age * 0.55);
     if (vU.y < 0.0) a = (1.0 - smoothstep(0.25, 1.0, e)) * clamp(0.75 + (n + m) * 1.6, 0.0, 1.0) * exp(-age * 1.3);
     else {
-      float x = (1.0 - e) * vU.y, arm = exp(-pow((x - 0.75) / (0.30 + 0.16 * age), 2.0)), in2 = exp(-pow((x - 2.0 - 0.35 * age) / 0.42, 2.0)) * 0.55, in3 = exp(-pow((x - 3.4 - 0.7 * age) / 0.45, 2.0)) * 0.35, core = exp(-e * e * vU.y * vU.y * 0.9 / (0.5 + age)) * exp(-age * 1.0), low = exp(-pow((x - 1.35 - 0.16 * age) / 0.34, 2.0)) * 0.5;
+      float x = (1.0 - e) * vU.y, arm = bell((x - 0.75) / (0.30 + 0.16 * age)), in2 = bell((x - 2.0 - 0.35 * age) / 0.42) * 0.55, in3 = bell((x - 3.4 - 0.7 * age) / 0.45) * 0.35, core = exp(-e * e * vU.y * vU.y * 0.9 / (0.5 + age)) * exp(-age * 1.0), low = bell((x - 1.35 - 0.16 * age) / 0.34) * 0.5;
       float white = arm * smoothstep(-0.16, 0.16, n + m * 0.6 + 0.16 * old) + core * smoothstep(-0.10, 0.20, n * 0.8 + m) * 1.1 + (in2 + in3) * 0.40; a = clamp(white, 0.0, 1.0) * old; float dark = low * old * (1.0 - a) * 0.55; lit_ = a / max(a + dark, 0.001); a += dark; }
     vec3 c = mix(vec3(0.010, 0.045, 0.070) * (uSunCol * 0.3 + uHor), vec3(0.84, 0.90, 0.92) * (uSunCol * 0.29 + uHor * 0.75), lit_); c = mix(film(c), vH.rgb, vH.a); a *= vU.w; if (vU.y > 0.0) a *= smoothstep(0.0, 0.17, age); outColor = vec4(c * a, a);
   }`;
