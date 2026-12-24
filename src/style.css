@@ -50,6 +50,7 @@ body { height: 100%; margin: 0; overflow: hidden; background: var(--night); colo
 .btn:focus-visible { outline: none; border-color: #fff; background-color: var(--stone-hover); color: var(--hover-ink); }
 .btn:active { transform: translateY(1px); }
 .btn.big { width: min(400px, 100%); }
+.btn.dragons-btn { background-color: #ffa060; }
 .btn[aria-pressed="true"] { border-color: var(--yellow); color: var(--yellow); background-color: #a7b3f5; }
 .btn:disabled { color: #9a9a9a; background-color: #6a6a6a; cursor: default; }
 .btn.danger { background-color: #e0a0a0; }

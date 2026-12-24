@@ -124,7 +124,7 @@ Build a frame of obsidian 4 wide and 5 tall (the corners can be left out) and li
 
 ## Dragon missions (a first try)
 
-A page of its own on the same website, with smooth dragons instead of blocks: https://awgregg84.github.io/declan-craft/dragons/
+A page of its own on the same website, with smooth dragons instead of blocks: tap **Dragons** on Declan-craft's title screen, or open https://awgregg84.github.io/declan-craft/dragons/
 
 It is a test for a dragon world that will come into Declan-craft later. Pick one of seven dragons, then a mission:
 

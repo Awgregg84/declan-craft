@@ -1155,6 +1155,8 @@ function wireButtons() {
   click('btn-play', () => { ui.hostMode = false; buildWorldCards(); showScreen('scr-worlds'); });
   click('btn-worlds-back', () => { showScreen(ui.hostMode ? 'scr-mp' : 'scr-title'); ui.hostMode = false; });
   click('btn-together', () => showScreen('scr-mp'));
+  if (document.querySelector('link[rel=manifest]')) el('btn-dragons').hidden = false;   // (the dragon missions are a page of their own beside the game, so only the website has them)
+  click('btn-dragons', () => { location.href = 'dragons/?from=game'; });
   click('btn-plan-prev', () => planTurn(-1)); click('btn-plan-next', () => planTurn(1));
   click('btn-plan-build', () => planHere(false)); click('btn-plan-all', () => planHere(true));
   click('btn-plan-stop', () => { setPlan(null); closePlans(); toast('Plan put away.', 2); }); click('btn-plan-done', () => closePlans());
