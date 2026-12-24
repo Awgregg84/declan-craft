@@ -1,7 +1,7 @@
 /* Dragon missions, offline support: keeps a copy of this one page on the device so it starts without internet.
    It is the same helper that Declan-craft has, for this folder only; it never touches the game's own copy.
    Online, the newest version is used; the saved copy covers no connection, a very slow one, or the website being unavailable. */
-const CACHE = 'dragon-missions-a20c136f8ee7';
+const CACHE = 'dragon-missions-d23e656c25e4';
 /* music and voices: big files that never change under their name in one version. They are fetched one after the other once the page is
    there, kept in a cache of their own, and from then on always taken from it */
 const SOUNDS = 'dragon-sounds-24e707ef37a4', AUDIO = ["audio/battle3.mp3","audio/cave1.mp3","audio/crowd2.mp3","audio/deep1.mp3","audio/end1.mp3","audio/flight2.mp3","audio/friends2.mp3","audio/giant1.mp3","audio/heart2.mp3","audio/lamps1.mp3","audio/rocks1.mp3","audio/sneak1.mp3","audio/storm1.mp3","audio/whale1.mp3"];
