@@ -413,6 +413,7 @@ const MP = {
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!Array.isArray(m.l) || w.knownBlock(x, y, z) !== B.SIGN || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
         setSignText(w, x, y, z, Array.isArray(m.on) ? signMerge(signLines(w, x, y, z), m.l, m.on) : m.l);
+        this.flush();   // (a sign just put up goes round before its words)
         this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we });   // (them too: two who write at once end up with the same words)
         break;
       }
@@ -1119,10 +1120,11 @@ const MP = {
     if (hl) hl.close('bye');
     this.updateUI();
   },
-  /* host: send block changes still waiting (before the world changes under them) */
+  /* send block changes still waiting (before the world changes under them, or before the words of a new sign) */
   flush() {
-    if (this.role !== 'host' || !(this.outBlocks.length || this.outFx.length)) return;
-    this.broadcast({ t: 'b', b: this.outBlocks, fx: this.outFx, we: this.we });
+    if (!(this.role === 'host' || (this.role === 'guest' && this.welcomed)) || !(this.outBlocks.length || this.outFx.length)) return;
+    if (this.role === 'host') this.broadcast({ t: 'b', b: this.outBlocks, fx: this.outFx, we: this.we });
+    else this.send({ t: 'set', b: this.outBlocks, fx: this.outFx });
     this.outBlocks = []; this.outFx = [];
   },
   /* host: we went through a portal; everyone else comes too */

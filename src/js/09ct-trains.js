@@ -141,6 +141,7 @@ function stationPlaced(game, x, y, z) {
   w.setBlock(x, y + 1, z, B.SIGN, Math.round(Math.atan2(rail[0], rail[1]) / (Math.PI / 8)) & 15, true);   // (standing, facing the track)
   const lines = ['Train Station', name, '', ''];
   setSignText(w, x, y + 1, z, lines);
+  MP.flush();   // (the sign itself goes to the others first, or its words would find no sign there)
   if (MP.role === 'guest') MP.send({ t: 'sign', x, y: y + 1, z, l: lines });
   else if (MP.role === 'host') MP.broadcast({ t: 'sign', x, y: y + 1, z, l: lines, we: MP.we });
   toast('This is ' + name + '! Trains stop here.', 3);
