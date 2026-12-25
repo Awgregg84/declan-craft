@@ -198,10 +198,13 @@ const GUEST_SFX = new Set(['leverClick', 'buttonClick', 'honk', 'sonar', 'tvOn',
 const LINK_FAIL = "Found the game, but the two iPads couldn't connect to each other. Put both on the same Wi-Fi, then try again.";
 const STALE_T = new Set(['st', 'set', 'open', 'tile', 'close', 'tnt', 'egg', 'portal', 'shoot', 'mount', 'veh', 'dismount', 'veh+', 'sign', 'board', 'rocket', 'launch', 'snitch', 'robot+', 'robot', 'pet+', 'pet', 'quaffle', 'laser', 'shop', 'proton', 'trap']);
 
+/* the blocks with things inside that only one player at a time can use */
+const isBoxBlock = id => id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND;
+const boxName = id => id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace';
 const MP = {
   role: null, code: '', token: '', sig: null, roomOpen: false, hostLink: null, hostName: '', we: 0,
   links: new Map(), newLinks: new Set(), pending: [], remotes: new Map(), proxies: new Map(), guestSaves: {},
-  outBlocks: [], outFx: [], snapT: 0, timeT: 0, tileT: 0, saveT: 0, applying: false, welcomed: false,
+  boxes: [], outBlocks: [], outFx: [], snapT: 0, timeT: 0, tileT: 0, saveT: 0, applying: false, welcomed: false,
   joinTimer: null, reopenT: null, tries: 0, hostSleep: 0,
 
   send(m) { if (this.role === 'guest' && this.hostLink) { m.we = this.we; this.hostLink.send(m); } },
@@ -859,6 +862,7 @@ const MP = {
       if (id >= 0 && id < 255 && BLOCKS[id]) w.applyRemote(b[i] | 0, b[i + 1] | 0, b[i + 2] | 0, id, b[i + 4] & 255);
     }
     this.applying = false;
+    if (this.boxes.length) for (let i = 0; i + 4 < b.length; i += 5) for (const q of this.boxes) if (q.x === b[i] && q.y === b[i + 1] && q.z === b[i + 2]) { if (isBoxBlock(b[i + 3] | 0)) q.back = 0.001; else q.ok = true; }
     const t = ui.inv && ui.inv.tile;
     if (t && t.remote) {   // it was broken: shut its screen
       const id = w.getBlock(t.x, t.y, t.z), same = t.type === 'chest' ? id === B.CHEST : t.type === 'dispenser' ? id === B.DISPENSER : t.type === 'brew' ? id === B.BREWING_STAND : id === B.FURNACE || id === B.FURNACE_LIT;
@@ -945,6 +949,23 @@ const MP = {
     Object.assign(t, { remote: true, loading: true, x, y, z });
     this.send({ t: 'open', x, y, z });
     return t;
+  },
+  /* a guest broke a chest, furnace, dispenser or brewing stand: the block itself drops when the host has let it go.
+     If someone is using it the host puts it back, and then there is nothing to pick up */
+  waitBox(x, y, z, id, got) { this.boxes.push({ w: game.world, x, y, z, id, got, t: 0, back: 0, ok: false }); },
+  tickBoxes(dt) {
+    this.boxes = this.boxes.filter(q => {
+      if (q.w !== game.world) return false;
+      q.t += dt; if (q.back) q.back += dt;
+      if (q.back > 1 && !q.ok && isBoxBlock(q.w.getBlock(q.x, q.y, q.z))) {   // (a moment later, as an older change may still have been on its way)
+        const [r, more] = this.remotes.values();
+        toast((r && !more ? r.name : 'Someone') + ' is using this ' + boxName(q.id) + '.', 2.5);
+        return false;
+      }
+      if (!q.ok && q.t < 4) return true;
+      for (const [id, n] of q.got) dropItem(game, q.x + 0.5, q.y + 0.4, q.z + 0.5, id, n);
+      return false;
+    });
   },
   sendHit(e, dmg, fx, fz, o) { this.send({ t: 'hit', e: e.nid, d: dmg, x: r2(fx), z: r2(fz), o }); },
   giveXp(r, n) { if (r && r.link) r.link.send({ t: 'xp', n }); },
@@ -1045,6 +1066,7 @@ const MP = {
         this.send({ t: 'set', b: this.outBlocks, fx: this.outFx });   // (send adds the world epoch)
         this.outBlocks = []; this.outFx = [];
       }
+      if (this.boxes.length) this.tickBoxes(dt);
       this.snapT += dt;
       if (this.snapT >= 0.1) {
         this.snapT = 0;
@@ -1112,7 +1134,7 @@ const MP = {
     this.remotes.clear(); this.links.clear(); this.newLinks.clear(); this.pending = [];
     for (const e of this.proxies.values()) e.removed = true;
     this.proxies.clear();
-    this.outBlocks = []; this.outFx = []; this.applying = false;
+    this.boxes = []; this.outBlocks = []; this.outFx = []; this.applying = false;
     if (game.world) { game.world.onChange = null; game.world.extraCenters = []; }
     el('join-prompt').hidden = true; el('net-wait').hidden = true;
     if (sig) sig.close();

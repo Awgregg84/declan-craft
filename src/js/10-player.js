@@ -711,9 +711,9 @@ class Player {
   breakBlock(x, y, z, drops) {
     const world = game.world, id = world.getBlock(x, y, z);
     if (!id || id === B.UNLOADED) return;
-    if (MP.role === 'host' && (id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND)) {
+    if (MP.role === 'host' && isBoxBlock(id)) {
       const t = world.tiles.get(tileKey(x, y, z)), by = t && MP.tileUser(t, 'host');
-      if (by) { toast(by + ' is using this ' + (id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace') + '.', 2.5); return; }
+      if (by) { toast(by + ' is using this ' + boxName(id) + '.', 2.5); return; }
     }
     const hid = this.heldId();
     let repl = B.AIR;
@@ -724,7 +724,8 @@ class Player {
     if (game.net) MP.localFx('break', x, y, z, id);
     if (drops) {
       const st = this.held(), got = blockDrops(id, hid, st);
-      for (const [did, n] of got) dropItem(game, x + 0.5, y + 0.4, z + 0.5, did, n);
+      if (MP.role === 'guest' && isBoxBlock(id)) MP.waitBox(x, y, z, id, got);   // (it drops once the host has let it go: someone may be using it)
+      else for (const [did, n] of got) dropItem(game, x + 0.5, y + 0.4, z + 0.5, did, n);
       const xp = BLOCKS[id].xp;   // ores give experience (not when Silk Touch keeps the ore whole), and so does breaking a monster spawner
       if (xp && (id === B.SPAWNER || (got.length && got[0][0] !== id))) dropXp(game, x + 0.5, y + 0.5, z + 0.5, randInt(xp[0], xp[1]));
       if (id === B.SPAWNER) toast('You broke the monster spawner: no more monsters from it!', 3);
