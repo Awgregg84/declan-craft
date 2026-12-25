@@ -312,6 +312,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
   border: 2px solid rgba(255, 255, 255, 0.55); color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-shadow: 1px 1px 0 #000;
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; padding: 0;
 }
+#touch.few #joy, #touch.few .tb:not(#tb-inv):not(#tb-pause) { display: none; }
 #touch .tb.on { background: rgba(255, 255, 255, 0.4); }
 #touch .tb.small { position: static; width: 50px; height: 50px; font-size: 13px; }
 .tb-top { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: max(10px, env(safe-area-inset-top, 0px)); display: flex; gap: 8px; pointer-events: none; }

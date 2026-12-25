@@ -75,9 +75,11 @@ const game = {
     AUDIO.musicOn = S.music;
     R.scale = S.quality ? 2 : 1;
     this.touchOn = S.touch === 1 || (S.touch === 0 && (IS_TOUCH || this.sawTouch));
-    el('touch').hidden = !this.touchOn;
+    const few = !this.touchOn && (IS_TOUCH || !!this.sawTouch);   // (switched off, but there may be no keyboard: Bag and Pause stay, or there would be no way back to Settings)
+    el('touch').hidden = !this.touchOn && !few;
+    el('touch').classList.toggle('few', few);
     el('hud').classList.toggle('touch', this.touchOn);
-    el('hud').classList.toggle('topbtns', this.touchOn);   // (there are buttons at the top right)
+    el('hud').classList.toggle('topbtns', this.touchOn || few);   // (there are buttons at the top right)
     if (this.touchOn) el('click-hint').hidden = true;
   },
   setMode(m) {
