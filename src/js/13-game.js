@@ -389,6 +389,7 @@ const game = {
     if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questBack(m.you.q); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
     if (m.you) { if (m.you.hs) this.stats.house = m.you.hs - 1; this.stats.martians = m.you.mt | 0; this.stats.eggGift = m.you.eg | 0; }   // (their Hogwarts house, and presents from Martians)
     this.worldSpawn = m.spawn && m.spawn.length === 3 ? m.spawn.slice() : this.gen.spawnPoint(this.mapId, this.seed);
+    if (m.you && m.you.ws) { this.worldSpawn = m.you.ws.slice(); this.stats.ownSpawn = m.you.ws; }
     const you = m.you;
     this.setMode(you ? you.mode : m.mode);
     if (you) {
@@ -740,14 +741,14 @@ const game = {
       case 'spawnpoint': case 'setspawn':
         if (this.dim === 'nether') { this.netherSpawn = [pl.x, pl.y, pl.z]; say('Nether spawn point set here'); break; }   // the Overworld one stays as it was
         if (isSpace(this.dim)) { this.setSpaceSpawn(this.dim, [pl.x, pl.y, pl.z]); say(PLANETS[this.dim].title + ' spawn point set here'); break; }
-        this.worldSpawn = [pl.x, pl.y, pl.z]; pl.spawn = null; say('Spawn point set here'); break;
+        this.worldSpawn = [pl.x, pl.y, pl.z]; pl.spawn = null; if (MP.role === 'guest') { this.stats.ownSpawn = this.worldSpawn.map(r2); MP.sendSave(); } say('Spawn point set here'); break;
       case 'seed': say('Seed: ' + this.seed); break;
       case 'kill': pl.invuln = 0; if (this.mode === 'creative') say('You cannot be hurt in Creative'); else pl.damage(1000, 'void'); break;
       case 'clear': pl.inv.fill(null); ui.dirty = true; say('Inventory cleared'); break;
       case 'difficulty': {
         const v = ['peaceful', 'easy', 'normal'].indexOf((a[1] || '').toLowerCase());
         if (v < 0) { say('Try /difficulty peaceful, easy or normal'); break; }
-        this.settings.difficulty = v; this.applySettings(); say('Difficulty set to ' + a[1]); break;
+        this.settings.difficulty = v; this.applySettings(); say(MP.role === 'guest' ? 'Difficulty set to ' + a[1] + ' for your own hunger and healing. The monsters here follow the setting on ' + (MP.hostName || 'the host') + "'s iPad." : 'Difficulty set to ' + a[1]); break;
       }
       case 'weather': {
         const v = (a[1] || '').toLowerCase();
