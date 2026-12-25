@@ -121,6 +121,7 @@ function updateVehicle(game, e, dt) {
   const steps = Math.max(1, Math.ceil(Math.hypot(e.vx, e.vy, e.vz) * dt / 0.3));
   const step = e.type === 'sandboard' ? boardStep : e.type === 'train' ? trainStep : e.type === 'car' || e.type === 'golfcart' || e.type === 'buggy' ? carStep : e.type === 'tank' ? tankStep : e.type === 'boat' ? boatStep : e.type === 'submarine' ? subStep : isFlyer(e) ? flyStep : isPlane(e) ? planeStep : e.type === 'rocket' ? rocketStep : cartStep;
   for (let i = 0; i < steps; i++) step(game, e, dt / steps);
+  if (game.dim === 'jupiter' && e.y < (e.flying ? 0 : 24)) windBack(game, e);   // (like the players: see 09ma-planets.js)
   if (e.y < -40) { e.removed = true; return; }
   if (e.type === 'train') trainTrail(e);
   if (e.rider === 'me') sitRider(game.player, e);

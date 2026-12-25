@@ -57,6 +57,21 @@ function pickPlanet(game, pl, v, go) {
   game.uiOpen = true;
 }
 
+/* a vehicle fell off a cloud island: the wind blows it back up, with whoever is in it (the rocket comes down on its
+   flames again: it is the only way home) */
+function windBack(game, v) {
+  const w = game.world, s = game.spawnPos(), rocket = v.type === 'rocket';
+  let x = s[0], z = s[2], top = w.topSolid(Math.floor(x), Math.floor(z));
+  for (let r = 1; r <= 16 && top < 24; r++) for (let k = 0; k < 8 && top < 24; k++) {   // (the ground there was dug away: beside it)
+    x = s[0] + Math.round(Math.cos(k * TAU / 8) * r); z = s[2] + Math.round(Math.sin(k * TAU / 8) * r); top = w.topSolid(Math.floor(x), Math.floor(z));
+  }
+  if (top < 24) { x = s[0]; z = s[2]; top = s[1] - 1; }
+  Object.assign(v, { x, y: top + (rocket ? 25 : 1.1), z, vx: 0, vy: rocket ? -14 : 0, vz: 0, spd: 0, thr: 0, flying: false, fallDist: 0 });
+  if (rocket) Object.assign(v, { landing: true, launchT: 0, lifted: false, gone: false, padY: undefined });
+  if (game.player.riding === v || rocket) toast('Whoosh! A big gust of wind blows ' + (game.player.riding === v ? 'you' : 'the rocket') + ' back onto the island.', 3);
+  sfx('rocketRoar', x, v.y, z, 0.3);
+}
+
 /* ---- arriving, and what happens each moment on a planet ---- */
 /* a space helmet for anyone without one, and a hello the first time */
 function spaceArrival(game) {
