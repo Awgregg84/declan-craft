@@ -1,0 +1,12 @@
+// thousands of wild touches on the real page during chapter 3: every button, the stick, the menu, going home and coming back, turning the screen.   node dragons/tools/touch3.mjs [touches] [seed] [BRAVE=1]
+import { openPage } from './page.mjs'; const [N, seed] = [+(process.argv[2] || 3000), +(process.argv[3] || 1)]; const o = await openPage({ dry: true }); let r = seed * 7919; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+o.bot(); const T = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice']; const seen = {}, $ = s => document.querySelector(s); let starts = 0, ends = 0, stuck = 0, last = '', touches = 0;
+const open = async () => { $('[data-tribe=' + T[Math.floor(rnd() * 7)] + ']').click(); SPK.book.done[3] = 1; SPK.book.box.brave = process.env.BRAVE ? 1 : 0; SPK.acts.next = starts % 6; starts++; FLYTEST.toFly(3); await o.nap(30); await o.until(() => FLYTEST.state === 'fly' || FLYTEST.state === 'failed'); FLYTEST.busy = true; };
+await open();
+for (let i = 0; i < N; i++) { touches++; const I = SPK.fly.input, q = rnd();
+  if (q < 0.35) { I.x = rnd() * 2 - 1; I.y = rnd() * 2 - 1; } else if (q < 0.5) I.power = !I.power; else if (q < 0.6) I.flap = !I.flap; else if (q < 0.7) I.slow = !I.slow; else if (q < 0.72) o.resize(rnd() < 0.5 ? 1180 : 820, rnd() < 0.5 ? 820 : 1180);
+  else if (q < 0.94) { const b = [...document.querySelectorAll('#skip, #power, #flap, #slow, .say, #view, #scene')].filter(e => !e.hidden); if (b.length) { const e = b[Math.floor(rnd() * b.length)]; try { e.dispatchEvent(new (e.ownerDocument.defaultView.Event)('pointerdown', { bubbles: true })); e.click(); } catch (x) { o.errs.push(String(x)); } } }
+  if (rnd() < 0.004) { SPK.story.start(0); ends++; FLYTEST.home ? FLYTEST.home() : 0; await open(); }
+  for (let k = 0; k < 3; k++) { if (FLYTEST.state !== 'fly') break; FLYTEST.step ? FLYTEST.step(1 / 20) : 0; FLYTEST.picture(1 / 30); FLYTEST.picture(1 / 30); FLYTEST.picture(1 / 30); FLYTEST.picture(1 / 30); }
+  const a = (SPK.acts.now ? SPK.acts.now.id : SPK.story.phase), S = SPK.fly.s; seen[a] = (seen[a] || 0) + 1; if (![S.x, S.y, S.z, S.yaw, ...SPK.cam].every(Number.isFinite)) { o.errs.push('NaN in ' + a); break; } if (FLYTEST.error) { o.errs.push(FLYTEST.error); break; } if (FLYTEST.state !== 'fly' || a === 'after') { await open(); } }
+console.log(touches, 'touches, seed', seed, 'opened', starts, 'times', JSON.stringify(seen), 'errors', o.errs.length, [...new Set(o.errs)].slice(0, 5)); process.exit(0);
