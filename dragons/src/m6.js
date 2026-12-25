@@ -41,7 +41,7 @@
   /* somebody says something as soon as nobody else is speaking. must: it is said even when it has to wait */
   function tell(k, must) { const q = SAY[k]; if (!q || (lines.length > 2 && !must)) return; lines.push({ k, q, must: !!must, age: 0 }); }
   const secsOf = t => 1.3 + 0.055 * t.length;
-  function talk(dt) { const N = SPK.scene; talkT -= dt; for (const l of lines) l.age += dt; if (N.on || (N.talking && talkT < 4)) return; while (lines.length && talkT <= 0) { const l = lines.shift(); if (l.q[1] === spoken || (!l.must && l.age > 4.5)) continue; spoken = l.q[1]; noHint(); const s = secsOf(l.q[1]), q = N.say(l.q[0] === ALL ? EVERY : l.q[0], l.q[1], s + 0.5); talkT = (typeof q === 'number' && q > 0.5 ? Math.min(q, s + 1) : s) + 0.25; } }
+  function talk(dt) { const N = SPK.scene; talkT -= dt; for (const l of lines) l.age += dt; if (inside() || N.on || (N.talking && talkT < 4)) return; while (lines.length && talkT <= 0) { const l = lines.shift(); if (l.q[1] === spoken || (!l.must && l.age > 4.5)) continue; spoken = l.q[1]; noHint(); const s = secsOf(l.q[1]), q = N.say(l.q[0] === ALL ? EVERY : l.q[0], l.q[1], s + 0.5); talkT = (typeof q === 'number' && q > 0.5 ? Math.min(q, s + 1) : s) + 0.25; } }
   const hush = () => { lines.length = 0; talkT = 0.4; };
   /* what somebody says stands where the hints stand: a hint makes room for it at once */
   const noHint = () => { const e = doc && doc.getElementById('say'); if (e) e.classList.add('off'); };
