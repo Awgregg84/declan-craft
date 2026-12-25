@@ -442,6 +442,7 @@ function hopMob(game, e, d, dt, tg) {
     }
   }
   const wasAir = !e.onGround;
+  if (floatTick(world, e, dt, 24)) { e.vx *= 0.9; e.vz *= 0.9; }   // (Wingardium Leviosa, until it wears off)
   physicsStep(world, e, dt, 24);
   if (wasAir && e.onGround) e.squash = 0.25;   // flattened a moment on landing
   if (e.squash > 0) e.squash -= dt;
