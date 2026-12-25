@@ -46,6 +46,7 @@ const canTrade = (pl, tr) => tr.give.every(([id, n]) => countItem(pl, id) >= n);
 const tradeText = tr => tr.give.map(([id, n]) => n + ' ' + itemName(id)).join(' and ') + ' for ' + tr.get[1] + ' ' + itemName(tr.get[0]);
 
 function openTrade(e) {
+  if (!game.player.alive) return;   // (nobody trades after fainting: the window would take the place of the Respawn button)
   if (e.prof === 'shopkeeper') { openShop(e); return; }
   if (ui.inv) closeInv();
   game.releasePointer();
