@@ -804,7 +804,7 @@ const MP = {
       case 'xp': if (game.state === 'playing' || game.state === 'dead') addXp(game.player, clamp(m.n | 0, 0, 1000)); break;
       case 'eff': if (game.state === 'playing' && POTIONS[m.k | 0]) potionOnPlayer(game.player, m.k | 0, clamp(+m.s || 0, 0, 1)); break;   // splashed by a potion
       case 'sign': if ((m.we | 0) === this.we && game.world && Array.isArray(m.l) && [B.SIGN, B.UNLOADED].includes(game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0))) setSignText(game.world, m.x | 0, m.y | 0, m.z | 0, m.l); break;   // (B.UNLOADED: a store's sign far away, there when we get there)
-      case 'board': if ((m.we | 0) === this.we && game.world && cleanBoardPx(m.px) && [B.BOARD, B.UNLOADED].includes(game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0))) setBoard(game.world, m.x | 0, m.y | 0, m.z | 0, m.px, m.pic); break;
+      case 'board': if ((m.we | 0) === this.we && game.world && cleanBoardPx(m.px) && game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0) === B.BOARD) setBoard(game.world, m.x | 0, m.y | 0, m.z | 0, m.px, m.pic); break;
       case 'shopok': shopReply(m); break;
       case 'ghostc': if (GHOST_TYPES[m.k | 0]) ghostCaught(game, GHOST_TYPES[m.k | 0]); break;   // we caught a ghost!
       case 'drops': if (Array.isArray(m.l)) for (const it of m.l) {
