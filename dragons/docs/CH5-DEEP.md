@@ -1,5 +1,13 @@
 # Chapter 5, deep: "Left! Left! LEFT!"  (design)
 
+What was changed on the way from this paper to the game (a5.js, m5.js), after children's critics had been at it:
+* The heart of the gorge is LURE AND DUCK: a tree, a curtain of ice and a plug of snow bar the way; you wait for the rock, duck under it (stick down or the big button), and it smashes the way open.
+* No white flashes: lightning swells and fades (SPK.sky.gentle: softer still). In the fall both children look down, so left is the same for both; only what is announced differs. In the gorge only UP and DOWN are shouted across.
+* In the old ride any two children see every other rock each (violet eyes, the big button is the arrow) and shout it to the other one.
+* Every act runs by its clock (A.t, the same on both iPads); a call that is not made comes by itself, in time (`late` in A.cue, LATE in the core). Whoever does what is shouted within 0.75 seconds is never hit, also on the brave way; `node dragons/test/five.mjs obey` proves it.
+* Feats: easy: the goat's bell four times (kept in book.box.m5.g; then your dragon gets a red scarf on the meadow). Brave: five parts without a bonk (box.m5.c), not necessarily in one flight.
+* a5.js is one file made of five blocks: the shared core (SPK.a5), cloud, fall, gorge, and two last lines. To begin at a part: `SPK.acts.next = 1..5` (tests: NEXT=2, BRAVE=1).
+
 The heart: two children on a sofa who shout at each other. In every act each of them sees something that the other one cannot see. Alone: Button shouts, and the little ones on your back see things too.
 Contrast: ride (wet, windy, rocks) - cloud (black, then blinding, thunder) - on top (silence, moon) - fall (depth) - ride (close to the wall) - gorge (narrow, something huge behind you) - silence, "bonk" - the whole mountain - dawn.
 One new verb for each act: DODGE sideways - REMEMBER what the flash showed - FALL and catch - RUN and duck - FLAP.
