@@ -168,7 +168,7 @@ function showTip(ref, x, y) {
   tip.style.left = Math.min(x + 14, window.innerWidth - 200) + 'px';
   tip.style.top = Math.max(0, y - 30) + 'px';
 }
-function ingName(w) { return typeof w === 'string' ? ({ planks: 'Planks', log: 'Log', wool: 'Wool', stone: 'Cobblestone' })[w] : itemName(w); }
+function ingName(w) { return typeof w === 'string' ? ({ planks: 'Planks', log: 'Log', wool: 'Wool', stone: 'Cobblestone', cold: 'Ice or Snow Block' })[w] : itemName(w); }
 function recipeText(r) {
   const cnt = {};
   if (r.items) r.items.forEach(w => { const n = ingName(w); cnt[n] = (cnt[n] || 0) + 1; });
