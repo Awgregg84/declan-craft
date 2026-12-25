@@ -5,7 +5,7 @@
   'use strict';
   const SPK = window.SPK, v3 = SPK.v3, PI2 = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sst = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const BOWL = 13.2, PERCH = 0.5, NEST = 0.7, RIM = 1.15, KX = 2.36, KY = RIM + 0.12, GRAIN = 4.4;   // foot of a lamp's flame; the top of a perch; the straw in a nest, and its rim; where the net's knots are; blocks for one picture of rock
-  const list = [], things = SPK.things = { list, BOWL, PERCH, NEST, stats: { draws: 0, tris: 0, meshes: {} } };
+  const list = [], things = SPK.things = { list, BOWL, PERCH, NEST, LIP: [3.05, 13.66], stats: { draws: 0, tris: 0, meshes: {} } };
 
   /* ================================================= making shapes ================================================= */
   let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, some = (a, b) => a + (b - a) * rnd();
@@ -311,8 +311,8 @@ in vec3 vRp, vN, vO; in vec4 vT, vU, vS; out vec4 outColor; uniform highp sample
 void main() {
   float m = floor(vT.w + 0.5), ao = vS.x, rough = 0.88, f0 = 0.03, soot = vS.y; vec3 N = normalize(vN), V = normalize(-vRp), n = N, alb = vT.rgb * vT.rgb, glow = vec3(0.0); bool isLamp = uKind > 0.5 && uKind < 1.5;
   if (m > 10.5) {                                                          // looking down into the crack: two walls that meet far below, worked out instead of built
-    float x = vU.x, w = vU.y, dx = dot(-V, N), e = max(V.y, 0.08), k = w * e / 2.4, a = dx + k, b = k - dx, t1 = a > 0.001 ? (w - x) / a : 99.0, t2 = b > 0.001 ? (w + x) / b : 99.0, t = min(t1, t2), z = t * e; vec4 r = texture(uA, vec3((vU.z + t * 0.4) * 0.35, z * 0.35, 2.0));
-    vec3 wall = (t1 < t2 ? -N : N) * 0.9 + vec3(0.0, 0.25, 0.0); float sun = max(dot(normalize(wall), uSun), 0.0) * smoothstep(0.55, 0.0, z); vec3 c = r.rgb * r.rgb * 1.5 * (uSunCol * sun * shadowAt(vRp, vec3(0.0, 1.0, 0.0)) + vec3(1.0, 0.94, 0.88) * dot(uHor, vec3(0.28)) * exp(-z * 2.5)); c += vec3(1.0, 0.22, 0.03) * uV.y * smoothstep(0.8, 2.4, z) * (0.8 + 0.2 * sin(uTime * 1.7 + vU.z));
+    float x = vU.x, w = vU.y, dx = dot(-V, N), e = max(abs(dot(V, normalize(cross(dFdx(vRp), dFdy(vRp)) + 1e-9))), 0.10), k = w * e / 2.4, a = dx + k, b = k - dx, t1 = a > 0.001 ? (w - x) / a : 99.0, t2 = b > 0.001 ? (w + x) / b : 99.0, t = min(t1, t2), z = t * e; vec4 r = texture(uA, vec3((vU.z + t * 0.4) * 0.35, z * 0.35, 2.0));
+    vec3 wall = (t1 < t2 ? -N : N) * 0.9 + vec3(0.0, 0.25, 0.0); float sun = max(dot(normalize(wall), uSun), 0.0) * smoothstep(0.55, 0.0, z); vec3 c = r.rgb * r.rgb * 1.5 * (uSunCol * sun * shadowAt(vRp, vec3(0.0, 1.0, 0.0)) + vec3(1.0, 0.94, 0.88) * dot(uHor, vec3(0.28)) * exp(-z * 2.5)) * (0.25 + 0.75 * exp(-z * 1.6)); c += vec3(1.0, 0.22, 0.03) * uV.y * smoothstep(0.5, 2.0, z) * (0.8 + 0.2 * sin(uTime * 1.7 + vU.z));
     outColor = vec4(finish(air(c, vRp)), 1.0); return;
   }
   vec3 p1 = dFdx(vRp), p2 = dFdy(vRp); vec2 d1 = dFdx(vU.xy), d2 = dFdy(vU.xy); vec3 q1 = cross(N, p1), q2 = cross(p2, N), T = q2 * d1.x + q1 * d2.x, B = q2 * d1.y + q1 * d2.y; float inv = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-14)); T *= inv; B *= inv;   // (the way the pattern runs over the surface)
@@ -341,7 +341,7 @@ void main() {
       } else { float ms = smoothstep(0.50, 0.78, w1 + 0.32 * N.y - 0.10) * smoothstep(-0.1, 0.6, N.y); if (uKind < 0.5) { alb = mix(alb, vec3(0.085, 0.105, 0.030) * (0.6 + 0.9 * a.a), ms * 0.72); alb = mix(alb, vec3(0.46, 0.44, 0.34), smoothstep(0.66, 0.78, w2) * 0.5); } }
     }
     if (isLamp && uV.x > 0.0) {                                            // the light of the fire: straight from the flame, and a warm breath on everything near the bowl
-      vec3 L = uFl.xyz - vRp; float d2 = dot(L, L); L *= inversesqrt(max(d2, 0.01)); float hit = max((dot(n, L) + 0.22) / 1.22, 0.0) * vS.z, near = exp(-max(${f1(BOWL)} - vO.y, 0.0) * 0.34); glow += alb * vec3(1.0, 0.40, 0.095) * uFl.w * (m > 2.5 ? 0.25 : 1.0) * (hit * 34.0 / (1.0 + d2 * 0.16) + near * (0.45 + 0.55 * max(n.y, 0.0)) * 1.5 * ao);
+      vec3 L = uFl.xyz - vRp; float d2 = dot(L, L); L *= inversesqrt(max(d2, 0.01)); float hit = max((dot(n, L) + 0.22) / 1.22, 0.0) * vS.z, near = exp(-max(${f1(BOWL)} - vO.y, 0.0) * 0.34); glow += alb * vec3(1.0, 0.40, 0.095) * uFl.w * min(1.0, 0.45 / uExpo) * (m > 2.5 ? 0.25 : 1.0) * (hit * 34.0 / (1.0 + d2 * 0.16) + near * (0.45 + 0.55 * max(n.y, 0.0)) * 1.5 * ao);
     }
   } else if (m < 4.5) {                                                    // ---- branches: bark that runs along them, black and glowing where they burnt
     vec4 a = texture(uA, vec3(vU.x, vU.y * 0.55, 2.0)), g = texture(uN, vec3(vU.x, vU.y * 0.55, 2.0)); vec3 r = a.rgb * a.rgb * 7.6; alb *= mix(vec3(1.0), r, 0.60) * 1.15; n = normalize(N + (T * (g.x * 2.0 - 1.0) + B * (g.y * 2.0 - 1.0) * 0.4) * 0.9); ao *= mix(1.0, g.z, 0.7); alb = mix(alb, vec3(0.014, 0.012, 0.012), soot * 0.85); glow = alb * uHor * 0.35 * ao;
@@ -364,7 +364,7 @@ void main() {
   } else {                                                                 // ---- ice
     rough = 0.16; f0 = 0.05; glow = alb * (uHor * 0.30 + uSunCol * 0.10 * pow(max(dot(-V, uSun), 0.0), 2.0));
   }
-  vec3 c = lit(alb, n, V, vRp, clamp(rough, 0.08, 1.0), f0, ao, shadowAt(vRp, N)); outColor = vec4(finish(air(c + glow, vRp)), 1.0);
+  vec3 c = lit(alb, n, V, vRp, clamp(rough, 0.08, 1.0), f0, ao, shadowAt(vRp, N)); if (isLamp) c -= alb * lampLight(vRp, n) * 0.85 * smoothstep(0.8, 1.3, uExpo); outColor = vec4(finish(air(c + glow, vRp)), 1.0);
 }`;
 
   /* ================================================= the two armies ================================================= */

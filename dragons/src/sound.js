@@ -104,6 +104,7 @@
     gasp: 0.218, hug: 0.321, crowd: 0.296, crowdcheer: 0.601, firework: 0.287, thunder: [0.443, 0.593], rumble: 0.297,
     rockfall: 0.51, crash: 0.31, freeze: 0.37, catchrock: 0.298, left: 0.191, right: 0.208, up: 0.182,
     crystal: [0.332, 0.322, 0.314, 0.309, 0.331, 0.378, 0.316], prop: 0.244, heart: 0.27, sigh: 0.311, snore: [0.58, 0.129], page: 0.373, star: 0.225,
+    gull: [0.0306, 0.0471, 0.0309], goat: [0.156, 0.185, 0.207], deer: 0.232, dolphin: 0.0738, blow: 0.216, sneeze: 0.174, click: 0.363,
   };
 
   /* ---------- the instrument: everything that sounds, on any audio context (also on one that only writes the sound down, for measuring) ---------- */
@@ -366,9 +367,35 @@
       }],
       page: [40, 0, 1, 1, 0, () => { const l = [0, 0, 0.05, 0.5]; for (let t = 0.07; t < 0.3; t += any(0.012, 0.03)) l.push(t, any(0.35, 1)); l.push(0.34, 0.25, 0.42, 0.8, 0.5, 0); rush('hiss', 1, 'bandpass', 1, [0, 1700, 0.22, 4300, 0.34, 2600, 0.5, 1500], l); rush('air', 1.4, 'bandpass', 1, [0, 500, 0.25, 950, 0.5, 500], [0, 0, 0.18, 0.5, 0.4, 0.25, 0.52, 0]); thump(pipe, [0.40, 260, 0.48, 180], [0.40, 0, 0.41, 0.2, 0.49, 0]); }],
       star: [60, 1, 1, 3, 0, () => { const l = [29, 33, 36, 41, 45], k = Math.floor(any(0, 2.99)); chain(ring('bell', [l[k], l[k + 2], l[k + 1] + 12], 0, 0.075, 0.3, 1.5), V.in); }],
+      click: [50, 0, 2, 2, 0, () => {   // a small camera: k-chick, and a tiny spring
+        for (const [t, v, f] of [[0, 1, 3200], [0.075, 0.8, 2200]]) { rush('hiss', 1, 'bandpass', 2.2, [t, f, t + 0.03, f * 0.7], [t, 0, t + 0.002, 1.6 * v, t + 0.03, 0]); thump(pipe, [t, f * 0.25, t + 0.02, f * 0.16], [t, 0, t + 0.002, 0.5 * v, t + 0.04, 0]); }
+      }],
+      /* the animals of the bay (life.js), and the smallest sneeze a mountain can do */
+      gull: [110, 1, 1, 2, 0, n => {   // 0: "kyaow". 1: something big comes: "kek kek kek!". 2: a whole story, and it laughs at the end of it
+        const cry = (t, d, f, v) => [t, d, [f * 0.74, f, f * 0.97, f * 0.80, f * 0.62], 'eiaaw', [0.5 * v, v, v, 0.7 * v, 0.2 * v], 0.12];
+        say(n === 1 ? [0, 1, 2, 3].map(i => [i * 0.15 + any(0, 0.02), 0.09, [860, 1010 - i * 25, 830 - i * 25], 'iea', 0.95 - i * 0.13, 0.35]) : n ? [cry(0, 0.40, 880, 0.8), cry(0.50, 0.34, 960, 1), ...[0, 1, 2, 3].map(i => cry(0.94 + i * 0.21, 0.17, 930 - i * 45, 0.9 - i * 0.15))] : [cry(0, 0.5, 900, 1)], { k: 1.75, soft: 0.02, fade: 0.06, ring: 0.7, free: 0.09, gain: 1 }).connect(V.in);
+      }],
+      goat: [70, 0, 1, 2, 0, n => {   // 0: "mehehe", to nobody in particular. 1: the same with a question in it. 2: MEH! and off it goes, hooves on stone
+        const f = any(300, 390); say(n > 1 ? [[0, 0.07, [f * 1.1, f * 1.4], 'me', [0.4, 1], 0.2], [0.07, 0.33, [f * 1.5, f * 1.42, f * 1.15], 'eea', [1, 0.9, 0.3], 0.25, 13, 0.5]] : [[0, 0.09, [f * 0.9, f], 'me', [0.3, 0.9], 0.12], [0.09, 0.72, n ? [f, f * 0.96, f * 1.02, f * 1.25] : [f * 1.04, f, f * 0.95, f * 0.86], 'eeea', [1, 0.9, 0.75, 0.25], 0.16, 8.5, 0.86]], { k: 1.18, buzz: 'call', soft: 0.02, fade: 0.08, ring: 0.8, free: 0.05 }).connect(V.in);
+        if (n > 1) for (let i = 0, t = 0.30; i < 5; i++) { thump(pipe, [t, 700, t + 0.03, 430], [t, 0, t + 0.004, 0.30 - i * 0.045, t + 0.05, 0]); t += i & 1 ? 0.13 : 0.07; }
+      }],
+      deer: [90, 1, 1, 1, 0, () => { for (const [t, v] of maybe(0.5) ? [[0, 1], [0.52, 0.6]] : [[0, 1]]) say([[t, 0.05, [170, 260], 'xo', [0.4, 1], [1.6, 0.7]], [t + 0.05, 0.17, [270, 235, 165], 'oav', [v, 0.8 * v, 0.15 * v], [0.6, 0.6, 0.9]]], { k: 0.92, buzz: 'growl', soft: 0.012, fade: 0.08, push: 0.3, free: 0.06 }).connect(V.in); }],   // "boh!", hoarse and short: a roebuck that has seen you
+      dolphin: [110, 0, 1, 2, 0, () => {   // a creaking door, a laugh that runs downhill, and two whistles on top of it: all of them talk at once
+        const l = []; for (let i = 0, t = 0; i < 9; i++) { l.push([t, 0.055, [760 - i * 22, 880 - i * 26, 700 - i * 22], i & 1 ? 'ea' : 'ie', 0.95 - Math.abs(i - 3) * 0.09, 0.25]); t += 0.078 + i * 0.004; } say(l, { k: 1.7, soft: 0.012, fade: 0.025, ring: 0.7, free: 0.07 }).connect(V.in);
+        const w = any(0.93, 1.08); for (const [t, d, a, b, c, v] of [[0.18, 0.34, 1250, 2250, 1700, 0.17], [0.72, 0.42, 1500, 1350, 2550, 0.16], [0.88, 0.30, 1900, 2500, 1600, 0.08]]) thump(pipe, [t, a * w, t + d * 0.5, b * w, t + d, c * w], [t, 0, t + 0.05, v, t + d * 0.7, v * 0.8, t + d, 0]);
+        rush('spits', 1.5, 'bandpass', 2, [0, 1500, 0.5, 2300], [0, 0, 0.03, 0.35, 0.4, 0.2, 0.55, 0]);
+      }],
+      blow: [210, 1, 1, 2, 0, () => {   // PFFFHHH: a chest as big as a boat empties itself in one breath, drops rain down, and it draws a new one
+        const r = any(0.9, 1.1); rush('air', 1.05 * r, 'bandpass', 0.5, [0, 420, 0.07, 980, 0.5, 620, 1.25, 330], [0, 0, 0.035, 1.5, 0.16, 1.7, 0.5, 0.75, 1.25, 0]); rush('hiss', 1, 'bandpass', 0.6, [0, 1500, 0.1, 2700, 0.9, 1700, 1.6, 2600], [0, 0, 0.04, 0.42, 0.2, 0.36, 0.7, 0.12, 1.1, 0.09, 1.7, 0]);
+        thump(old, [0, 74, 0.12, 105, 0.6, 62], [0, 0, 0.06, 0.38, 0.25, 0.24, 0.62, 0]); rush('air', 0.8, 'bandpass', 2.2, [1.45, 210, 1.8, 430, 2.15, 520], [1.45, 0, 1.75, 0.55, 2.05, 0.75, 2.17, 0]);
+      }],
+      sneeze: [320, 2, 2, 1, 0.6, () => {   // everybody waits for the big one, and then: "tsi!". Two little stones, that is all
+        rush('hiss', 1, 'bandpass', 1.1, [0, 4300, 0.05, 3300, 0.2, 1700], [0, 0, 0.008, 1.3, 0.05, 0.9, 0.1, 0.5, 0.22, 0]); const v = say([[0.02, 0.06, [250, 330], 'xi', [0.1, 0.8], [1.6, 1]], [0.08, 0.17, [390, 430, 250], 'iiu', [1, 0.9, 0.2], [0.7, 0.3, 0.4]]], { k: 0.92, buzz: 'call', soft: 0.012, fade: 0.07, free: 0.03 }); v.connect(V.in); echo(v, 0.42, 0.24, 1500);
+        thump(old, [0.03, 150, 0.2, 70], [0.03, 0, 0.05, 0.5, 0.12, 0.22, 0.24, 0]); for (const [t, f, a] of [[0.36, 1500, 0.5], [0.47, 1180, 0.32], [0.53, 1330, 0.16]]) thump(pipe, [t, f, t + 0.03, f * 0.8], [t, 0, t + 0.003, a, t + 0.045, 0]);
+      }],
       /*END*/
     };
-    const MOST = { catch: 4, roar: 6, grunt: 1, hey: 1, squeak: 3, pop: 3, jelly: 4, tickle: 5, octopus: 3, mask: 4, thunder: 1, crystal: 6, snore: 1 }, TRIBES = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice'];   // (the highest n each of them knows. A roar without a number is the player's own)
+    const MOST = { catch: 4, roar: 6, grunt: 1, hey: 1, squeak: 3, pop: 3, jelly: 4, tickle: 5, octopus: 3, mask: 4, thunder: 1, crystal: 6, snore: 1, gull: 2, goat: 2 }, TRIBES = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice'];   // (the highest n each of them knows. A roar without a number is the player's own)
     /* where the music steps back, for how long and how far: the band plays its own tune; the jellies and the crystals play the notes of the great tune, and one should hear them */
     const HUSH = { fanfare: [3.7, 0.08], cough: [5.6, 0.22], catch: [1.7, 0.5], crystal: [2, 0.4], jelly: [1.6, 0.55], crowdcheer: [2.6, 0.6], thunder: [1.4, 0.6], whale: [7.5, 0.55], hug: [3, 0.6], horn: [3, 0.5] };
     const last = {}, bulk = {}; let aside = 0;   // (aside: until when the wind steps back, so that something important can be heard)
@@ -443,7 +470,7 @@
   function drop() { const x = X; X = R = null; try { x.onstatechange = null; const p = x.close && x.close(); if (p && p.catch) p.catch(no); } catch (e) { /* it was gone already */ } }
   function build() {
     const C = window.AudioContext || window.webkitAudioContext; if (!C || made > 6) return; made++; lastMade = now(); asked = tries = lastTry = frozen = 0; seen = -1;   // (a browser without sound, or one that never gives any: the game goes on in silence)
-    try { X = new C(); R = rig(X); R.loud(on); X.onstatechange = started; const s = X.createBufferSource(); s.buffer = X.createBuffer(1, 1, 22050); s.connect(X.destination); s.start(0); } catch (e) { if (X) drop(); X = R = null; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* only newer ones know it: then the bell in the Control Center silences the page */ } try { X = new C(); R = rig(X); R.loud(on); X.onstatechange = started; const s = X.createBufferSource(); s.buffer = X.createBuffer(1, 1, 22050); s.connect(X.destination); s.start(0); } catch (e) { if (X) drop(); X = R = null; }
   }
   /* it runs: play what was asked for in the last half second (the very tap that woke it, for example) */
   function started() { if (!X || X.state !== 'running') return; asked = tries = made = 0; if (!menu.length) for (const [n, o, t] of later.splice(0)) if (now() - t < 500) play(n, o); }

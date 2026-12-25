@@ -2,6 +2,7 @@
    While the page loads, the finished light dragons are asked for their points; a much plainer net is laid over them (three of them: near, middling and far), and where each of its
    points is at sixteen moments of a wing beat, gliding, stooping and sitting is written into one picture that only the graphics chip reads. So the script moves places, the chip moves wings.
    All seven tribes share one net, so all dragons of one distance go to the chip in a single call.
+   New: the moods 'rush' (a.road, a.way: streaming along the way of a chase, with you or against you) and 'escort' (a lane of dragons left and right of a.at); army.part (they leave the view free between two places), army.gather, army.snap.
    The file goes: reading, simplifying, the table of poses, shaders, how they fly, fire, handing over, drawing ===== */
 (function () {
   'use strict';
@@ -156,8 +157,9 @@
   const FS_MAIN = `${SPK.GLSL_NZ} in vec3 vRp, vN, vH; in vec4 vA, vB, vM, vK; out vec4 outColor;
   uniform float uFar;   // 1 for the plainest net, far away
   vec3 hues(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
+  vec3 soft(vec3 l) { return l / (1.0 + 0.55 * max(l.r, max(l.g, l.b))); }   // (right beside somebody's fire they would turn white)
   /* light on something dull (skins, cloth, and everything far away): lit() of core.js without its shine, a good deal cheaper */
-  vec3 dull(vec3 alb, vec3 n, float ao) { return alb * (uSunCol * max(dot(n, uSun), 0.0) + mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * ao + lampLight(vRp, n)); }
+  vec3 dull(vec3 alb, vec3 n, float ao) { return alb * (uSunCol * max(dot(n, uSun), 0.0) + mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * ao + soft(lampLight(vRp, n))); }
   void main() {
     vec3 V = normalize(-vRp), N = normalize(vN), c; float s = vK.x; vec3 heat = vH;
     if (s > 2.5 && s < 3.5) {                                               // the skins of the wings: dark along the bones, bright in between, and the sun shines through them
@@ -169,7 +171,7 @@
     } else if (s > 1.5) { c = mix(vB.rgb, vA.rgb, 0.7) * (0.55 + uSunCol.g * 0.25); c = mix(c, vec3(0.004), smoothstep(0.34, 0.16, abs(vM.x))); }   // an eye
     else {
       float m = nzV(vec2(vM.y * 52.0, vM.x * 9.0)), k = s > 0.5 ? 0.0 : smoothstep(0.35, 0.85, m); vec3 alb = mix(vA.rgb, vB.rgb, k * 0.75) * (0.88 + 0.24 * m); if (s < 0.5) alb *= 0.70 + 0.62 * nzV(vec2(vM.y * 190.0, vM.x * 34.0 + vM.y * 40.0)); if (dot(N, V) < -0.2) N = -N; if (vK.w > 0.0 && vK.y > 3.5 && vK.y < 4.5 && s < 0.5) { vec3 h = hues(vM.y * 2.2 + m * 0.3 - uTime * 0.7); alb = mix(alb, h * h * 0.8, vK.w); }
-      c = uFar > 0.5 ? dull(alb, N, vA.a) : lit(alb, N, V, vRp, 0.48, 0.045, vA.a, 1.0); c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * vA.a * uHor; float e = 1.0 - max(dot(N, V), 0.0); c += alb * uSunCol * (0.10 * e * e) + alb * heat * (0.35 + 0.65 * max(N.y, 0.0));
+      if (uFar > 0.5) c = dull(alb, N, vA.a); else { vec3 q = lampLight(vRp, N); c = lit(alb, N, V, vRp, 0.48, 0.045, vA.a, 1.0) - alb * (q - soft(q)); } c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * vA.a * uHor; float e = 1.0 - max(dot(N, V), 0.0); c += alb * uSunCol * (0.10 * e * e) + alb * heat * (0.35 + 0.65 * max(N.y, 0.0));
       if (vK.y > 4.5 && vK.y < 5.5 && s < 0.5) { float st = smoothstep(0.05, 0.02, abs(vM.x - 0.44)) * smoothstep(0.25, 0.45, fract(vM.y * 24.0)) * smoothstep(0.16, 0.03, vM.z); c += vec3(0.05, 0.75, 0.62) * st * (0.5 + 4.0 * vK.w); }   // (a SeaWing's stripes shine)
     }
     outColor = vec4(finish(air(c, vRp)), 1.0);
@@ -212,7 +214,7 @@
      a heavy animal. How it lies in the air follows from that: it banks into its turns, beats its wings where it climbs or hurries, and glides where it sinks. Plain lists of numbers, made once */
   const arr = () => new Float32Array(MOST), X = arr(), Y = arr(), Z = arr(), VX = arr(), VY = arr(), VZ = arr(), AX = arr(), AY = arr(), AZ = arr(), FX = arr(), FY = arr(), FZ = arr(), UX = arr(), UY = arr(), UZ = arr(), SX = arr(), SY = arr(), SZ = arr(),
     BEATS = arr(), REST_ = arr(), POSE = arr(), LY = arr(), LP = arr(), BEND = arr(), WARM = arr(), GROUND = arr(), CLOCK = arr(), SIZE = arr(), SHOW = arr(), HX = arr(), HY = arr(), HZ = arr(), HA = arr(), HOLD = arr(), FLUT = arr(), GLOW = arr();
-  const STATE = new Uint8Array(MOST), KIND = new Uint8Array(MOST), OWN = new Float32Array(MOST * 8), LEAD = new Int16Array(MOST), RANK = new Int16Array(MOST), PLACE = new Int16Array(MOST), OF = new Array(MOST).fill(null), used = new Int16Array(MOST); let count = 0, tickNo = 0;
+  const STATE = new Uint8Array(MOST), KIND = new Uint8Array(MOST), OWN = new Float32Array(MOST * 8), LEAD = new Int16Array(MOST), RANK = new Int16Array(MOST), PLACE = new Int16Array(MOST), OF = new Array(MOST).fill(null), used = new Int16Array(MOST), SEEN = new Uint8Array(MOST); let count = 0, tickNo = 0;
   /* what the mood wants of one dragon. 0-2 the place, 3-5 the way to go there, 6 how strongly it is drawn to the place, 7 how fast at most, 8 how hard it may turn, 9 hovering, 10-12 where it looks then, 13 the resting pose (-1: as it flies), 14 may it be pushed aside */
   const W = new Float64Array(16);
   const reset = () => { W[6] = 0.6; W[7] = 8; W[8] = 13; W[9] = 0; W[13] = -1; W[14] = 1; };
@@ -284,7 +286,37 @@
   function visiting(i, a, dt) {
     const S = SPK.fly.s; if (S.mode !== 'fly') { GUEST[i] = 0; return; } const was = GUEST[i]; GUEST[i] -= dt; const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), q = BESIDE[i] * 13.5; W[0] = S.x + fx * 10 - fz * q; W[1] = S.y + 4.5 + Math.sin(SPK.time * 1.1); W[2] = S.z + fz * 10 + fx * q; W[3] = KEEP[10]; W[4] = KEEP[11]; W[5] = KEEP[12]; W[6] = 1.0; W[7] = 15; W[8] = 24; W[9] = 0; W[13] = -1; W[14] = 1; if (was > 1.7 && GUEST[i] <= 1.7) NEXT[i] = -9;   // (-9: a salute, whatever the others do)
   }
-  const MOODS = { circle, rows, charge, cheer, fly: stream, scatter, land };
+  /* a chase right through the middle of them. a.road: at(s, out) gives the place s blocks along a way through the air; .s where on it you are, .v how fast you go. This army flies along it (a.way 1: like you, but slower, so that you shoot past them)
+     or towards you (-1), to the left, to the right and above, and always near you: whoever has been left behind is taken to the front again, far away, where nobody sees it come */
+  const ROAD = [0, 0, 0], ROAD2 = [0, 0, 0];
+  function rush(i, a, dt) {
+    const h = i * 8, l = LEAD[i], R = a.road, way = a.way < 0 ? -1 : 1; if (!R) { circle(i, a); return; } if (l !== i) { follow(i, l); W[7] = 11; W[8] = 18; return; }
+    const v = way > 0 ? Math.max(8, R.v * (0.50 + 0.22 * OWN[h + 2])) : 11 + 5 * OWN[h + 2]; let fresh = false; if (!STATE[i]) { STATE[i] = 1; HX[i] = -20 + 175 * OWN[h + 5]; } HX[i] += (way * v - R.v) * dt;
+    if (HX[i] < -34 && way * v < R.v + 0.5 || HX[i] > 200) { fresh = true; HX[i] = HX[i] > 200 ? -32 : any(118, 175); OWN[h] = rnd(); OWN[h + 1] = rnd(); OWN[h + 3] = rnd(); }
+    R.at(R.s + HX[i], ROAD); R.at(R.s + HX[i] + 3, ROAD2); const tx = ROAD2[0] - ROAD[0], ty = ROAD2[1] - ROAD[1], tz = ROAD2[2] - ROAD[2], q = Math.sqrt(tx * tx + tz * tz) || 1, m = Math.sqrt(q * q + ty * ty), sd = (OWN[h + 3] < 0.5 ? -1 : 1) * (12 + 40 * OWN[h] * Math.sqrt(OWN[h])) * (a.wide || 1), up = -7 + 40 * OWN[h + 1] + 2 * Math.sin(a.t * 0.6 + OWN[h + 4] * TAU);
+    W[0] = ROAD[0] - tz / q * sd; W[1] = ROAD[1] + up; W[2] = ROAD[2] + tx / q * sd; W[3] = tx / m * way * v; W[4] = ty / m * way * v; W[5] = tz / m * way * v; W[6] = 0.9; W[7] = 15; W[8] = 19;
+    const dx = X[i] - W[0], dz = Z[i] - W[2], off = dx * dx + dz * dz; if (fresh || (off > 3600 && !SEEN[i])) { jump(i, true); for (const k of a.who) if (LEAD[k] === i && k !== i) { const w0 = W[0], w1 = W[1], w2 = W[2], w3 = W[3], w4 = W[4], w5 = W[5]; reset(); follow(k, i); jump(k, true); W[0] = w0; W[1] = w1; W[2] = w2; W[3] = w3; W[4] = w4; W[5] = w5; W[6] = 0.9; W[7] = 15; W[8] = 19; } }
+  }
+  /* is put where it wants to be, at once; small: it grows there from nothing (so far away nobody notices) */
+  function jump(i, small) { X[i] = W[0]; Z[i] = W[2]; Y[i] = Math.max(W[1], SPK.fly.tops(X[i], Z[i]) + 13); VX[i] = W[3]; VY[i] = 0; VZ[i] = W[5]; const v = Math.sqrt(W[3] * W[3] + W[5] * W[5]) || 1; FX[i] = W[3] / v; FY[i] = 0; FZ[i] = W[5] / v; UX[i] = UZ[i] = 0; UY[i] = 1; AX[i] = AY[i] = AZ[i] = SX[i] = SY[i] = SZ[i] = BEND[i] = 0; GROUND[i] = -1; GUEST[i] = 0; if (small) SHOW[i] = 0.02; }
+  /* they fly with you: a wide open lane of dragons to your left and right, reaching far ahead, so that you see them in the corners of the picture (a.at, a.yaw: you; a.wide: how wide the picture is) */
+  function escort(i, a) {
+    const h = i * 8, j = PLACE[i], side = j & 1 ? 1 : -1, n = Math.max(1, a.who.length >> 1), u = ((j >> 1) + 0.6 * OWN[h]) / n, on = 13 + 84 * u, sd = side * (11 + 0.66 * on * (a.wide || 1) + 8 * OWN[h + 1] + 2 * Math.sin(a.t * 0.5 + OWN[h + 3] * TAU)), up = 1 + 17 * OWN[h + 2] + 0.10 * on + 1.5 * Math.sin(a.t * 0.8 + OWN[h + 4] * TAU), fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
+    W[0] = a.at[0] + fx * on - fz * sd; W[1] = a.at[1] + up; W[2] = a.at[2] + fz * on + fx * sd; W[3] = a.vx; W[4] = a.vy; W[5] = a.vz; W[6] = 0.8; W[7] = 17; W[8] = 24; W[9] = -1; { const dx = X[i] - W[0], dz = Z[i] - W[2]; if (dx * dx + dz * dz > 8100 && !SEEN[i]) { W[0] -= fx * 40; W[2] -= fz * 40; jump(i, true); } }
+  }
+  const MOODS = { circle, rows, charge, cheer, fly: stream, scatter, land, rush, escort };
+
+  /* the crowd parts: a film (or a chase) wants a free view from one place to another. A cone, r0 wide at the eye and r1 at the place and `more` blocks behind it.
+     now: whoever is in it is put beside it at once (at a cut nobody notices); otherwise they slip out of it */
+  const LANE = { on: false, x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 1, L: 1, r0: 0, r1: 0, more: 0 };
+  army.part = function (from, to, r0, r1, more, now) {
+    if (!from) { LANE.on = false; return; } const x = to[0] - from[0], y = to[1] - from[1], z = to[2] - from[2], L = Math.sqrt(x * x + y * y + z * z) || 1; LANE.on = true; LANE.x = from[0]; LANE.y = from[1]; LANE.z = from[2]; LANE.dx = x / L; LANE.dy = y / L; LANE.dz = z / L; LANE.L = L; LANE.r0 = r0; LANE.r1 = r1; LANE.more = more || 0;
+    if (now) for (let p = 0; p < count; p++) makeWay(used[p], 1, true);
+  };
+  function makeWay(i, k, now) {
+    const o = LANE, rx = X[i] - o.x, ry = Y[i] - o.y, rz = Z[i] - o.z, t = rx * o.dx + ry * o.dy + rz * o.dz; if (t < -9 || t > o.L + o.more) return; const r = o.r0 + (o.r1 - o.r0) * clamp(t / o.L, 0, 1) + 4 * SIZE[i]; let px = rx - o.dx * t, py = ry - o.dy * t, pz = rz - o.dz * t, q = Math.sqrt(px * px + py * py + pz * pz); if (q >= r) return;
+    if (q < 0.5) { px = -o.dz; py = 0.4; pz = o.dx; q = Math.sqrt(px * px + py * py + pz * pz) || 1; } const s = (now ? r - q + 7 * OWN[i * 8 + 1] : (r - q) * k) / q; X[i] += px * s; Y[i] += py * s; Z[i] += pz * s; if (now) GROUND[i] = -1;
+  }
 
   /* where one is put when its army comes into the world (unless they are told to come from somewhere) */
   function settle(i, a) {
@@ -335,7 +367,7 @@
       if (k === 1 && d2 < 1500) peer = 1; if (c < r) { if (c < 0.6) { cx = -uz; cy = 3; cz = ux; c = Math.sqrt(cx * cx + 9 + cz * cz); } const f = (1 - Math.min(c, r) / r) * 60 * (1 - 0.45 * t / 1.6) / c; ax += cx * f; ay += cy * f + (c < r * 0.5 ? 4 : 0); az += cz * f; }
       if (d2 < r * r * 0.5) { const d = Math.sqrt(d2) + 0.01, k = (r * 0.7 - d) * Math.min(1, dt * 5) / d; if (k > 0) { X[i] += rx * k; Y[i] += ry * k; Z[i] += rz * k; } }
     }
-    let nx = vx + ax * dt, ny = vy + ay * dt, nz = vz + az * dt; const v = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1e-4, top = W[8] > 40 ? 24 : 27; if (v > top) { const k = top / v; nx *= k; ny *= k; nz *= k; } VX[i] = nx; VY[i] = ny; VZ[i] = nz; X[i] += nx * dt; Y[i] += ny * dt; Z[i] += nz * dt; if (sit && Math.abs(W[1] - Y[i]) < 0.02) { X[i] = W[0]; Y[i] = W[1]; Z[i] = W[2]; }
+    let nx = vx + ax * dt, ny = vy + ay * dt, nz = vz + az * dt; const v = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1e-4, top = W[8] > 40 ? 24 : 27; if (v > top) { const k = top / v; nx *= k; ny *= k; nz *= k; } VX[i] = nx; VY[i] = ny; VZ[i] = nz; X[i] += nx * dt; Y[i] += ny * dt; Z[i] += nz * dt; if (LANE.on && !sit) makeWay(i, Math.min(1, dt * 2.6), false); if (sit && Math.abs(W[1] - Y[i]) < 0.02) { X[i] = W[0]; Y[i] = W[1]; Z[i] = W[2]; }
     /* how it lies in the air. e: how much of what it does now is remembered */
     const e = 1 - Math.exp(-5.5 * dt); AX[i] += (ax - AX[i]) * e; AY[i] += (ay - AY[i]) * e; AZ[i] += (az - AZ[i]) * e; const slow = W[9] > 0 ? 1 - sst(3, 9, v) : 0; let fx = nx / v, fy = ny / v, fz = nz / v; const slant = 0.42;
     if (W[9] < 0) { fx = -Math.sin(a.yaw) * 14 + (nx - a.vx) * 0.9; fy = ny * 0.9; fz = -Math.cos(a.yaw) * 14 + (nz - a.vz) * 0.9; const k = 1 / (Math.sqrt(fx * fx + fy * fy + fz * fz) || 1); fx *= k; fy *= k; fz *= k; }
@@ -384,8 +416,8 @@
     dt = dt > 0 ? Math.min(dt, 0.1) : 0; pending = false; if (dt > 0 && count) think(dt); if (!sets) return; const c = SPK.cam, m = SPK.vp, S = army.stats; num[0] = num[1] = num[2] = num[3] = 0; nF = nL = 0; S.shown = 0; if ((!count && warmUp <= 0) || (SPK.deep && SPK.deep.under > 0.5) || (count && SPK.place === 'cave')) return;   // (under water and in the mountain nobody sees them)
     frustumPlanes(m, planes); const zoom = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]) / 2.14 || 1, shady = !SPK.Q.noShadow && SPK.casters.length > 0 && SPK.E.sunCol[0] + SPK.E.sunCol[2] > 0.25; if (shady) frustumPlanes(SPK.shVP, dark); const fine = SPK.Q.detail < 1.2 ? 0.7 : 1;
     for (let p = 0; p < count; p++) {
-      const i = used[p], a = OF[i]; if (!a.shown || SHOW[i] < 0.01) continue; const x = X[i] - c[0], y = Y[i] - c[1], z = Z[i] - c[2], r = 9 * SIZE[i], d = Math.sqrt(x * x + y * y + z * z) / zoom;
-      if (boxInFrustum(planes, x - r, y - r, z - r, x + r, y + r, z + r)) {
+      const i = used[p], a = OF[i]; if (!a.shown || SHOW[i] < 0.01) continue; const x = X[i] - c[0], y = Y[i] - c[1], z = Z[i] - c[2], r = 9 * SIZE[i], d = Math.sqrt(x * x + y * y + z * z) / zoom; SEEN[i] = 0;
+      if (boxInFrustum(planes, x - r, y - r, z - r, x + r, y + r, z + r)) { SEEN[i] = 1;
         let q = army.only >= 0 ? army.only : d < 48 * fine ? 0 : d < 120 * fine ? 1 : 2; while (num[q] >= room[q]) q++; put((q * MOST + num[q]++) * PER, i, x, y, z, 1 + 0.25 * sst(110, 320, d)); S.shown++;
         if (a.lights > 0) { const e = nL++ * 8, k = SIZE[i], w = 0.86 + 0.14 * Math.sin(SPK.time * 7 + i * 2.7); LD[e] = x - UX[i] * 1.55 * k + FX[i] * 0.9 * k; LD[e + 1] = y - UY[i] * 1.55 * k + FY[i] * 0.9 * k; LD[e + 2] = z - UZ[i] * 1.55 * k + FZ[i] * 0.9 * k; LD[e + 3] = a.lights * SHOW[i] * w; if (a.side === 1) { LD[e + 4] = 0.42; LD[e + 5] = 0.72; LD[e + 6] = 1.0; } else { LD[e + 4] = 1.0; LD[e + 5] = 0.55; LD[e + 6] = 0.16; } LD[e + 7] = 1.7 * k; }
       }
@@ -447,9 +479,11 @@
   function recount() { count = 0; for (let i = 0; i < MOST; i++) if (OF[i]) used[count++] = i; }
   /* puts everybody at once where the mood wants them (for a film, when the picture jumps) */
   army.snap = function (a) { if (!a || !a.who.length) return; a.was = a.mood = MOODS[a.mood] ? a.mood : 'circle'; a.since = 9; for (const i of a.who) settle(i, a); roll(a); };
+  /* its middle has jumped far away: whoever is out of the picture just now is taken there at once and grows from nothing; the others fly there */
+  army.gather = function (a) { for (const i of a.who) if (!SEEN[i]) { settle(i, a); SHOW[i] = 0.02; GROUND[i] = -1; } };
   function roll(a) { if (a.mood === 'scatter' || a.mood === 'land') return; clearings(0); for (let k = 0; k < 60; k++) { crowd(tickNo++ % 3); for (const i of a.who) step(i, a, MOODS[a.mood], 0.05); } }
   army.remove = function (a) { const i = list.indexOf(a); if (i < 0) return; list.splice(i, 1); for (const k of a.who) OF[k] = null; a.who.length = 0; for (let k = 0; k < MOSTF; k++) if (FI[k] >= 0 && !OF[FI[k]]) FI[k] = -1; recount(); };
-  army.clear = function () { while (list.length) army.remove(list[0]); fresh = true; };
+  army.clear = function () { while (list.length) army.remove(list[0]); fresh = true; LANE.on = false; };
   army.count = () => count; army.peek = () => ({ nF, nL, FI: Array.from(FI).filter(x => x >= 0).length, next: Array.from(NEXT).slice(0, 8), hot: list.map(a => [a.hot, a.fire]) });   // (for the tests)
   /* the nearest one's middle, as [x, y, z] (with .far, how far away it is, and .i, which one), or null */
   army.near = function (at, out) { let b = 1e18, k = -1; for (let p = 0; p < count; p++) { const i = used[p], x = X[i] - at[0], y = Y[i] - at[1], z = Z[i] - at[2], d = x * x + y * y + z * z; if (d < b && SHOW[i] > 0.5) { b = d; k = i; } } if (k < 0) return null; const o = out || [0, 0, 0]; o[0] = X[k]; o[1] = Y[k]; o[2] = Z[k]; o.far = Math.sqrt(b); o.i = k; return o; };

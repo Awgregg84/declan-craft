@@ -58,7 +58,7 @@ function bayModule() {
     const coast = 8 + 92 * sst(48, 170, Math.abs(wx - 14)) - 30 * sst(170, 420, Math.abs(wx - 14)), e = coast - wz, hill = fbm(nM, x * 0.011, z * 0.011, 4), fine = fbm(nC, x * 0.045, z * 0.045, 3);
     let h;
     if (e < 0) h = SEA + 0.4 + Math.max(-27, e * 0.17 - 0.0011 * e * e) + fine * Math.min(1.6, -e * 0.05);
-    else h = SEA + 0.4 + 2.4 * sst(0, 16, e) + e * 0.045 + (hill * 7 + 2.2) * sst(12, 70, e) + fine * 1.1 * sst(8, 40, e);
+    else h = SEA + 0.4 + 2.4 * sst(0, 16, e) + Math.min(e, 700) * 0.045 + (hill * 7 + 2.2) * sst(12, 70, e) + fine * 1.1 * sst(8, 40, e);
     const cl = sst(-52, -96, wx) * (1 - sst(150, 260, e)); h += cl * (13 + 5 * hill) * sst(1.5, 8.5, e);
     const m = sst(40, 168, e);
     if (m > 0) {

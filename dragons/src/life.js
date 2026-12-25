@@ -315,13 +315,13 @@
   void main() {
     float x = vU.x * vU.w, t = vU.y - uTime, foam = vU.z, n1 = nzF(vec2(x * 0.55, t * 0.80)), n2 = nzF(vec2(x * 1.5 + 5.0, t * 1.5 + n1 * 0.6)), n3 = nzV(vec2(x * 4.2 + 3.0, t * 2.3)), s = n1 * 0.42 + n2 * 0.38 + n3 * 0.20;
     float white = smoothstep(0.64 - 0.52 * foam, 0.98 - 0.42 * foam, s + 0.10 + 0.10 * n3), rag = abs(vU.x) + (n2 - 0.5) * 0.75 * (0.35 + foam * 0.65), edge = 1.0 - smoothstep(0.62, 0.98, rag); float a = edge * mix(0.66, 0.46 + 0.60 * smoothstep(0.30, 0.56, s), foam);
-    vec3 L = uSunCol * 0.27 + uHor * 0.62, c = mix(vec3(0.10, 0.30, 0.34) * (uSunCol * 0.22 + uHor) * (0.55 + 1.1 * n2), vec3(0.88, 0.95, 1.0) * L * (0.42 + 1.15 * s), white); c += vec3(0.5) * L * smoothstep(0.80, 0.95, n3) * 0.4; c = mix(film(c), vH.rgb, vH.a); a *= smoothstep(${(SEA - 0.05).toFixed(3)}, ${(SEA + 1.1).toFixed(3)}, vRp.y + uCam.y); outColor = vec4(c * a, a);   // (it ends in the foam, not with an edge)
+    vec3 L = uSunCol * 0.27 + uHor * 0.62, c = mix(vec3(0.10, 0.30, 0.34) * (uSunCol * 0.22 + uHor) * (0.55 + 1.1 * n2), vec3(0.88, 0.95, 1.0) * L * (0.42 + 1.15 * s), white); c += vec3(0.5) * L * smoothstep(0.80, 0.95, n3) * 0.4; c = mix(film(c), vH.rgb, vH.a); a *= smoothstep(${(SEA - 0.05).toFixed(3)}, ${(SEA + 1.1).toFixed(3)}, vRp.y + uCam.y) * smoothstep(0.0, 1.3, vU.y); outColor = vec4(c * a, a);   // (it ends in the foam, not with an edge)
   }`;
   /* where they are: the spring and the way of the stream above, [x, z] each; the last one is the edge. go: which way it leaps, how fast; wide: half its width at the edge */
   const FALLS = [
     { way: [[-103, 13], [-101, 19], [-97.5, 25], [-94, 30], [-91.0, 34.3]], go: [0.5, 0.866], fast: 4.4, wide: 2.9, to: SEA, bow: 1 },
     { way: [[-20, 143], [-13, 142.5], [-6, 145], [-1, 147.5]], go: [0.86, 0.50], fast: 5.5, wide: 2.2, to: SEA, bow: 0 },
-    { way: [[27.5, -207], [26.6, -204], [26, -202]], go: [-0.25, 0.97], fast: 4.0, wide: 2.3, to: 0, bow: 0 } ];
+    { way: [[27.5, -207], [26.6, -204], [26, -202]], go: [-0.25, 0.97], fast: 4.0, wide: 1.2, to: 0, bow: 0 } ];
   let fallP = null, fallV = null, fallN = 0, foamV = [];
   function buildFalls() {
     const V = [], I = [], S = [], C = 7;
@@ -504,7 +504,7 @@
     const D = SPK.fly.pose, sr = Math.sin(D.roll), cr_ = Math.cos(D.roll), gl_ = clamp(D.glide || 0, 0, 1), tipY = lerp(3.35 + 4.4 * Math.cos(((D.flap || 0) - 0.083) * TAU), 3.5, gl_) + (D.fold < 0.4 ? 0 : 9), span = lerp(5.5, 6.3, gl_) * (1 - 0.7 * (D.fold || 0));   // (where the wing tips are, as measured on the real dragon)
     for (let q = 1; q < 3; q++) { const e = q === 1 ? 1 : -1, y = you.high + e * span * sr + tipY * cr_, x = e * span * cr_ - tipY * sr, on = sea && y < 3.4 ? sst(3.4, 1.2, y) * sst(5, 10, you.v) : 0, px = you.x + c * x + s * 1.0, pz = you.z - s * x + c * 1.0; touch(tracks[q], px, pz, on); if (on > 0.25 && rnd() < dt * 34 * on) float_(DROP, px, SEA + 0.05, pz, you.vx * 0.35 + any(-1, 1), any(2, 5), you.vz * 0.35 + any(-1, 1), any(0.5, 0.9), 0.07, 0.05, 0.92, 0.97, 1.0, 0.9); }
     /* leaves: when you brush over the tops of the trees, or roar through between them */
-    if (you.flying && !you.wet && you.v > 7 && you.floor > SEA + 1 && you.y - you.floor < 24) { const x = you.x - s * 1.5, z = you.z - c * 1.5, g = ground(x, z); if (you.y - g < 22 && g > SEA + 1) { const top = SPK.fly.tops(x, z), wood = top - g > 6, h = you.y - top, n = wood ? sst(8.5, 2.0, h) * sst(7, 16, you.v) : 0; if (n > 0.02) for (leafN += dt * 42 * n; leafN >= 1; leafN--) { const e = any(-4.5, 4.5), b = any(-1, 6), r = rnd(), col = LEAVES[r < 0.62 ? 0 : r < 0.85 ? 1 : 2]; float_(LEAF, x + c * e + s * b, top - any(0.5, 2.5), z - s * e + c * b, you.vx * any(0.15, 0.55) + c * e * 0.5 + any(-2, 2), any(3, 8), you.vz * any(0.15, 0.55) - s * e * 0.5 + any(-2, 2), any(2.4, 4.6), 0.24, 0.24, col[0], col[1], col[2], 1); } } }
+    if (you.flying && !you.wet && you.v > 7 && you.floor > SEA + 1 && you.y - you.floor < 24) { const x = you.x - s * 1.5, z = you.z - c * 1.5, g = ground(x, z); if (you.y - g < 22 && g > SEA + 1) { const top = SPK.fly.tops(x, z), wood = top - g > 6, h = you.y - top, n = wood ? sst(8.5, 2.0, h) * sst(7, 16, you.v) : 0; if (n > 0.02 && !(SPK.snow > 0)) for (leafN += dt * 42 * n; leafN >= 1; leafN--) { const e = any(-4.5, 4.5), b = any(-1, 6), r = rnd(), col = LEAVES[r < 0.62 ? 0 : r < 0.85 ? 1 : 2]; float_(LEAF, x + c * e + s * b, top - any(0.5, 2.5), z - s * e + c * b, you.vx * any(0.15, 0.55) + c * e * 0.5 + any(-2, 2), any(3, 8), you.vz * any(0.15, 0.55) - s * e * 0.5 + any(-2, 2), any(2.4, 4.6), 0.24, 0.24, col[0], col[1], col[2], 1); } } }
   }
 
   /* ================================================= the village: "A home for everybody" =================================================

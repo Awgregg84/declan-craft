@@ -135,15 +135,20 @@ Seven great lamps kept the dragon lands bright and warm. In one night all seven 
 5. **Left! Left! LEFT!** A stormy night on the mountain. Fetch five little dragons from its ledges while rocks tumble down. Only a NightWing can see where they will land.
 6. **Hold Up the Roof.** Inside the mountain. Light seven little lamps: with each one a friend from another tribe comes and holds up a piece of the roof. The end of the story is the children's own choice, and it changes the bay for good.
 
-**Just fly** is flying wherever you like, by day, at sunset, at night, in the storm or at dawn, over the sea or under it.
+**Just fly** is flying wherever you like, by day, at sunset, at night, in the storm, at dawn or in the snow, over the sea or under it. There is always something to do:
+
+- **Ring race.** Twenty golden rings all round the bay. Each one rings a note and gives you a push. Your best flight comes along as a glass dragon the next time. Side by side for two, and backwards for experts.
+- **Lost and found.** The dragons have lost fourteen things, from Rumble's slipper to the mountain's hankie. Each floats in a soap bubble somewhere; Crumb rides along and knows whether you are warm or cold.
+- **Take a picture.** The round red camera: your dragon poses (roar, laugh, sit, spread its wings), somebody may turn up in the background, and the picture can be kept on the iPad.
+- **A day in the snow.** Snowballs, snow dragons and a great fir with lights.
 
 Nobody gets hurt: whoever is hit or caught tumbles through the air, and whoever is beaten goes home in a huff. No chapter is locked, nobody can lose, and a child who does nothing for a while is helped along.
 
 **Two iPads.** On one, tap **Together**, then **Open a room**: it shows a picture and a number. On the other, tap **Together**, then **Find my friend's room**, and pick the same picture and number; then the first one taps **Let them in**. Both pick a dragon, and whoever opens a chapter opens it for both. In every chapter each of the two has something to do: in the fifth, for example, only the NightWing sees where the rocks will land, and has to shout to the other. If one of the two leaves, a dragon flown by the computer takes over.
 
-The left thumb steers (up to climb, down to dive), the buttons on the right do the rest, and a finger on the right half of the screen looks around. The page can go on the Home Screen like the game (its icon is called Dragons) and works without internet after the first time; the music is fetched a little later. It remembers on this iPad which chapters are done, the colors of your dragons and the end you chose, nothing else. The two iPads find each other and talk in the same way as in the game (see below); what they send is only where the dragons are, how they look and what happens in the story, no names. The **Speed check** (behind the gear) flies by itself for a minute and tells how well the device manages the smooth picture.
+The left thumb steers (up to climb, down to dive), the buttons on the right do the rest, and a finger on the right half of the screen looks around. The page can go on the Home Screen like the game (its icon is called Dragons) and works without internet after the first time; the music is fetched a little later. It remembers on this iPad which chapters are done, the colors of your dragons, the end you chose, what you have found and your best race, nothing else. The two iPads find each other and talk in the same way as in the game (see below); what they send is only where the dragons are, how they look and what happens in the story, no names. The **Speed check** (behind the gear) flies by itself for a minute and tells how well the device manages the smooth picture.
 
-The story, its dragons, the music and everything else are home-made; only the names of the seven tribes come from a series of books. It is not connected with their author or publisher.
+The story, its dragons and everything else are home-made (the music, the dragons' voices and the storyteller were made with Suno; what is not recorded is read by the iPad's own voice); only the names of the seven tribes come from a series of books. It is not connected with their author or publisher.
 
 ## Playing together
 
@@ -231,7 +236,7 @@ Requires Node.js.
 - `src/style.css`, `src/body.html`: screens and controls
 - `src/site/`: offline support (`sw.js`) and the Home Screen app manifest
 - `dragons/`: the dragon story
-  - `src/`: `page.html`, `core.js` (light and shadows), `sky.js` (the hours of the day, stars, storm, northern lights), `bay.js` and `land.js` (the bay, its trees, grass and sea), `deep.js` (under the sea), `cave.js` (inside the mountain), `rocks.js` (falling rocks, ledges, ice), `life.js` (animals, waterfalls, the village), `army.js` (dozens of dragons at once), `dragon.js` (the dragons), `breath.js` (fire, frost, venom, light), `things.js` (lamps, nest, net, lanterns), `sound.js` and `music.js`, `fly.js` (flying, swimming and the camera), `together.js` (two iPads; the connection itself is the game's `12n-net.js`), `scene.js` (the little films, speech bubbles and the storyteller), `story.js` (chapters 1 and 2, and what all chapters share), `m3.js` to `m6.js` (the other chapters), `book.js` (the storybook), `start.js` (menus, controls, speed check)
+  - `src/`: `page.html`, `core.js` (light and shadows), `sky.js` (the hours of the day, stars, storm, northern lights), `bay.js` and `land.js` (the bay, its trees, grass and sea), `deep.js` (under the sea), `cave.js` (inside the mountain), `rocks.js` (falling rocks, ledges, ice), `life.js` (animals, waterfalls, the village), `army.js` (dozens of dragons at once), `dragon.js` (the dragons), `breath.js` (fire, frost, venom, light), `things.js` (lamps, nest, net, lanterns), `sound.js` and `music.js`, `fly.js` (flying, swimming and the camera), `together.js` (two iPads; the connection itself is the game's `12n-net.js`), `scene.js` (the little films, speech bubbles and the storyteller), `story.js` (chapters 1 and 2, and what all chapters share), `m3.js` to `m6.js` (the other chapters), `rings.js` (ring race), `finds.js` (lost and found), `photo.js` (taking pictures), `snow.js` (a day in the snow), `voices.js` (where each recorded sentence of the storyteller is), `book.js` (the storybook), `start.js` (menus, controls, speed check)
   - `audio/`: the music, a few big sounds and the storyteller
   - `site/`: its icon, offline support and Home Screen app manifest
 - `assets/`: icons and link-preview picture
