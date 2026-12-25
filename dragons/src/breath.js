@@ -59,7 +59,7 @@
     else if (k < 4.5) { vec3 h = clamp(abs(fract(sd - u * 0.12 + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); h = h * h * (3.0 - 2.0 * h); vD = ice ? mix(h, vec3(0.55, 0.75, 1.0), 0.25) : h * 0.92 + 0.02; vE = mix(h, vec3(1.0), ice ? 0.55 : 0.30); } else { vD = ice ? vec3(0.46, 0.52, 0.74) : vec3(0.36, 0.43, 0.74); vE = ice ? vec3(0.86, 0.91, 1.0) : vec3(0.82, 0.90, 1.0); }
   }
   void main() {
-    vec3 c = aP.xyz - uCam, C = aC.rgb, p; float d = max(length(c), 0.01), u = aK.x, look = aK.z, s = max(aP.w, d * 0.0011), lg = 1.0, l = 0.0; vec3 f = c / d; vec2 e = vec2(1.0, 0.0);
+    vec3 c = aP.xyz - uCam, C = aC.rgb, p; float d = max(length(c), 0.01), u = aK.x, look = aK.z, s = max(aP.w, d * 0.0011), lg = 1.0, l = 0.0; vec3 f = c / d; vec2 e = vec2(1.0, 0.0); if (look > 5.5 && look < 7.5) s = min(s, d * 0.045);   // (no star or heart is ever larger than about a twelfth of the picture)
     if (look > 7.5 && look < 8.5) { vec3 n = aV.xyz, a = normalize(cross(n, abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))), b = cross(a, n); p = c + (a * aQ.x + b * aQ.y) * s; }   // (a ring lies flat)
     else { vec2 w = vec2(dot(aV.xyz, uRt), dot(aV.xyz, uUp)); l = length(w); if (l > 0.0001) e = w / l; lg += l / s; w = e * aQ.x * s * lg + vec2(-e.y, e.x) * aQ.y * s; p = c + uRt * w.x + uUp * w.y; }   // (the others face you, drawn out along their way)
     /* it melts away towards the ground, and counts as a little nearer than it is: otherwise land and sea would cut it off in a straight line */
@@ -89,7 +89,7 @@
     else if (k < 4.5) { float e = 1.0 - smoothstep(0.05, 0.36, length(vQ - vN.xy)), g = smoothstep(0.25, 0.95, -dot(vQ, vN.xy) * 1.9); a = 1.0 - smoothstep(0.74, 1.0, r); c = vB.rgb + (vA.rgb * g * 0.85 + vec3(0.95, 1.0, 0.95) * e) * vB.a; }   // drop
     else if (k < 5.5) { float e = exp(-r2 * 22.0), s = exp(-abs(vQ.x * vQ.y) * 46.0) * (1.0 - r) * (1.0 - r); a = min(e + s, 1.0); c = mix(vB.rgb, vA.rgb, min(e + s * 0.7, 1.0)); }   // a glint
     else if (k < 6.5) { float s = heart(vQ * 0.72 + vec2(0.0, 0.54)); a = 1.0 - smoothstep(-0.05, 0.02, s); c = mix(vB.rgb, vA.rgb, 0.95 - smoothstep(0.0, 0.42, length(vQ - vec2(-0.32, 0.34))) * 0.75 - smoothstep(-0.4, -0.05, s) * 0.2); }
-    else if (k < 7.5) { float s = r - 0.60 - 0.24 * cos(atan(vQ.x, vQ.y + 0.00001) * 5.0); a = max(1.0 - smoothstep(-0.10, 0.05, s), b * b * b * 0.35); c = mix(vA.rgb, vB.rgb, smoothstep(-0.45, 0.05, s)); }
+    else if (k < 7.5) { float am = abs(mod(atan(vQ.x, vQ.y + 0.00001) + 0.62832, 1.25664) - 0.62832), s = (r * cos(am) - 0.92) * 0.417 + r * sin(am) * 0.909; a = max(1.0 - smoothstep(-0.03, 0.03, s), b * b * b * 0.35); c = mix(vA.rgb, vB.rgb, smoothstep(-0.38, 0.0, s)); }   // a star with five points
     else if (k < 8.5) { float e = smoothstep(0.30, 0.86, r), o = 1.0 - smoothstep(0.80, 1.0, r); a = e * e * e * o * clamp(0.80 + n * 2.6, 0.0, 1.0); c = mix(vB.rgb, vA.rgb, smoothstep(0.66, 0.86, r) * o); }   // ring: sharper in front, trailing off behind
     else { float y = vQ.y - 0.30 + 0.62 * vQ.x * vQ.x, e = 1.0 - vQ.x * vQ.x; a = exp(-y * y * 60.0) * e * e * clamp(0.7 + n * 2.5, 0.0, 1.0); }   // gust
     a *= vA.a * clamp(vY, 0.0, 1.0); outColor = vec4(c * a, a * vK.w);
