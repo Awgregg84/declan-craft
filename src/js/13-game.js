@@ -781,8 +781,9 @@ const game = {
         const v = (a[1] || '').toLowerCase();
         const k = ['clear', 'sun', 'sunny'].includes(v) ? 'clear' : v === 'rain' ? 'rain' : ['thunder', 'storm'].includes(v) ? 'thunder' : v === 'snow' ? 'snow' : null;
         if (!k) { say('Try /weather clear, rain, thunder or snow'); break; }
+        if (atMars()) { say('There is no weather on Mars.'); break; }
         wxSet(k);
-        say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : this.dim === 'moon' ? ' (Not on the Moon, though: back home.)' : ''));
+        say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : isSpace(this.dim) ? ' (Not on ' + PLANETS[this.dim].name + ', though: back home.)' : ''));
         break;
       }
       case 'heal': pl.health = 20; pl.food = 20; say('Healed'); break;
