@@ -1005,7 +1005,7 @@ const MP = {
       else if (k === 'door') sfx(DOOR_SFX[id | 0] || 'door', x + 0.5, y + 0.5, z + 0.5);
       else if (k === 'sfx') { if (SFX_NET[id]) sfx(SFX_NET[id], x, y, z); }
       else if (k === 'party') partyEffect(x, y, z);
-      else if (k === 'spell') { spellBurst(x, y, z, (SPELLS[id] || SPELLS[0]).tile, 16); sfx('spellHit', x, y, z); }
+      else if (k === 'spell') { if (this.role === 'guest' && SPELLS[id] && SPELLS[id].key === 'accio') accioMine(game, x, y, z); spellBurst(x, y, z, (SPELLS[id] || SPELLS[0]).tile, 16); sfx('spellHit', x, y, z); }
       else if (k === 'zap') { const r = game.entities.find(q => q.nid === id && q.type === 'robot'); if (r) zapBeam(r.x, r.y + 1.05, r.z, x, y, z); sfx('robotZap', x, y, z); }
       else if (k === 'proton') protonFx(x, y, z, f[5]);
       else if (k === 'trap') trapFx(x, y, z, id === 1);
