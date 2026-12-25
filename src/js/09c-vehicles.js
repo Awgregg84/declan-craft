@@ -308,9 +308,11 @@ function dismountSpot(w, v) {
   }
   return [v.x, v.y + v.h + 0.05, v.z];
 }
-/* where a player is kept in a save: someone sitting in a car or minecart is saved standing beside it */
+/* where a player is kept in a save: someone sitting in a car or minecart is saved standing beside it (and someone on the
+   Ferris wheel or in a bumper car, where you get off) */
 const restPos = pl => {
-  const v = pl.riding, w = game.world;
+  const v = pl.riding, w = game.world, fair = !v && CARN.seat && carnSite();
+  if (fair && CARN.seat) return carnOff(fair, CARN.seat.kind);
   if (!v || v.removed) return [pl.x, pl.y, pl.z];
   if (!aloft(w, v)) return dismountSpot(w, v);
   const gy = groundUnder(w, v.x, v.y, v.z);   // (flying: down on the ground below, or over nothing at all, back at the spawn point)

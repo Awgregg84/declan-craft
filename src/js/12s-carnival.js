@@ -178,13 +178,14 @@ function carnEnd() {
   else if (g.kind === 'gnomes') carnWin(Math.min(5, Math.floor(g.score / 3)), 'You bopped ' + g.score + (g.score === 1 ? ' gnome.' : ' gnomes.'));
   else if (g.kind === 'bell') carnWin(g.best >= 0.9 ? 5 : g.best >= 0.6 ? 2 : 1, g.best >= 0.9 ? 'You rang the bell!' : g.best >= 0.6 ? 'Nearly up to the bell!' : 'A good try.');
 }
+/* where you get off the wheel, or out of a bumper car */
+const carnOff = (c, kind) => { const [x, z] = kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6); return [x, c.y + 1.02, z]; };
 /* off the wheel, or out of a bumper car */
 function carnLeave(done) {
   const c = carnSite(), st = CARN.seat, pl = game.player;
   CARN.seat = null;
   if (!c || !st) return;
-  const [x, z] = st.kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6);
-  pl.x = x; pl.y = c.y + 1.02; pl.z = z; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
+  [pl.x, pl.y, pl.z] = carnOff(c, st.kind); pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
   if (st.kind === 'car') carnWin(Math.min(5, Math.floor(st.bumps / 2)), 'You made ' + st.bumps + (st.bumps === 1 ? ' bump.' : ' bumps.'));
   else toast(done ? 'What a view! Come and ride again.' : 'Off you hop.', 3);
 }
