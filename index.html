@@ -53,7 +53,8 @@
   --stone-img: none;
   --dirt-img: none;
 }
-html { height: 100%; box-sizing: border-box; overflow: hidden; }
+html { height: 100%; box-sizing: border-box; overflow: hidden; touch-action: pan-x pan-y; }   /* (fingers may scroll lists, but never zoom the page: once zoomed there is no way back) */
+.planet-pick, .life-end, .dialog, .shop-list, .buddy-panel, .carn-prizes, textarea { touch-action: pan-y; }   /* (Safari asks every list that scrolls by itself) */
 body { height: 100%; margin: 0; overflow: hidden; background: var(--night); color: var(--ink); font-family: var(--font); }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -186,6 +187,8 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 #crosshair::after { top: 10px; left: 0; width: 22px; height: 2px; }
 #debug { position: absolute; left: 8px; top: max(8px, env(safe-area-inset-top, 0px)); margin: 0; font: inherit; font-size: 14px; line-height: 1.3; color: #fff; text-shadow: 2px 2px 0 #222; background: rgba(0, 0, 0, 0.35); padding: 6px 8px; white-space: pre; }
 #chat-log { position: absolute; left: 8px; bottom: calc(var(--hs) * 2.4 + 20px + env(safe-area-inset-bottom, 0px)); width: min(520px, 70vw); display: flex; flex-direction: column; gap: 2px; }
+/* (the row of small buttons is at the top right: counters go under it) */
+#hud.topbtns #hud-count, #hud.topbtns #myst-count { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px); }
 #hud.touch #chat-log { bottom: calc(var(--hs) * 2.3 + 190px + env(safe-area-inset-bottom, 0px)); width: min(360px, 60vw); }
 #chat-log div { background: rgba(0, 0, 0, 0.45); padding: 2px 6px; font-size: 15px; text-shadow: 2px 2px 0 #222; transition: opacity 1s; overflow-wrap: anywhere; }
 #chat-log.open div { opacity: 1 !important; }
@@ -194,9 +197,14 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 .falls-chars .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 136px; padding: 10px 6px; white-space: normal; }
 .falls-chars img { width: 56px; height: 56px; image-rendering: pixelated; }
 .falls-chars small { font-size: 12px; opacity: 0.85; line-height: 1.2; }
+#qscore { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 4px 12px; background: rgba(0, 0, 0, 0.55); color: #fff; font: 600 18px "Pixelify Sans", monospace; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+/* (with the row of small buttons at the top right there is no room beside it: the building plan and the score go under it, and on an iPad held upright under the quest too) */
+#hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 72px); }
+@media (max-width: 900px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 106px); } }
+@media (max-width: 520px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 142px); width: max-content; max-width: 94vw; white-space: normal; text-align: center; } }
 #plan-hud { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 4px 12px; background: rgba(10, 12, 24, 0.6); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; white-space: nowrap; }
 #plan-pic { width: 100%; height: auto; max-height: 34vh; background: #e8dfc4; border-radius: 6px; }
-#big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; white-space: nowrap; }
+#big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; width: max-content; max-width: 96vw; text-align: center; line-height: 1.1; }
 #big-text.pop { animation: bigpop 0.9s ease-out; }
 @keyframes bigpop { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0.2; } 30% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @media (max-width: 700px) { #big-text { font-size: 64px; } }
@@ -265,6 +273,7 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 .side-btns .btn { font-size: 15px; padding: 0.3em 0.7em; min-height: 40px; }
 .book { touch-action: pan-y; overscroll-behavior: contain; max-height: min(70vh, 520px); overflow-y: auto; max-width: calc(var(--s) * 5 + var(--s) * 0.56 + 12px); }
 .book .hint { max-width: calc(var(--s) * 5); }
+.book .hint.need { position: sticky; bottom: 0; z-index: 2; padding: 4px 0; box-shadow: 0 20px 0 var(--panel); background: var(--panel); color: #8a1f1f; font-weight: 600; }   /* (what is missing for the recipe you tapped: always in sight) */
 .book .grid { --cols: 5; }
 .search { font: inherit; font-size: 16px; padding: 6px 8px; border: 2px solid #000; background: #fff; color: #222; width: 100%; }
 .creative-grid { touch-action: pan-y; overscroll-behavior: contain; max-height: calc(var(--s) * 5.2); overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
@@ -308,7 +317,8 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .sign-board { display: flex; flex-direction: column; gap: 6px; width: min(420px, 100%); padding: 14px; background: #b8945a; border: 3px solid #5a3a1a;
   box-shadow: inset 0 0 0 3px #d8b47a; }
 .sign-line { font: inherit; font-size: 22px; text-align: center; padding: 6px 8px; min-height: 44px; color: #1e140a; background: rgba(255, 246, 220, 0.55); border: 2px solid #7a5a32; outline: none; }
-#effects { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 34px); display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+#hud-left { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 34px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }   /* (the quest, and the potion effects under it) */
+#effects { display: flex; flex-direction: column; gap: 4px; }
 .fx-row { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; background: rgba(0, 0, 0, 0.45); font-size: 15px; text-shadow: 2px 2px 0 #222; }
 .fx-row img { width: 22px; height: 22px; image-rendering: pixelated; }
 .fx-row.bad { color: #ffb0b0; }
@@ -332,12 +342,14 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
   border: 2px solid rgba(255, 255, 255, 0.55); color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-shadow: 1px 1px 0 #000;
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; padding: 0;
 }
+#touch.few #joy, #touch.few .tb:not(#tb-inv):not(#tb-pause) { display: none; }
 #touch .tb.on { background: rgba(255, 255, 255, 0.4); }
 #touch .tb.small { position: static; width: 50px; height: 50px; font-size: 13px; }
 .tb-top { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: max(10px, env(safe-area-inset-top, 0px)); display: flex; gap: 8px; pointer-events: none; }
 @media (max-width: 520px) {   /* (a phone held upright: the row of small buttons must stay clear of the room code on the left) */
   #touch .tb.small { width: 44px; height: 44px; font-size: 11px; }
   .tb-top { gap: 4px; }
+  #hud.topbtns #hud-count, #hud.topbtns #myst-count { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); }
 }
 #tb-jump { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
 #tb-sneak { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 80px); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
@@ -408,7 +420,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 #net-wait { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 8px 14px; background: rgba(0, 0, 0, 0.6); font-size: 18px; text-shadow: 2px 2px 0 #222; pointer-events: none; }
 #nametags { position: absolute; top: 0; left: 0; right: 0; bottom: 0; inset: 0; pointer-events: none; overflow: hidden; }
 .nametag { position: absolute; left: 0; top: 0; padding: 1px 6px; font-size: 15px; background: rgba(0, 0, 0, 0.42); color: #fff; white-space: nowrap; text-shadow: 1px 1px 0 #222; will-change: transform; }
-.dialog { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; width: min(440px, calc(100% - 24px));
+.dialog { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 80; width: min(440px, calc(100% - 24px));
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; background: rgba(12, 14, 26, 0.94); border: 2px solid #000;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.5); text-align: center; }
 .dialog img { width: 56px; height: 56px; image-rendering: pixelated; border: 2px solid #111; }
@@ -478,7 +490,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .race-info { margin: 0; font-size: 16px; }
 .race-info.no { color: #a02020; font-weight: bold; }
 .race-ai { display: flex; align-items: center; gap: 8px; font-size: 17px; }
-.race-n { min-width: 44px; min-height: 44px; font: inherit; font-size: 20px; font-weight: bold; cursor: pointer; background: #fff; border: 2px solid #000; border-radius: 6px; }
+.race-n { min-width: 44px; min-height: 44px; font: inherit; font-size: 20px; font-weight: bold; cursor: pointer; background: #fff; color: #111; border: 2px solid #000; border-radius: 6px; }
 .race-n.on { background: #ffd24a; border-color: #2d4ab8; }
 .race-go:disabled { opacity: 0.5; cursor: default; }
 .race-go { grid-template-columns: 1fr; text-align: center; font-size: 20px; font-weight: bold; }
@@ -494,7 +506,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .buddy-color { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #000; cursor: pointer; }
 .buddy-color.on { outline: 4px solid #2d4ab8; outline-offset: 2px; }
 /* quests: the one you are on (top left), and the marks over people's heads */
-#quest-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 40px); max-width: min(46vw, 420px); padding: 4px 10px; background: rgba(40, 30, 10, 0.7); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; color: #ffe9a0; pointer-events: none; }
+#quest-hud { margin-top: 6px; max-width: min(46vw, 420px); padding: 4px 10px; background: rgba(40, 30, 10, 0.7); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; color: #ffe9a0; pointer-events: none; }
 #quest-hud.done { background: rgba(20, 60, 30, 0.75); color: #b8ffb0; }
 #quest-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .quest-mark { position: absolute; left: 0; top: 0; font-size: 34px; font-weight: bold; color: #ffd92a; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; will-change: transform; }
@@ -502,6 +514,9 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 
 /* the carnival: what is going on (top left, under a quest), the strength tester's bar, and the prize stall */
 #carn-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 78px); max-width: min(60vw, 520px); padding: 4px 10px; background: rgba(90, 20, 30, 0.75); color: #fff2c0; border-radius: 8px; font-size: 16px; pointer-events: none; }
+/* (on an iPad the chat reaches up to here: the strip goes to the right, under the small buttons) */
+#hud.topbtns #carn-hud { left: auto; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px); max-width: 48vw; }
+@media (min-width: 901px) { #hud.topbtns #plan-hud:not([hidden]) ~ #carn-hud { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 106px); } }   /* (under the line of a building plan, when there is one) */
 #carn-hud[hidden], #carn-meter[hidden] { display: none; }
 #carn-meter { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; width: 30px; height: min(46vh, 300px); transform: translateY(-50%); border: 3px solid #fff; border-radius: 8px; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
 #carn-meter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10%; background: rgba(255, 210, 60, 0.45); border-bottom: 2px dashed #ffd23a; }
@@ -509,7 +524,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .carn-prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 46vh; overflow-y: auto; }
 .carn-prize { padding: 8px; min-height: 44px; font: inherit; font-size: 15px; cursor: pointer; border: 2px solid #8a5a2a; border-radius: 8px; background: #fff6dc; color: #222; }
 .carn-prize:disabled { opacity: 0.45; cursor: default; }
-@media (max-width: 520px) { #quest-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 62px); max-width: 70vw; } #carn-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 100px); max-width: 80vw; } }
+@media (max-width: 520px) { #quest-hud { margin-top: 28px; max-width: 70vw; } #hud.topbtns #quest-hud { margin-top: 62px; } #carn-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 100px); max-width: 80vw; } }
 </style>
 </head>
 <body>
@@ -527,7 +542,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
     <pre id="debug" hidden></pre>
     <div id="nametags" aria-hidden="true"></div>
     <div id="room-badge" hidden></div>
-    <div id="effects" aria-live="polite"></div>
+    <div id="hud-left"><div id="effects" aria-live="polite"></div></div>
     <div id="net-wait" role="status" hidden></div>
     <div id="chat-log" aria-live="polite"></div>
     <div id="toast" role="status"></div>
@@ -616,6 +631,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 
   <section id="scr-pause" class="screen dim" aria-label="Game menu" hidden>
     <h2 class="scr-h">Game Menu</h2>
+    <p class="tip" id="pause-save" role="alert" style="color: #ffff55" hidden></p>
     <div class="menu">
       <button type="button" class="btn big" id="btn-resume">Back to Game</button>
       <button type="button" class="btn big" id="btn-mode">Game Mode: Survival</button>
@@ -3877,7 +3893,7 @@ function genModule3(B, H) {
     park: { x0: -48, x1: -26, z0: -12, z1: 12 },
     houses: [[-40, 32], [-20, 32], [20, 32], [40, 32], [-62, -30], [62, -30]],
     car: [8.5, 65, 17.5],
-    spawn: [0.5, 65, -0.5],
+    spawn: [0.5, 65, 1.5],   // (on the garden path: any nearer the door is under the edge of the roof, and a new player is put on top of whatever is there)
   };
   function lifeGen(seed) {
     const nA = makeNoise(seed ^ 0x11fe), smooth = t => t * t * (3 - 2 * t), T = LC.town, Y = T.y + 1;
@@ -6452,6 +6468,7 @@ class World {
     this.dirtyList = new Set();
     this.urgentList = new Set();
     this.liquidQ = []; this.liquidSet = new Set();
+    this.flowWait = new Map(); // running water and lava in chunks just loaded: chunk -> where, until the chunks beside it are there too
     this.gravQ = [];
     this.portalQ = [];         // portal blocks to check (they vanish when their frame is broken)
     this.saplings = new Map();
@@ -6621,12 +6638,13 @@ class World {
     if (this.chunks.has(chunkKey(cx, cz))) return;
     const c = new Chunk(cx, cz, blocks, light, data);
     const em = this.edits.get(c.key);
-    let late = null;
+    let late = null, flow = null;
     if (em) for (const [i, v] of em) {
       if (blocks[i] !== (v & 255)) (late || (late = [])).push(i, v);
       c.data[i] = v >> 8;
       const id = v & 255;
       if (SAPLING_KIND[id] !== undefined) this.saplings.set(posKey(cx * 16 + (i & 15), i >> 8, cz * 16 + ((i >> 4) & 15)), this.clock + randRange(30, 90));
+      if (LIQUID[id] && v >> 8 && !this.remote) (flow || (flow = [])).push(i);
     }
     this.chunks.set(c.key, c); this._lk = -1;
     this.dirtyList.add(c);
@@ -6658,10 +6676,20 @@ class World {
       this.onChange = hook;
     }
     if (spawns) for (const s of spawns) this.spawnQueue.push(s);
+    if (flow) this.flowWait.set(c.key, flow);
+    if (this.flowWait.size) { this.wakeFlow(cx, cz); for (let d = 0; d < 4; d++) this.wakeFlow(cx + HX[d], cz + HZ[d]); }
+  }
+  /* water that was still running (or running dry) when the world was saved goes on, once what feeds it is loaded too */
+  wakeFlow(cx, cz) {
+    const k = chunkKey(cx, cz), list = this.flowWait.get(k);
+    if (!list || !this.getChunk(cx, cz)) return;
+    for (let d = 0; d < 4; d++) if (!this.getChunk(cx + HX[d], cz + HZ[d])) return;
+    this.flowWait.delete(k);
+    for (const i of list) this.scheduleLiquid(cx * 16 + (i & 15), i >> 8, cz * 16 + ((i >> 4) & 15));
   }
   removeChunk(c) {
     for (let s = 0; s < NSEC; s++) { freeSectionMesh(c.meshes[s]); freeSectionMesh(c.tmeshes[s]); c.meshes[s] = c.tmeshes[s] = null; }
-    this.chunks.delete(c.key); this._lk = -1;
+    this.chunks.delete(c.key); this._lk = -1; this.flowWait.delete(c.key);
     this.dirtyList.delete(c); this.urgentList.delete(c);
     this.orderDirty = true;
   }
@@ -7023,11 +7051,13 @@ class World {
       if (!this.growTree(x, y, z, SAPLING_KIND[b])) { this.setBlock(x, y, z, b, 0, true); this.saplings.set(k, this.clock + 60); }
     }
   }
-  randomTicks(px, pz) {
+  /* seen: chunks already done this time (players standing together don't make things grow twice as fast) */
+  randomTicks(px, pz, seen) {
     const pcx = Math.floor(px) >> 4, pcz = Math.floor(pz) >> 4;
     for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
       const c = this.getChunk(pcx + dx, pcz + dz);
-      if (!c) continue;
+      if (!c || seen.has(c.key)) continue;
+      seen.add(c.key);
       for (let k = 0; k < 24; k++) {
         const i = (Math.random() * CVOL) | 0, b = c.blocks[i];
         if (b === B.SUGAR_CANE) { this.growCane(c.cx * 16 + (i & 15), i >> 8, c.cz * 16 + ((i >> 4) & 15)); continue; }
@@ -7099,7 +7129,7 @@ class World {
     this.tickGravity();
     this.tickPortals();
     this.randT += dt;
-    if (this.randT > 0.25) { this.randT = 0; this.randomTicks(px, pz); this.tickSaplings(); }
+    if (this.randT > 0.25) { this.randT = 0; const seen = new Set(); this.randomTicks(px, pz, seen); for (const [ex, ez] of this.extraCenters) this.randomTicks(ex, ez, seen); this.tickSaplings(); }
     this.tickFurnaces(dt);
   }
 
@@ -9149,25 +9179,25 @@ function collideBoxes(world, x0, y0, z0, x1, y1, z1, out) {
   return out;
 }
 function moveEntity(world, e, dx, dy, dz) {
-  const w = e.w, bx = _boxes;
+  const w = e.w, v = w - 1e-7, bx = _boxes;   // (v: a hair less than w. At a wall whose face lies at 2, 32 or 512, rounding would else say 'already inside' in the next picture, and one could walk through it)
   collideBoxes(world, e.x - w + Math.min(0, dx), e.y + Math.min(0, dy), e.z - w + Math.min(0, dz), e.x + w + Math.max(0, dx), e.y + e.h + Math.max(0, dy), e.z + w + Math.max(0, dz), bx);
   const odx = dx, ody = dy, odz = dz;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.x + w <= bx[i] || e.x - w >= bx[i + 3] || e.z + w <= bx[i + 2] || e.z - w >= bx[i + 5]) continue;
+    if (e.x + v <= bx[i] || e.x - v >= bx[i + 3] || e.z + v <= bx[i + 2] || e.z - v >= bx[i + 5]) continue;
     if (dy > 0 && e.y + e.h <= bx[i + 1]) dy = Math.min(dy, bx[i + 1] - (e.y + e.h));
     else if (dy < 0 && e.y >= bx[i + 4]) dy = Math.max(dy, bx[i + 4] - e.y);
   }
   e.y += dy;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.z + w <= bx[i + 2] || e.z - w >= bx[i + 5]) continue;
-    if (dx > 0 && e.x + w <= bx[i]) dx = Math.min(dx, bx[i] - (e.x + w));
-    else if (dx < 0 && e.x - w >= bx[i + 3]) dx = Math.max(dx, bx[i + 3] - (e.x - w));
+    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.z + v <= bx[i + 2] || e.z - v >= bx[i + 5]) continue;
+    if (dx > 0 && e.x + v <= bx[i]) dx = Math.min(dx, bx[i] - (e.x + w));
+    else if (dx < 0 && e.x - v >= bx[i + 3]) dx = Math.max(dx, bx[i + 3] - (e.x - w));
   }
   e.x += dx;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.x + w <= bx[i] || e.x - w >= bx[i + 3]) continue;
-    if (dz > 0 && e.z + w <= bx[i + 2]) dz = Math.min(dz, bx[i + 2] - (e.z + w));
-    else if (dz < 0 && e.z - w >= bx[i + 5]) dz = Math.max(dz, bx[i + 5] - (e.z - w));
+    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.x + v <= bx[i] || e.x - v >= bx[i + 3]) continue;
+    if (dz > 0 && e.z + v <= bx[i + 2]) dz = Math.min(dz, bx[i + 2] - (e.z + w));
+    else if (dz < 0 && e.z - v >= bx[i + 5]) dz = Math.max(dz, bx[i + 5] - (e.z - w));
   }
   e.z += dz;
   e.onGround = ody < 0 && dy > ody + 1e-7;
@@ -9264,6 +9294,47 @@ function dropItem(game, x, y, z, id, count, strong, ex) {
   game.entities.push(e);
   return e;
 }
+/* very many things lying about (after a big blast): those of a kind that lie close together, with nothing between them, become
+   one stack, until there are no more than ITEMS_LOOSE. Only plain things at rest: nothing worn, enchanted or written, and
+   nothing just thrown, called, reeled in or floating. The newest one stays where it is (saves keep the newest). */
+const ITEMS_LOOSE = 60;
+function joinItems(game) {
+  let n = 0;
+  for (const e of game.entities) if (e.type === 'item' && !e.removed) n++;
+  if (n <= ITEMS_LOOSE) return;
+  const w = game.world, kinds = new Map();
+  for (let i = game.entities.length - 1; i >= 0 && n > ITEMS_LOOSE; i--) {
+    const e = game.entities[i];
+    if (e.type !== 'item' || e.removed || e.proxy || e.dmg || e.tag || !(e.age > 2) || e.pickup > 0 || e.reel > 0 || e.floatT > 0 || !(e.onGround || e.inWater) || e.count >= maxStack(e.id)) continue;
+    let list = kinds.get(e.id);
+    if (!list) kinds.set(e.id, list = []);
+    let to = null;
+    for (const o of list) {
+      const dx = o.x - e.x, dy = o.y - e.y, dz = o.z - e.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > 4 || !o.thrown !== !e.thrown || o.count + e.count > maxStack(e.id) || !stacksWith(o, e)) continue;   // (what was thrown away on purpose stays by itself: your helper lets it lie)
+      const d = Math.sqrt(d2);
+      if (d > 0.1 && raycast(w, e.x, e.y + 0.15, e.z, dx / d, dy / d, dz / d, d, true)) continue;
+      to = o; break;
+    }
+    if (!to) { list.push(e); continue; }
+    to.count += e.count; to.age = Math.min(to.age, e.age); e.removed = true; n--;
+  }
+}
+/* things lying on the ground are kept with the world too (the newest, if there are very many), and go on lying there
+   for the rest of their time */
+function saveItems(game) {
+  // (a block still in the air, falling or lifted by a spell, is in no part of the world: it lies there afterwards)
+  return game.entities.filter(e => (e.type === 'item' || e.type === 'falling') && !e.removed && !e.proxy && e.y > -40).slice(-150).map(e => Object.assign(e.type === 'falling' ? { id: e.id, count: 1 } : cloneStack(e), { x: r2(e.x), y: r2(e.y), z: r2(e.z), a: Math.round(e.age) }, e.thrown ? { th: 1 } : null));
+}
+function loadItems(game, list) {
+  if (!Array.isArray(list)) return;
+  for (const s of list.slice(-200)) {
+    const st = s && [s.x, s.y, s.z].every(n => typeof n === 'number' && isFinite(n)) ? cleanStack(s) : null;
+    if (!st) continue;
+    const e = dropItem(game, s.x, s.y, s.z, st.id, st.count, false, st);
+    e.vx = e.vy = e.vz = 0; e.age = clamp(+s.a || 0, 0, 300); if (s.th) e.thrown = 1;
+  }
+}
 /* what a block drops when broken with held (st: the held stack, for Silk Touch and Fortune) */
 function blockDrops(id, held, st) {
   const d = BLOCKS[id];
@@ -9345,7 +9416,7 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
   dx /= l; dz /= l;
   if (!(o && o.nokb)) { const heavy = d.guard ? 0.12 : 1; e.vx = dx * 7 * kb * heavy; e.vz = dz * 7 * kb * heavy; e.vy = (5 + (kb - 1) * 1.5) * heavy; }   // (poison and potions don't push; golems hardly budge)
   if (o && o.fire > 0 && !d.fireproof) e.fireT = Math.max(e.fireT || 0, o.fire);
-  if (cause === 'player') e.playerHitT = e.age;
+  if (cause === 'player') { e.playerHitT = e.age; e.playerHitBy = by || null; }
   if (!d.hostile && !d.guard) { e.panic = d.villager ? 2.5 : 4; e.yaw = Math.atan2(-dx, -dz); }
   if (d.villager) { sfx('villagerHurt', e.x, e.y + 1.5, e.z); return; }   // villagers are never harmed
   if (d.unhurt) { e.hurt = 0; e.panic = 2; sfx(d.sound + 'Hurt', e.x, e.y + 0.5, e.z); return; }   // (nor are snorks: they just swim off)
@@ -9364,7 +9435,8 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
     e.dead = 0.001;
     const killer = by ? MP.remotes.get(by) : null;
     if (cause === 'player' || (e.playerHitT !== undefined && e.age - e.playerHitT < 5)) dropXp(game, e.x, e.y + 0.4, e.z, mobXp(e));   // defeated by a player: experience
-    if ((killer ? killer.mode : game.mode) === 'survival' || cause === 'explosion') {
+    const mine = cause === 'player' && !by;   // (defeated by this player; with nobody to thank, it falls for whoever is nearest)
+    if (!(killer || mine) || (killer ? killer.mode : game.mode) === 'survival') {
       const loot = [], looting = (o && o.loot) || 0;
       for (const [id, a, b] of d.drops) {
         const n = randInt(a, b + (b > 0 ? randInt(0, looting) : 0));
@@ -9372,9 +9444,15 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
       }
       if (e.carry) loot.push([e.carry, 1]);   // what an enderman was carrying
       if (killer) MP.sendDrops(killer, loot, e.x, e.y + 0.5, e.z);
-      else for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
+      else if (mine) for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
+      else for (const [id, n] of loot) dropForNearest(game, e.x, e.y + 0.5, e.z, id, n, null, cause !== 'explosion');
     }
-    if (game.stats && !killer) game.stats.kills = (game.stats.kills || 0) + 1;
+    if (game.stats && !killer) {
+      game.stats.kills = (game.stats.kills || 0) + 1;
+      // only a monster that this player saw off (with TNT, ice or a potion as well) counts for a quest
+      const own = mine || (!e.playerHitBy && e.playerHitT !== undefined && e.age - e.playerHitT < 5) || ['explosion', 'ice', 'magic', 'thorns'].includes(cause);
+      if (!own || !(d.hostile || (d.neutral && !d.guard))) questNoFoe();
+    }
   }
 }
 function explode(game, x, y, z, power) {
@@ -9390,7 +9468,7 @@ function explode(game, x, y, z, power) {
     if (!b || b === B.UNLOADED || LIQUID[b] || BLOCKS[b].blast >= 1e9) continue;
     if (BLOCKS[b].tnt) { igniteTNT(game, bx, by, bz, randRange(0.4, 1.2)); continue; }
     world.setBlock(bx, by, bz, B.AIR, 0, true);
-    if (game.mode === 'survival' && Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropItem(game, bx + 0.5, by + 0.5, bz + 0.5, id, n);
+    if (Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, id, n, null, true);
   }
   world.endBlast();
   const reach = r * 2;
@@ -9453,8 +9531,8 @@ function updateEntities(game, dt) {
       if ((e.onGround && !(e.floatT > 0)) || e.age > 20) {
         e.removed = true;
         const bx = Math.floor(e.x), by = Math.floor(e.y + 0.2), bz = Math.floor(e.z), cur = world.getBlock(bx, by, bz);
-        if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) world.setBlock(bx, by, bz, e.id, 0, true);
-        else dropItem(game, e.x, e.y + 0.5, e.z, e.id, 1);
+        if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) { if (cur !== B.AIR && !LIQUID[cur] && world.onBreak) world.onBreak(bx, by, bz, cur); world.setBlock(bx, by, bz, e.id, 0, true); }   // (a torch, a rail or a sign it lands on pops off)
+        else dropForNearest(game, e.x, e.y + 0.5, e.z, e.id, 1);
       }
       if (e.y < -40) e.removed = true;
       continue;
@@ -9476,6 +9554,7 @@ function updateEntities(game, dt) {
   if (pl.riding && pl.seat) sitPassenger(pl, pl.riding);   // (a passenger: wherever the plane has got to)
   tickAirlocks(game, dt);
   if (!world.remote) { tickDiggers(game, dt); tickPower(game, dt); }
+  if ((game.joinT = (game.joinT || 0) - dt) <= 0) { game.joinT = 1; joinItems(game); }
   let j = 0;
   for (const e of game.entities) if (!e.removed) game.entities[j++] = e;
   game.entities.length = j;
@@ -9526,6 +9605,7 @@ function hopMob(game, e, d, dt, tg) {
     }
   }
   const wasAir = !e.onGround;
+  if (floatTick(world, e, dt, 24)) { e.vx *= 0.9; e.vz *= 0.9; }   // (Wingardium Leviosa, until it wears off)
   physicsStep(world, e, dt, 24);
   if (wasAir && e.onGround) e.squash = 0.25;   // flattened a moment on landing
   if (e.squash > 0) e.squash -= dt;
@@ -9605,8 +9685,9 @@ function updateMob(game, e, dt) {
     e.yaw = Math.atan2(-dxp, -dzp);
     if (dist > 0.6) { mx = dxp / dist; mz = dzp / dist; }
     if (e.type === 'creeper') {
-      if (dist < 2.8) { if (!e.fuse) sfx('hiss', e.x, e.y + 1, e.z); e.fuse += dt; mx = mz = 0; }
-      else if (dist > 6 && e.fuse > 0) e.fuse = Math.max(0, e.fuse - dt);
+      const level = Math.abs(tp.y - e.y) < 3;   // (not from the roof, or from a cave below)
+      if (dist < 2.8 && level) { if (!e.fuse) sfx('hiss', e.x, e.y + 1, e.z); e.fuse += dt; mx = mz = 0; }
+      else if ((dist > 6 || !level) && e.fuse > 0) e.fuse = Math.max(0, e.fuse - dt);
       else if (e.fuse > 0) { e.fuse += dt; mx *= 0.3; mz *= 0.3; }
       if (e.fuse >= 1.5) { e.removed = true; explode(game, e.x, e.y + 0.8, e.z, 3); return; }
     } else if (dist < 1.25 && Math.abs(tp.y - e.y) < 1.6 && e.attackCd <= 0) {
@@ -9697,6 +9778,18 @@ function updateMob(game, e, dt) {
 }
 
 /* ---- mob spawning ---- */
+/* there are plenty of animals already: the farthest one left behind where nobody can see it makes room (its part of the
+   world brings animals again when someone comes back; animals from spawn eggs stay) */
+function dropFarAnimal(game) {
+  let far = null, fd = 0;
+  for (const e of game.entities) if (e.wild && !e.removed && !e.dead) {
+    const cx = Math.floor(e.x) >> 4, cz = Math.floor(e.z) >> 4;
+    if (game.world.getChunk(cx, cz) || game.world.edits.has(chunkKey(cx, cz))) continue;   // (where something was built it may be someone's own, in a pen)
+    const d = nearestPlayerDist(game, e); if (d > fd) { fd = d; far = e; }
+  }
+  if (far) far.removed = true;
+  return !!far;
+}
 function spawnTick(game) {
   const world = game.world;
   if (MP.role === 'guest') { world.spawnQueue.length = 0; return; }
@@ -9707,10 +9800,14 @@ function spawnTick(game) {
     const sp = world.spawnQueue.shift(), [type, x, y, z, count] = sp;
     if (type === 'villager') { spawnVillagers(game, sp); continue; }
     if (type === 'shop') { spawnShop(game, sp); continue; }
-    if (passive >= 36 || !game.settings.animals) continue;
+    if (!game.settings.animals) continue;
+    const from = [type, x, z].join();
+    if (game.entities.filter(e => e.wild === from && !e.removed && !e.dead).length > 1) continue;   // (the ones that live here are still about: no second lot of them each time someone comes back)
+    while (passive >= 36 && dropFarAnimal(game)) passive--;
+    if (passive >= 36) continue;
     for (let i = 0; i < count; i++) {
       const sx = x + randRange(-1.5, 1.5), sz = z + randRange(-1.5, 1.5);
-      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { spawnMob(game, type, sx, y, sz); passive++; }
+      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { const m = spawnMob(game, type, sx, y, sz); if (m) m.wild = from; passive++; }
     }
   }
   if (world.map === 'nether') { netherSpawnTick(game); return; }
@@ -9909,6 +10006,7 @@ function drawEntities(game, s, t, cam) {
     if (e.mob || e.vehicle) continue;
     const dx = e.x - cam.x, dy = e.y - cam.y, dz = e.z - cam.z;
     if (dx * dx + dz * dz > R.fogEnd * R.fogEnd) continue;
+    if ((e.type === 'item' || e.type === 'xp') && !boxInFrustum(R.planes, dx - 0.5, dy - 0.3, dz - 0.5, dx + 0.5, dy + 0.8, dz + 0.5)) continue;   // (off screen)
     gl.uniform1f(P.u.uBright, brightAt(world, e.x, e.y + 0.3, e.z, s));
     M4.identity(_eb);
     if (e.type === 'proj') { gl.uniform4f(P.u.uTint, 0, 0, 0, 0); drawProjectile(e, dx, dy, dz); continue; }
@@ -10227,7 +10325,7 @@ function setupBookScreen() {
 }
 
 /* ---- signs ---- */
-const SIGNUI = { x: 0, y: 0, z: 0, open: false };
+const SIGNUI = { x: 0, y: 0, z: 0, open: false, was: null };
 /* the words on the sign at x, y, z (a tile on this device; the host sends everyone's) */
 const signLines = (w, x, y, z) => { const t = w.tiles.get(tileKey(x, y, z)); return t && t.type === 'sign' && Array.isArray(t.lines) ? t.lines : null; };
 function openSign(x, y, z) {
@@ -10237,19 +10335,23 @@ function openSign(x, y, z) {
   Object.assign(SIGNUI, { x, y, z, open: true });
   const ins = document.querySelectorAll('.sign-line');
   ins.forEach((inp, i) => { inp.value = lines[i] || ''; });
+  SIGNUI.was = Array.from(ins, inp => cleanText(inp.value, SIGN_CHARS));
   game.uiOpen = true;
   showScreen('scr-sign');
   setTimeout(() => { try { ins[0].focus(); } catch (e) { /* ignore */ } }, 30);
 }
+/* only the lines that were changed (l, against was) go onto the sign as it is now */
+const signMerge = (now, l, was) => [0, 1, 2, 3].map(i => (now && cleanText(l[i], SIGN_CHARS) === cleanText(was[i], SIGN_CHARS) ? now[i] : l[i]));
 function closeSign() {
   if (!SIGNUI.open) return;
   SIGNUI.open = false;
-  const lines = Array.from(document.querySelectorAll('.sign-line'), inp => cleanText(inp.value, SIGN_CHARS));
+  let lines = Array.from(document.querySelectorAll('.sign-line'), inp => cleanText(inp.value, SIGN_CHARS));
   document.querySelectorAll('.sign-line').forEach(inp => inp.blur());
-  const { x, y, z } = SIGNUI;
-  if (game.world && game.world.getBlock(x, y, z) === B.SIGN) {
+  const { x, y, z, was } = SIGNUI, now = game.world && signLines(game.world, x, y, z);
+  if (game.world && game.world.getBlock(x, y, z) === B.SIGN && (!now || lines.some((l, i) => l !== was[i]))) {   // (only read it: leave it be, a friend may have written on it meanwhile)
+    lines = signMerge(now, lines, was);
     setSignText(game.world, x, y, z, lines);
-    if (MP.role === 'guest') MP.send({ t: 'sign', x, y, z, l: lines });
+    if (MP.role === 'guest') MP.send({ t: 'sign', x, y, z, l: lines, on: now || was });   // (on: the words that were there, so the host can tell which lines are ours)
     else if (MP.role === 'host') MP.broadcast({ t: 'sign', x, y, z, l: lines, we: MP.we });
   }
   game.uiOpen = false;
@@ -10519,6 +10621,7 @@ function updateVehicle(game, e, dt) {
   const steps = Math.max(1, Math.ceil(Math.hypot(e.vx, e.vy, e.vz) * dt / 0.3));
   const step = e.type === 'sandboard' ? boardStep : e.type === 'train' ? trainStep : e.type === 'car' || e.type === 'golfcart' || e.type === 'buggy' ? carStep : e.type === 'tank' ? tankStep : e.type === 'boat' ? boatStep : e.type === 'submarine' ? subStep : isFlyer(e) ? flyStep : isPlane(e) ? planeStep : e.type === 'rocket' ? rocketStep : cartStep;
   for (let i = 0; i < steps; i++) step(game, e, dt / steps);
+  if (game.dim === 'jupiter' && e.y < (e.flying ? 0 : 24)) windBack(game, e);   // (like the players: see 09ma-planets.js)
   if (e.y < -40) { e.removed = true; return; }
   if (e.type === 'train') trainTrail(e);
   if (e.rider === 'me') sitRider(game.player, e);
@@ -10684,19 +10787,22 @@ function applyVehState(v, s) {
   v.wheel += sp * 0.1 / VEHICLES[v.type].wheel;
   if (v.type === 'tank' && s.length >= 11) { v.turret = (+s[9] || 0) % TAU; v.gun = clamp(+s[10] || 0, -0.3, 0.6); tankTracks(v, sp * 0.1, 0); }
 }
-function dismountVehicle(game) {
+function dismountVehicle(game, byHand) {
   const pl = game.player, v = pl.riding;
   if (!v) return;
   if (pl.seat) { leaveSeat(game, pl, v); return; }
+  const at = dismountSpot(game.world, v);
+  if (byHand && (!boxFree(game.world, at[0], at[1], at[2], 0.3, 1.8) || Math.hypot(at[0] - v.x, at[2] - v.z) > 12)) { toast('There is no room to get out here. Drive out first!', 3); return; }   // (deep in a low gap: stay in it)
   pl.riding = null;
   if (v.type === 'train') v.running = 0;   // (the driver got out: it stops)
   if (MP.role === 'guest') { if (v.local) { MP.send({ t: 'dismount', e: v.nid, s: vehicleState(v) }); v.local = false; v.tx = v.x; v.ty = v.y; v.tz = v.z; } }
   else if (v.rider === 'me') v.rider = null;
   v.ctrlX = v.ctrlZ = 0; v.push = null;
-  [pl.x, pl.y, pl.z] = dismountSpot(game.world, v);
+  [pl.x, pl.y, pl.z] = at;
   pl.vx = pl.vz = pl.vy = 0; pl.fallDist = 0;
 }
-/* where you step out: beside it to the left, the right, behind or in front, or else on top */
+/* where you step out: beside it to the left, the right, behind or in front, or else on top (or, where that is inside a
+   low ceiling, the nearest place with room to stand) */
 function dismountSpot(w, v) {
   const spots = [[Math.cos(v.yaw), -Math.sin(v.yaw)], [-Math.cos(v.yaw), Math.sin(v.yaw)], [Math.sin(v.yaw), Math.cos(v.yaw)], [-Math.sin(v.yaw), -Math.cos(v.yaw)]];
   const d = v.w + 0.6, wet = v.type === 'boat' || v.type === 'submarine';
@@ -10704,11 +10810,30 @@ function dismountSpot(w, v) {
     const x = v.x + ox * d, z = v.z + oz * d, y = Math.floor(v.y + 0.2) + oy, below = w.getBlock(Math.floor(x), y - 1, Math.floor(z));
     if (boxFree(w, x, y, z, 0.3, 1.8) && (SOLID[below] || (water && below === B.WATER))) return [x, y, z];
   }
-  return [v.x, v.y + v.h + 0.05, v.z];
+  const fy = Math.floor(v.y + 0.2);   // (on a narrow wall or a pillar, with its middle past the edge: on the very block it stands on)
+  for (let x = Math.floor(v.x - v.w); x <= Math.floor(v.x + v.w); x++) for (let z = Math.floor(v.z - v.w); z <= Math.floor(v.z + v.w); z++) if (SOLID[w.getBlock(x, fy - 1, z)] && boxFree(w, x + 0.5, fy, z + 0.5, 0.3, 1.8)) return [x + 0.5, fy, z + 0.5];
+  const top = [v.x, v.y + v.h + 0.05, v.z];
+  return boxFree(w, top[0], top[1], top[2], 0.3, 1.8) ? top : wayOut(w, v, wet) || top;
 }
-/* where a player is kept in a save: someone sitting in a car or minecart is saved standing beside it */
+/* the nearest place to stand that can be reached from here without going through a wall, or null */
+function wayOut(w, v, wet) {
+  const start = [Math.floor(v.x), Math.floor(v.y + 0.2), Math.floor(v.z)], todo = [start], seen = new Set([start.join()]);
+  for (let i = 0; i < todo.length && todo.length < 6000; i++) {
+    const [x, y, z] = todo[i], below = w.getBlock(x, y - 1, z);
+    if (below !== B.UNLOADED && (SOLID[below] || (wet && below === B.WATER)) && boxFree(w, x + 0.5, y, z + 0.5, 0.3, 1.8)) return [x + 0.5, y, z + 0.5];
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) {
+      const n = [x + dx, y + dy, z + dz], k = n.join(), b = w.getBlock(n[0], n[1], n[2]);
+      if (n[1] < 1 || n[1] >= WH || seen.has(k) || SOLID[b] || b === B.UNLOADED || b === B.LAVA) continue;
+      seen.add(k); todo.push(n);
+    }
+  }
+  return null;
+}
+/* where a player is kept in a save: someone sitting in a car or minecart is saved standing beside it (and someone on the
+   Ferris wheel or in a bumper car, where you get off) */
 const restPos = pl => {
-  const v = pl.riding, w = game.world;
+  const v = pl.riding, w = game.world, fair = !v && CARN.seat && carnSite();
+  if (fair && CARN.seat) return carnOff(fair, CARN.seat.kind);
   if (!v || v.removed) return [pl.x, pl.y, pl.z];
   if (!aloft(w, v)) return dismountSpot(w, v);
   const gy = groundUnder(w, v.x, v.y, v.z);   // (flying: down on the ground below, or over nothing at all, back at the spawn point)
@@ -10730,11 +10855,11 @@ function rideControls(game, pl, fx, fz, inp, dt) {
   if (isFlyer(v)) { flyControls(game, pl, v, fx, fz, inp); return; }
   if (isPlane(v)) { planeControls(game, pl, v, fx, fz, inp); return; }
   if (v.type === 'rocket') {   // nothing to steer; you can get out unless it is taking off or landing
-    if (inp.sneak && !pl.sneakHeld && !(v.launchT > 0) && !v.landing) { pl.sneakHeld = true; dismountVehicle(game); return; }
+    if (inp.sneak && !pl.sneakHeld && !(v.launchT > 0) && !v.landing) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
     pl.sneakHeld = !!inp.sneak;
     return;
   }
-  if (inp.sneak && !pl.sneakHeld) { pl.sneakHeld = true; dismountVehicle(game); return; }
+  if (inp.sneak && !pl.sneakHeld) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
   pl.sneakHeld = !!inp.sneak;
   if (v.type === 'tank') { v.turret = pl.yaw; v.gun = clamp(pl.pitch, -0.3, 0.6); }   // (the turret and gun turn to where you look)
   if (v.type === 'train') { trainControls(game, pl, v, fx, fz); return; }
@@ -10886,14 +11011,15 @@ function trainStep(game, e, dt) {
   const cell = x + ',' + ry + ',' + z;
   if (cell !== e.cell) {
     e.cell = cell;
-    const st = Math.abs(v) > 0.5 && !(e.waitT > 0) ? stationBeside(w, x, ry, z) : null;
+    const beside = stationBeside(w, x, ry, z), st = Math.abs(v) > 0.5 && !(e.waitT > 0) ? beside : null;
+    e.away = beside ? 0 : (e.away || 0) + 1;   // (rails since the last platform)
     if (st && !(e.lastStop && Math.hypot(e.lastStop[0] - st[0], e.lastStop[2] - st[2]) < 9)) {
       e.lastStop = st; e.waitT = STATION_WAIT;
       sfx('trainBell', e.x, e.y + 2, e.z);
       if (MP.role === 'host') MP.sfx('trainBell', e.x, e.y + 2, e.z);
       const me = game.player;
       if (me.riding === e) toast(stationName(w, st) + '! All aboard!', 3);
-    } else if (!st && e.lastStop && Math.hypot(e.lastStop[0] - x, e.lastStop[2] - z) > 12) e.lastStop = null;
+    } else if (e.away >= 4) e.lastStop = null;   // (well past it: the next time round, stop there again)
   }
   // chuff chuff, and a puff of smoke from the chimney
   e.chugT = (e.chugT || 0) - dt * Math.max(0.3, Math.abs(v) / 3);
@@ -10921,6 +11047,7 @@ function stationPlaced(game, x, y, z) {
   w.setBlock(x, y + 1, z, B.SIGN, Math.round(Math.atan2(rail[0], rail[1]) / (Math.PI / 8)) & 15, true);   // (standing, facing the track)
   const lines = ['Train Station', name, '', ''];
   setSignText(w, x, y + 1, z, lines);
+  MP.flush();   // (the sign itself goes to the others first, or its words would find no sign there)
   if (MP.role === 'guest') MP.send({ t: 'sign', x, y: y + 1, z, l: lines });
   else if (MP.role === 'host') MP.broadcast({ t: 'sign', x, y: y + 1, z, l: lines, we: MP.we });
   toast('This is ' + name + '! Trains stop here.', 3);
@@ -11601,6 +11728,22 @@ function drawGolemRose(e, world, s, cam) {
   drawMesh(itemMesh(B.POPPY), _eb);
 }
 
+/* Golems someone built are kept with the world (a village's own come back with its people). They have a list of their
+   own in the save: an older version of the game passes it by. */
+function saveGolems(game) {
+  return game.entities.filter(e => e.type === 'golem' && e.built && !e.removed && !e.dead && !e.proxy).slice(-100).map(e => ({ x: r2(e.x), y: r2(e.y), z: r2(e.z), yaw: r2(e.yaw), hp: r2(e.hp), home: e.home }));
+}
+function loadGolems(game, list) {
+  if (!Array.isArray(list)) return;
+  const num = n => typeof n === 'number' && isFinite(n);
+  for (const g of list.slice(0, 100)) {
+    if (!g || ![g.x, g.y, g.z].every(num)) continue;
+    const e = spawnMob(game, 'golem', g.x, g.y, g.z, { home: Array.isArray(g.home) && num(g.home[0]) && num(g.home[1]) ? [g.home[0], g.home[1]] : [g.x, g.z], built: true });
+    if (num(g.hp)) e.hp = clamp(g.hp, 1, MOB_DEFS.golem.hp);
+    e.yaw = e.bodyYaw = e.headYaw = num(g.yaw) ? g.yaw : 0;
+  }
+}
+
 /* ---- 09h-snorks.js ---- */
 /* ===================== Snorks ===================== */
 // Friendly sea creatures with a snorkel on top of their heads. A few swim about together in the sea, now and then
@@ -11991,8 +12134,8 @@ function groundUnder(w, x, y, z) {
   }
   return -1;
 }
-/* is this a flying car, a broom, a plane or a rocket up in the air? (saved, it is kept on the ground below, and its rider beside it) */
-const aloft = (w, v) => (isFlyer(v) || isPlane(v) || v.type === 'rocket') && !SOLID[w.getBlock(Math.floor(v.x), Math.floor(v.y + 0.01) - 1, Math.floor(v.z))];
+/* is this a flying car, a broom, a plane or a rocket up in the air? (saved, it is kept on the ground below, and its rider beside it. With only its middle past an edge it still stands there) */
+const aloft = (w, v) => (isFlyer(v) || isPlane(v) || v.type === 'rocket') && !SOLID[w.getBlock(Math.floor(v.x), Math.floor(v.y + 0.01) - 1, Math.floor(v.z))] && boxFree(w, v.x, v.y - 0.1, v.z, v.w - 0.01, 0.09);
 
 function flyStep(game, e, dt) {
   const w = game.world, pl = game.player, F = FLYERS[e.type], me = e.rider === 'me', broom = !!F.hover, saucer = e.type === 'saucer';   // (a broom and a saucer both hover)
@@ -12013,9 +12156,15 @@ function flyStep(game, e, dt) {
     if (!me) tvy = -2;   // nobody on board: it floats down
     else if (!sp && !up && !down) tvy = Math.sin(e.age * 2.2) * 0.25;   // hovering, bobbing a little
     if (e.y > WH + 48) tvy = Math.min(tvy, 0);   // (high enough)
+    const race = saucer && me && RACE && RACE.me.in && RACE.state === 'run' ? RACE : null;
+    // racing in the saucer: after a jump it sinks back to the track, unless you fly up yourself (or it would meet the hill above the tunnel)
+    if (race && !race.me.fin && !up && pitch < 0.15 && e.y > race.tr.pts[((Math.floor(race.me.d) % race.tr.N) + race.tr.N) % race.tr.N][2] + 2.5) tvy = Math.min(tvy, -4);
     e.vx += (-Math.sin(e.yaw) * cp * sp - e.vx) * k; e.vz += (-Math.cos(e.yaw) * cp * sp - e.vz) * k;
     e.vy += (tvy - e.vy) * Math.min(1, dt * 3);
+    const vx = e.vx, vz = e.vz, hv = Math.hypot(vx, vz);
     moveEntity(w, e, e.vx * dt, e.vy * dt, e.vz * dt);
+    // racing in the saucer: it hops up a one-block step (a ramp on the track), as the cars do
+    if (race && e.collidedH && sp > 0.5 && hv > 0.01 && boxFree(w, e.x + vx / hv * 0.35, e.y + 1.05, e.z + vz / hv * 0.35, e.w, e.h)) { const s = Math.max(hv, 2.5) / hv; e.vx = vx * s; e.vz = vz * s; e.vy = Math.max(e.vy, 5); e.onGround = false; }
     if (e.onGround && !up) { e.flying = false; e.vy = 0; sfx(saucer ? 'saucerHum' : broom ? 'broomWhoosh' : 'flycarLand', e.x, e.y, e.z, 0.6); }   // touched down
     e.onGround = false; e.fallDist = 0;
     e.slope = lerp(e.slope || 0, sp ? clamp(pitch * Math.sign(sp), -0.6, 0.6) : 0, Math.min(1, dt * 3));
@@ -12048,7 +12197,7 @@ function flySounds(e, sp) {
 /* the rider in the air can't just step out: Sneak takes it down instead (and gets out once it has landed) */
 function flyControls(game, pl, v, fx, fz, inp) {
   v.up = !!inp.jump; v.down = !!inp.sneak && !!v.flying;
-  if (inp.sneak && !pl.sneakHeld && !v.flying) { pl.sneakHeld = true; dismountVehicle(game); return; }
+  if (inp.sneak && !pl.sneakHeld && !v.flying) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
   pl.sneakHeld = !!inp.sneak;
   v.ctrlX = fx; v.ctrlZ = fz;
 }
@@ -12190,7 +12339,7 @@ function tickDiggers(game, dt) {
       if (tntKindOf(id)) { igniteTNT(game, bx, by, bz, randRange(0.5, 1.2)); continue; }
       w.setBlock(bx, by, bz, B.AIR, 0, true);
       if (Math.random() < 0.35) blockParticles(bx, by, bz, id, 4, true);
-      if (game.mode === 'survival' && (/ ore$/i.test(BLOCKS[id].name) || Math.random() < 0.2)) for (const [did, n] of blockDrops(id, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, did, n);   // ores always
+      if (/ ore$/i.test(BLOCKS[id].name) || Math.random() < 0.2) for (const [did, n] of blockDrops(id, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, did, n, null, true);   // ores always
     }
     w.endBlast();
     if (d.step % 2 === 0) { sfx('digBoom', cx + 0.5, cy + 0.5, cz + 0.5); smokeParticles(cx + 0.5, cy + 0.5, cz + 0.5, 4, 0.8, true); if (MP.role === 'host') MP.fx('smoke', cx + 0.5, cy + 0.5, cz + 0.5); }
@@ -12325,7 +12474,7 @@ function planeControls(game, pl, v, fx, fz, inp) {
   if (inp.sneak && !pl.sneakHeld && !v.flying) {
     pl.sneakHeld = true;
     if ((v.spd || 0) > 2) { toast('Slow down first: pull the joystick back to brake.', 2.5); return; }
-    dismountVehicle(game); return;
+    dismountVehicle(game, true); return;
   }
   pl.sneakHeld = !!inp.sneak;
   v.ctrlX = fx; v.ctrlZ = fz;
@@ -12477,15 +12626,20 @@ function rocketStep(game, e, dt) {
     }
     if (!e.lifted) { e.lifted = true; if (me) bigText('Blast off!', 1.4); sfx('rocketRoar', e.x, e.y, e.z); smokeParticles(e.x, e.y + 0.3, e.z, 16, 1.6, true); }
     if (me) game.shake = Math.max(game.shake, 0.22);
-    e.vy = Math.min(45, (e.vy || 0) + dt * (4 + (e.launchT - 3) * 7));
-    e.y += e.vy * dt;   // (straight up, whatever is in the way)
+    if (!e.gone) {
+      e.vy = Math.min(45, (e.vy || 0) + dt * (4 + (e.launchT - 3) * 7));
+      e.y += e.vy * dt;   // (straight up, whatever is in the way; high enough, it waits for the host's word)
+    }
     rocketFlames(e, 1);
     if (e.launchT > ROCKET_UP && me && !e.gone) {   // out of sight: off to the other world, everyone together
       e.gone = true;
       if (MP.role === 'guest') MP.send({ t: 'rocket', e: e.nid, to: e.dest || 'moon' });
       else game.rocketTravel(null, e, e.dest);
     }
-    if (e.launchT > ROCKET_UP + 10) { e.launchT = 0; e.lifted = false; e.gone = false; e.vy = 0; e.landing = true; }   // (it couldn't go after all: back down)
+    if (e.launchT > ROCKET_UP + 10) { e.launchT = 0; e.lifted = false; e.gone = false; e.vy = 0; e.landing = true;   // (it couldn't go after all: back down, without the long way through the sky)
+      const top = w.topSolid(Math.floor(e.x), Math.floor(e.z));
+      if (top >= 0) e.y = Math.min(e.y, top + 40);
+    }
     return;
   }
   e.vx *= Math.pow(0.01, dt); e.vz *= Math.pow(0.01, dt);   // standing still on the ground (or falling down onto it)
@@ -12566,6 +12720,21 @@ function pickPlanet(game, pl, v, go) {
   root.hidden = false;
   game.releasePointer();
   game.uiOpen = true;
+}
+
+/* a vehicle fell off a cloud island: the wind blows it back up, with whoever is in it (the rocket comes down on its
+   flames again: it is the only way home) */
+function windBack(game, v) {
+  const w = game.world, s = game.spawnPos(), rocket = v.type === 'rocket';
+  let x = s[0], z = s[2], top = w.topSolid(Math.floor(x), Math.floor(z));
+  for (let r = 1; r <= 16 && top < 24; r++) for (let k = 0; k < 8 && top < 24; k++) {   // (the ground there was dug away: beside it)
+    x = s[0] + Math.round(Math.cos(k * TAU / 8) * r); z = s[2] + Math.round(Math.sin(k * TAU / 8) * r); top = w.topSolid(Math.floor(x), Math.floor(z));
+  }
+  if (top < 24) { x = s[0]; z = s[2]; top = s[1] - 1; }
+  Object.assign(v, { x, y: top + (rocket ? 25 : 1.1), z, vx: 0, vy: rocket ? -14 : 0, vz: 0, spd: 0, thr: 0, flying: false, fallDist: 0 });
+  if (rocket) Object.assign(v, { landing: true, launchT: 0, lifted: false, gone: false, padY: undefined });
+  if (game.player.riding === v || rocket) toast('Whoosh! A big gust of wind blows ' + (game.player.riding === v ? 'you' : 'the rocket') + ' back onto the island.', 3);
+  sfx('rocketRoar', x, v.y, z, 0.3);
 }
 
 /* ---- arriving, and what happens each moment on a planet ---- */
@@ -13343,7 +13512,7 @@ function pearlLand(game, e, x, y, z, blk) {
   if (fy === null) return;   // nowhere to stand there: the pearl is used up, and you stay put
   if (e.owner === 'me') {
     const pl = game.player;
-    if (!pl.alive || game.state !== 'playing') return;
+    if (!pl.alive || game.state !== 'playing' || pl.riding || CARN.seat) return;   // (you sat down while it flew)
     pl.x = x; pl.y = fy; pl.z = z; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
     pl.damage(3, 'fall');
     return;
@@ -13430,15 +13599,16 @@ function drawProjectile(e, dx, dy, dz) {
 
 /* each plan is made of [x, y, z, block] from where it starts: x to the right, z away from you, y up */
 function planShape(make) {
-  const m = new Map();
+  const m = new Map(), room = [];
   const S = {
     put(x, y, z, id) { m.set(x + ',' + y + ',' + z, [x, y, z, id]); },
     box(x1, y1, z1, x2, y2, z2, id) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) S.put(x, y, z, id); },
     walls(x1, y1, z1, x2, y2, z2, id) { S.box(x1, y1, z1, x2, y2, z1, id); S.box(x1, y1, z2, x2, y2, z2, id); S.box(x1, y1, z1, x1, y2, z2, id); S.box(x2, y1, z1, x2, y2, z2, id); },
     clear(x1, y1, z1, x2, y2, z2) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) m.delete(x + ',' + y + ',' + z); },
+    room(x1, y1, z1, x2, y2, z2) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) room.push([x, y, z, B.AIR]); },   // the space inside: the ground (a hillside) has to be dug out of it
   };
   make(S);
-  return Array.from(m.values()).sort((a, b) => a[1] - b[1]);
+  return { blocks: Array.from(m.values()).sort((a, b) => a[1] - b[1]), room: room.filter(b => !m.has(b.slice(0, 3).join())) };
 }
 const PLANS = [
   { key: 'snowman', name: 'Snowman', make: S => { S.put(0, 0, 1, B.SNOW); S.put(0, 1, 1, B.SNOW); S.put(0, 2, 1, B.PUMPKIN); } },
@@ -13475,6 +13645,7 @@ const PLANS = [
       if (k === 3) S.box(-1, 7, -1, 1, 7, 7, B.BRICKS); else for (const z of [0, 6]) S.box(-3 + k, 4 + k, z, 3 - k, 4 + k, z, B.OAK_PLANKS);
     }
     S.put(0, 1, 3, B.CRAFTING_TABLE); S.put(-2, 1, 5, B.TORCH);
+    S.room(-2, 1, 1, 2, 3, 5); S.room(0, 1, 0, 0, 2, 0);
   } },
   { key: 'treehouse', name: 'Treehouse', make: S => {
     S.box(0, 0, 3, 0, 5, 3, B.OAK_LOG);
@@ -13514,17 +13685,17 @@ const PLANS = [
     S.clear(-1, 1, 0, 1, 3, 0);
   } },
   // (a Nether portal's frame: ten obsidian. When the last block goes in, it lights by itself)
-  { key: 'portal', name: 'Nether Portal', make: S => { S.box(0, 0, 1, 1, 0, 1, B.OBSIDIAN); S.box(0, 4, 1, 1, 4, 1, B.OBSIDIAN); S.box(-1, 1, 1, -1, 3, 1, B.OBSIDIAN); S.box(2, 1, 1, 2, 3, 1, B.OBSIDIAN); } },
+  { key: 'portal', name: 'Nether Portal', make: S => { S.box(0, 0, 1, 1, 0, 1, B.OBSIDIAN); S.box(0, 4, 1, 1, 4, 1, B.OBSIDIAN); S.box(-1, 1, 1, -1, 3, 1, B.OBSIDIAN); S.box(2, 1, 1, 2, 3, 1, B.OBSIDIAN); S.room(0, 1, 1, 1, 3, 1); } },
 ];
-for (const p of PLANS) p.blocks = planShape(p.make);
+for (const p of PLANS) Object.assign(p, planShape(p.make));
 
 /* the plan being built: { key, x, y, z, rot, dim } (rot: which way it faces, 0-3) */
 const PLAN = { cur: null, done: 0, total: 0, checkT: 0, list: null, mesh: null, dirty: false, ox: 0, oy: 0, oz: 0 };
-function planAt(p) {   // its blocks in the world: [x, y, z, id]
+function planAt(p, part) {   // its blocks (or the 'room' inside it) in the world: [x, y, z, id]
   const plan = PLANS.find(q => q.key === p.key);
   if (!plan) return [];
   const f = [[0, -1], [-1, 0], [0, 1], [1, 0]][p.rot & 3], r = [-f[1], f[0]];   // forward, and to the right
-  return plan.blocks.map(([x, y, z, id]) => [p.x + r[0] * x + f[0] * z, p.y + y, p.z + r[1] * x + f[1] * z, id]);
+  return plan[part || 'blocks'].map(([x, y, z, id]) => [p.x + r[0] * x + f[0] * z, p.y + y, p.z + r[1] * x + f[1] * z, id]);
 }
 /* has this spot got the right block? (any planks for planks, any wool for wool...) */
 function planOK(w, b) {
@@ -13534,8 +13705,17 @@ function planOK(w, b) {
   for (const k of ['planks', 'log']) if (TAGS[k].includes(want) && TAGS[k].includes(have)) return true;
   return want === B.GLOWSTONE && have === B.JACK_O_LANTERN;
 }
+/* is something in the way in the space inside? (in a house only the ground is: what you put in there yourself is
+   fine. A portal has to be empty, or it can't light) */
+const PLAN_GROUND = [B.STONE, B.SANDSTONE, B.NETHERRACK, B.MOON_ROCK, B.MARS_ROCK];
+function planBlocked(w, b) {
+  const have = w.getBlock(b[0], b[1], b[2]);
+  if (PLAN.cur.key === 'portal') return !REPLACEABLE[have] && have !== B.NETHER_PORTAL;
+  return PLAN_GROUND.includes(have) || BLOCKS[have].tool === 'shovel';
+}
 function setPlan(p) {
   PLAN.cur = p; PLAN.list = p ? planAt(p).filter(b => b[3] !== B.AIR) : null; PLAN.checkT = 0; PLAN.done = 0; PLAN.seen = false; PLAN.total = PLAN.list ? PLAN.list.length : 0;
+  PLAN.room = p ? planAt(p, 'room') : null;
   PLAN.dirty = true; PLAN.shown = false;
   el('plan-hud').hidden = !p;
 }
@@ -13547,6 +13727,10 @@ function planTick(game, dt) {
   if ((PLAN.checkT -= dt) > 0) return;
   PLAN.checkT = 0.5;
   const w = game.world;
+  if (PLAN.list.some(b => w.getBlock(b[0], b[1], b[2]) === B.UNLOADED)) {   // (you are too far away to see it: it stays as it was)
+    if (!PLAN.seen) el('plan-hud').textContent = PLANS.find(q => q.key === p.key).name;
+    return;
+  }
   let n = 0, bad = 0;
   for (const b of PLAN.list) {
     const ok = planOK(w, b), wrong = !ok && !REPLACEABLE[w.getBlock(b[0], b[1], b[2])];   // (wrong: something else is in the way)
@@ -13556,12 +13740,18 @@ function planTick(game, dt) {
     b.ok = ok; b.bad = wrong;
     if (b.bad) bad++;
   }
+  for (const b of PLAN.room) {
+    const wrong = planBlocked(w, b);
+    if (wrong !== !!b.bad) PLAN.dirty = true;
+    b.bad = wrong;
+    if (wrong) bad++;
+  }
   if (PLAN.dirty) { PLAN.dirty = false; planMesh(); }
   PLAN.seen = true;
   PLAN.done = n;
   const plan = PLANS.find(q => q.key === p.key);
   el('plan-hud').textContent = plan.name + ': ' + n + ' of ' + PLAN.total + ' blocks' + (bad ? ' (' + bad + ' in red to break)' : '');
-  if (n >= PLAN.total) {   // finished!
+  if (n >= PLAN.total && !bad) {   // finished!
     const c = PLAN.list.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]).map(v => v / PLAN.total);
     partyEffect(c[0], c[1] + 1, c[2]);
     sfx('levelUpBig');
@@ -13571,6 +13761,7 @@ function planTick(game, dt) {
     game.stats.plans = (game.stats.plans || 0) + 1;
     if (p.key === 'portal') {   // the portal lights up by itself (no flint and steel needed)
       const f = [[0, -1], [-1, 0], [0, 1], [1, 0]][p.rot & 3];
+      for (const b of PLAN.room) if (w.getBlock(b[0], b[1], b[2]) !== B.AIR && w.getBlock(b[0], b[1], b[2]) !== B.NETHER_PORTAL) w.setBlock(b[0], b[1], b[2], B.AIR, 0, true);   // (tall grass in the opening)
       if (lightPortalAt(game, p.x + f[0], p.y + 1, p.z + f[1])) { sfx('portalLight', p.x + f[0] + 0.5, p.y + 1.5, p.z + f[1] + 0.5); toast('The portal lights up! Stand in it for a moment to go to the Nether.', 5); }
     }
     setPlan(null);
@@ -13604,6 +13795,7 @@ function planMesh() {
     else if (isCubeItem(b[3])) planCube(b[1] === low ? mbs.low : mbs.rest, x, y, z, b[3], 7.84, 0, 15.68);
     else planCross(b[1] === low ? mbs.low : mbs.rest, x, y, z, b[3]);
   }
+  for (const b of PLAN.room) if (b.bad) planCube(mbs.bad, (b[0] - ox) * 16 + 8, (b[1] - oy) * 16, (b[2] - oz) * 16 + 8, B.GLASS, 8.32, -0.32, 16.32);
   const m = PLAN.mesh || (PLAN.mesh = {});
   for (const k in mbs) m[k] = mbs[k].build(m[k]);
   PLAN.ox = ox; PLAN.oy = oy; PLAN.oz = oz; PLAN.shown = true;
@@ -13658,11 +13850,13 @@ function planTurn(d) { PLANUI.page = clamp(PLANUI.page + d, 0, PLANS.length - 1)
 function planHere(all) {
   const pl = game.player, plan = PLANS[PLANUI.page], rot = ((Math.round(pl.yaw / (Math.PI / 2)) % 4) + 4) % 4, f = [[0, -1], [-1, 0], [0, 1], [1, 0]][rot];
   const p = { key: plan.key, x: Math.floor(pl.x) + f[0] * 2, y: Math.floor(pl.y + 0.01), z: Math.floor(pl.z) + f[1] * 2, rot, dim: game.dim };
+  if (planAt(p).some(b => b[3] !== B.AIR && b[1] >= WH)) { closePlans(); toast('It is too high up here for this one. Try lower down.', 4); return; }   // (its top would be above the top of the world)
   setPlan(p);
   closePlans();
   if (all) {   // (Creative) build the lot at once
     const w = game.world;
     for (const b of PLAN.list) if (!planOK(w, b)) w.setBlock(b[0], b[1], b[2], b[3], 0, true);
+    for (const b of PLAN.room) if (planBlocked(w, b) && !w.tiles.has(tileKey(b[0], b[1], b[2]))) w.setBlock(b[0], b[1], b[2], B.AIR, 0, true);
     sfx('place_stone');
   } else toast('Put blocks where the outline is: the bright layer first!', 4);
 }
@@ -13823,11 +14017,12 @@ function dispense(game, x, y, z, t) {
   take(); sfx('dispense', fx, fy, fz); MP.sfx('dispense', fx, fy, fz);
 }
 /* playing together, things only exist on one iPad: something that comes out of a machine goes to whoever is
-   nearest (a guest gets it on their screen, right there) */
-function dropForNearest(game, x, y, z, id, n, ex) {
-  const pl = game.player;
-  let best = null, bd = pl.alive ? Math.hypot(pl.x - x, pl.y - y, pl.z - z) : 1e9;
-  if (MP.role === 'host') for (const r of MP.remotes.values()) { if (!r.alive || !r.lastState) continue; const d = Math.hypot(r.tx - x, r.ty - y, r.tz - z); if (d < bd) { bd = d; best = r; } }
+   nearest (a guest gets it on their screen, right there). surv: only if that player is in Survival */
+function dropForNearest(game, x, y, z, id, n, ex, surv) {
+  const pl = game.player, may = m => !surv || m === 'survival';   // (someone playing in Creative is passed over: it falls for the nearest one in Survival)
+  let best = null, bd = pl.alive && may(game.mode) ? Math.hypot(pl.x - x, pl.y - y, pl.z - z) : surv ? 48 : 1e9;
+  if (MP.role === 'host') for (const r of MP.remotes.values()) { if (!r.alive || !r.lastState || !may(r.mode)) continue; const d = Math.hypot(r.tx - x, r.ty - y, r.tz - z); if (d < bd) { bd = d; best = r; } }
+  if (!may(best ? best.mode : game.mode)) return null;
   if (best) { MP.sendDrops(best, [dropEntry(id, n, ex)], x, y, z); return null; }
   return dropItem(game, x, y, z, id, n, true, ex);
 }
@@ -14245,24 +14440,29 @@ SPECIAL_DRAW[B.BOARD] = (w, x, y, z, data, s, t, cam) => {
   if (layer >= 0) drawDyn(layer, _bd, 0, 0, 1, 1, bright);
 };
 /* the coloring screen */
-const BOARDUI = { x: 0, y: 0, z: 0, open: false, px: null, pic: 0, color: 4, tool: 'brush', painting: false, newPic: 0 };
+const BOARDUI = { x: 0, y: 0, z: 0, open: false, px: null, pic: 0, color: 4, tool: 'brush', painting: false, newPic: 0, was: '', wasPic: 0 };
 function openBoard(x, y, z) {
   const w = game.world, t = boardTile(w, x, y, z);
   if (ui.inv) closeInv();
   game.releasePointer();
   Object.assign(BOARDUI, { x, y, z, open: true, px: (t ? t.px : BOARD_BLANK).split(''), pic: t ? t.pic : 1, newPic: 0 });
+  BOARDUI.was = BOARDUI.px.join(''); BOARDUI.wasPic = BOARDUI.pic;
   game.uiOpen = true;
   buildBoardUI();
   showScreen('scr-board');
 }
+/* only the squares that were changed (px, against was) go onto the board as it is now, so nobody's coloring is wiped */
+const boardMerge = (now, px, was) => Array.from(now, (c, i) => (px[i] !== was[i] ? px[i] : c)).join('');
 function closeBoard() {
   if (!BOARDUI.open) return;
   BOARDUI.open = false; BOARDUI.painting = false;
-  const { x, y, z } = BOARDUI, px = BOARDUI.px.join('');
-  if (game.world && game.world.getBlock(x, y, z) === B.BOARD) {
-    setBoard(game.world, x, y, z, px, BOARDUI.pic);
-    if (MP.role === 'guest') MP.send({ t: 'board', x, y, z, px, pic: BOARDUI.pic });
-    else if (MP.role === 'host') MP.broadcast({ t: 'board', x, y, z, px, pic: BOARDUI.pic, we: MP.we });
+  const { x, y, z, pic, was, wasPic } = BOARDUI, now = game.world && boardTile(game.world, x, y, z);
+  let px = BOARDUI.px.join(''), on;
+  if (game.world && game.world.getBlock(x, y, z) === B.BOARD && (!now || px !== was || pic !== wasPic)) {   // (only looked at it: leave it be, a friend may have colored it meanwhile)
+    if (wasPic === pic && (!now || now.pic === pic)) { on = now ? now.px : was; px = boardMerge(on, px, was); }
+    setBoard(game.world, x, y, z, px, pic);
+    if (MP.role === 'guest') MP.send({ t: 'board', x, y, z, px, pic, on });   // (on: the picture it was painted onto, so the host can tell which squares are ours)
+    else if (MP.role === 'host') MP.broadcast({ t: 'board', x, y, z, px, pic, we: MP.we });
   }
   game.uiOpen = false;
   showScreen(null);
@@ -14486,6 +14686,7 @@ const canTrade = (pl, tr) => tr.give.every(([id, n]) => countItem(pl, id) >= n);
 const tradeText = tr => tr.give.map(([id, n]) => n + ' ' + itemName(id)).join(' and ') + ' for ' + tr.get[1] + ' ' + itemName(tr.get[0]);
 
 function openTrade(e) {
+  if (!game.player.alive) return;   // (nobody trades after fainting: the window would take the place of the Respawn button)
   if (e.prof === 'shopkeeper') { openShop(e); return; }
   if (ui.inv) closeInv();
   game.releasePointer();
@@ -14667,6 +14868,7 @@ function shopApply(pl, sell, it) {
 
 /* ---- the store screen ---- */
 function openShop(e) {
+  if (!game.player.alive) return;
   if (ui.inv) closeInv();
   game.releasePointer();
   ui.inv = { kind: 'shop', villager: e, tab: 0, els: [], grid: null, out: null, n: 0, book: false, search: '' };
@@ -15081,7 +15283,7 @@ function wandHeld(pl, id) {
   el('tb-spell').hidden = id !== I.WAND && id !== I.LASER;
   if (id === I.WAND) showSpell(pl, false);
   if (id === I.LASER) showLaserColor(pl, false);
-  else if (pl.lumos) { pl.lumos = false; sfx('lumosOff', pl.x, pl.y + 1.5, pl.z); }
+  if (id !== I.WAND && pl.lumos) { pl.lumos = false; sfx('lumosOff', pl.x, pl.y + 1.5, pl.z); }
 }
 /* tap with the wand: cast the spell (returns how long until the next one) */
 function castSpell(game, pl) {
@@ -15102,6 +15304,7 @@ function castSpell(game, pl) {
     return 1;
   }
   showItemName(sp.name + '!');
+  if (sp.key === 'accio') pl.accioAt = game.t;
   playerShoot(game, 'spell', 32, { pk: pl.spell | 0, snd: 'spellCast' });
   sfx('spellCast', pl.x, pl.y + 1.5, pl.z);
   return 0.45;
@@ -15147,6 +15350,11 @@ function spellHit(game, e, x, y, z, nx, ny, nz, ent, blk) {
       else { MP.sendDrops(who.r, [dropEntry(it.id, it.count, it)], who.x, who.y + 0.5, who.z, true); it.removed = true; }   // (into their bag, on their iPad)
     }
   }
+}
+/* a guest's Accio landed: things lying on this iPad are only known here, so they are called from here */
+function accioMine(game, x, y, z) {
+  if (!(game.t - game.player.accioAt < 6)) return;   // (not our spell)
+  for (const it of game.entities) if (it.type === 'item' && !it.removed && Math.hypot(it.x - x, it.y - y, it.z - z) < 1.8) { it.reel = 2; it.pickup = 0; }
 }
 /* the blocks a spell can lift or bring: plain solid ones, not containers, special blocks or bedrock */
 const spellMovable = id => id && id !== B.UNLOADED && BLOCKS[id] && RENDER[id] === R_CUBE && SOLID[id] && !SPECIAL[id] && BLOCKS[id].hardness >= 0 && BLOCKS[id].blast < 1e9 &&
@@ -15253,9 +15461,9 @@ const laserPrey = m => { const d = MOB_DEFS[m.type]; return !!d && !d.robot && !
 function laserTrace(game, ox, oy, oz, dx, dy, dz, skip) {
   const hit = raycast(game.world, ox, oy, oz, dx, dy, dz, LASER_RANGE, true);
   let t = hit ? hit.t : LASER_RANGE, mob = null;
-  for (const e of game.entities) {
+  for (const e of game.entities) {   // (e.w is half its width)
     if (!e.mob || e.dead || e.removed || e === skip) continue;
-    const hw = (e.w || 0.6) / 2 + 0.1, tb = rayBox(ox, oy, oz, dx, dy, dz, e.x - hw, e.y, e.z - hw, e.x + hw, e.y + (e.h || 1.8), e.z + hw);
+    const hw = (e.w || 0.3) + 0.1, tb = rayBox(ox, oy, oz, dx, dy, dz, e.x - hw, e.y, e.z - hw, e.x + hw, e.y + (e.h || 1.8), e.z + hw);
     if (tb >= 0 && tb < t) { t = tb; mob = e; }
   }
   return { t, mob, blk: !mob && hit ? hit : null, x: ox + dx * t, y: oy + dy * t, z: oz + dz * t };
@@ -15540,6 +15748,11 @@ function robotSteer(game, e, dt) {
       return [dx / dist, dz / dist, 1];
     }
   }
+  if (e.mode === 'collect' && e.wantT > game.t) {   // something lying on its owner's iPad: go there (that iPad picks it up)
+    const dx = e.want[0] - e.x, dz = e.want[2] - e.z, dist = Math.hypot(dx, dz) || 0.01;
+    e.yaw = Math.atan2(-dx, -dz);
+    return dist < 0.7 ? [0, 0, 0] : [dx / dist, dz / dist, 1];
+  }
   if (od > 3.2) { e.yaw = Math.atan2(-ox, -oz); return [ox / od, oz / od, od > 8 ? 1.3 : 1]; }   // follow you
   e.yaw = Math.atan2(-ox, -oz);   // (and look at you)
   return [0, 0, 0];
@@ -15596,11 +15809,25 @@ function zapBeam(x0, y0, z0, x1, y1, z1) {
 function robotItem(game, e, own) {
   let best = null, bd = 12;
   for (const it of game.entities) {
-    if (it.type !== 'item' || it.removed || it.age < 2 || it.reel > 0) continue;
+    if (it.type !== 'item' || it.removed || it.age < 2 || it.reel > 0 || (own === game.player && !buddyFits(own, it))) continue;   // (nothing there is no room for in the bag)
     const d = Math.hypot(it.x - e.x, it.z - e.z);
     if (d < bd && Math.abs(it.y - e.y) < 4 && Math.hypot(it.x - own.x, it.z - own.z) < 20) { bd = d; best = it; }
   }
   return best;
+}
+/* on a guest's iPad: things lying here are only known here, so tell the host where our robot should go, and take them when it is there */
+function guestRobots(game, dt) {
+  const pl = game.player;
+  if (!pl.alive || game.state !== 'playing') return;
+  for (const e of MP.proxies.values()) {
+    if (e.type !== 'robot' || e.removed || e.mode !== 'collect' || e.owner !== myPid()) continue;
+    if ((e.scanT = (e.scanT || 0) - dt) <= 0) {
+      e.scanT = 0.5; e.item = robotItem(game, e, pl);
+      if (e.item) MP.send({ t: 'robot', e: e.nid, at: [r2(e.item.x), r2(e.item.y), r2(e.item.z)] });
+    }
+    const it = e.item;
+    if (it && !it.removed && Math.hypot(it.x - e.x, it.z - e.z) < 1.3 && Math.abs(it.y - e.y) < 1.5) { robotTake(game, e, it, pl); e.item = null; }
+  }
 }
 /* it picks a thing up and puts it straight into its owner's bag */
 function robotTake(game, e, it, own) {
@@ -15741,8 +15968,9 @@ class Player {
     const inp = game.input, world = game.world, creative = game.mode === 'creative';
     if (this.invuln > 0) this.invuln -= dt;
     if (this.jumpCd > 0) this.jumpCd -= dt;
-    let fx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + inp.joyX;
-    let fz = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0) + inp.joyY;
+    const stick = game.uiOpen || game.chatOpen || game.paused ? 0 : 1;   // (a thumb still on the stick does not walk you on behind an open window)
+    let fx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + inp.joyX * stick;
+    let fz = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0) + inp.joyY * stick;
     const len = Math.hypot(fx, fz);
     if (len > 1) { fx /= len; fz /= len; }
     this.sneaking = !!inp.sneak && !this.flying && !this.riding;
@@ -15864,7 +16092,7 @@ class Player {
       this.airT += dt;
       if (this.airT > 1.5 * (1 + enchLvl(this.inv[ARMOR_INV], 'respiration'))) { this.airT = 0; if (this.air > 0) this.air--; else this.damage(2, space ? 'space' : 'drown'); }
       if (this.air <= 3 && !space) snorkShareAir(game, this);   // (a Snork close by gives you some of its air)
-      if (space && !this.toldSpace) { this.toldSpace = true; toast('There is no air on the Moon! Put on your space helmet, or get back in the rocket.', 4); }
+      if (space && !this.toldSpace) { this.toldSpace = true; toast('There is no air on ' + (PLANETS[game.dim] || PLANETS.mars).name + '! Put on your space helmet, or get back in the rocket.', 4); }
     } else { this.airT = 0; if (this.air < 10) { this.regAirT = (this.regAirT || 0) + dt; if (this.regAirT > 0.2) { this.regAirT = 0; this.air++; } } }
     const diff = difficulty();
     const moving = Math.hypot(this.vx, this.vz) > 0.5;
@@ -15905,13 +16133,13 @@ class Player {
     if (this.breakCd > 0) this.breakCd -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.blockJolt > 0) this.blockJolt -= dt;
-    if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.blocking = false; this.blockT = 0; return; }
+    if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.drawT = 0; this.blocking = false; this.blockT = 0; return; }
     this.pickTarget();
     if (carnInteract(game, this, inp)) { this.mining = null; return; }   // (playing a game at the carnival: a tap throws, or bops)
     const held = this.held(), hid = held ? held.id : 0;
     // a raised shield: held in the hand, or in the off-hand slot while the hand has nothing else to do
     const shield = shieldHand(this), tgtUse = this.target && !this.sneaking && this.isInteractive(this.target.id);
-    const tEnt0 = this.targetEnt, entUse = tEnt0 && (tEnt0.type === 'villager' || tEnt0.type === 'snork' || (tEnt0.vehicle && !this.riding));
+    const tEnt0 = this.targetEnt, entUse = tEnt0 && (['villager', 'snork', 'martian', 'blip', 'robot'].includes(tEnt0.type) || (tEnt0.type === 'student' && questWants(tEnt0)) || (tEnt0.vehicle && !this.riding));
     if (inp.use && shield && !this.riding && !tgtUse && !entUse && (shield === 'main' || offhandFree(this, hid))) {
       this.blockT += dt;
       this.blocking = this.blockT >= 0.15;
@@ -16052,6 +16280,7 @@ class Player {
     // throw an ender pearl; a fire charge lights a portal frame, or flies off as a little fireball
     if ((hid === I.ENDER_PEARL || hid === I.FIRE_CHARGE || hid === I.XP_BOTTLE) && inp.use && inp.usePressed && this.useCd <= 0 && !interactive) {
       this.useCd = 0.6; inp.usePressed = false;
+      if (hid === I.ENDER_PEARL && (this.riding || CARN.seat)) { toast('Get out first, then throw the pearl!', 3); return; }   // (it can't take you out of a seat, so it isn't used up)
       const t = this.target;
       if (hid === I.FIRE_CHARGE && t && t.face >= 0 && lightPortalAt(game, t.x + DX[t.face], t.y + DY[t.face], t.z + DZ[t.face])) sfx('portalLight', t.x + 0.5, t.y + 1, t.z + 0.5);
       else if (hid === I.ENDER_PEARL || hid === I.XP_BOTTLE) { playerShoot(game, hid === I.ENDER_PEARL ? 'pearl' : 'xpb', hid === I.ENDER_PEARL ? 24 : 16, {}); sfx('pearlThrow', this.x, this.y + 1.5, this.z); if (MP.role === 'host') MP.sfx('pearlThrow', this.x, this.y + 1.5, this.z); }
@@ -16109,7 +16338,7 @@ class Player {
         }
       }
     } else this.eatT = 0;
-    if (inp.use && this.useCd <= 0 && !food) {
+    if (inp.use && this.useCd <= 0 && (!food || (interactive && inp.usePressed && !BLOCKS[this.target.id].tnt))) {   // (with food in your hand a tap still opens doors and chests; holding on to eat doesn't)
       if (this.useBlock(hid, creative)) { this.useCd = inp.usePressed ? 0.25 : 0.22; }
       else if (inp.usePressed) this.useCd = 0.1;
     }
@@ -16295,7 +16524,8 @@ class Player {
       if (BLOCKS[t.id].replaceable && !LIQUID[t.id]) { px = t.x; py = t.y; pz = t.z; }
       const cur = world.getBlock(px, py, pz);
       if (py < 0 || py >= WH || cur === B.UNLOADED || !(cur === B.AIR || BLOCKS[cur].replaceable)) return false;
-      const data = t.face === 2 ? Math.round(this.yaw / (Math.PI / 8)) & 15 : 16 + FRONT_FACE.indexOf(t.face);
+      const onTop = t.face === 2 || (BLOCKS[t.id].replaceable && !LIQUID[t.id]);   // (in place of tall grass, it stands)
+      const data = onTop ? Math.round(this.yaw / (Math.PI / 8)) & 15 : 16 + FRONT_FACE.indexOf(t.face);
       if (!world.canStay(px, py, pz, hid, data)) return false;
       world.setBlock(px, py, pz, hid, data, true);
       sfx('place_wood', px + 0.5, py + 0.5, pz + 0.5);
@@ -16346,20 +16576,23 @@ class Player {
   breakBlock(x, y, z, drops) {
     const world = game.world, id = world.getBlock(x, y, z);
     if (!id || id === B.UNLOADED) return;
-    if (MP.role === 'host' && (id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND)) {
+    if (MP.role === 'host' && isBoxBlock(id)) {
       const t = world.tiles.get(tileKey(x, y, z)), by = t && MP.tileUser(t, 'host');
-      if (by) { toast(by + ' is using this ' + (id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace') + '.', 2.5); return; }
+      if (by) { toast(by + ' is using this ' + boxName(id) + '.', 2.5); return; }
     }
     const hid = this.heldId();
     let repl = B.AIR;
     if (id === B.ICE && game.mode === 'survival' && SOLID[world.getBlock(x, y - 1, z)]) repl = B.WATER;
+    world.byHand = true;   // (what is in it, and what pops off it, falls for whoever dug it: see wireWorld)
     world.setBlock(x, y, z, repl, 0, true);
+    world.byHand = false;
     sfx('break_' + SOUND_OF(id), x + 0.5, y + 0.5, z + 0.5);
     blockParticles(x, y, z, id, 14, true);
     if (game.net) MP.localFx('break', x, y, z, id);
     if (drops) {
       const st = this.held(), got = blockDrops(id, hid, st);
-      for (const [did, n] of got) dropItem(game, x + 0.5, y + 0.4, z + 0.5, did, n);
+      if (MP.role === 'guest' && isBoxBlock(id)) MP.waitBox(x, y, z, id, got);   // (it drops once the host has let it go: someone may be using it)
+      else for (const [did, n] of got) dropItem(game, x + 0.5, y + 0.4, z + 0.5, did, n);
       const xp = BLOCKS[id].xp;   // ores give experience (not when Silk Touch keeps the ore whole), and so does breaking a monster spawner
       if (xp && (id === B.SPAWNER || (got.length && got[0][0] !== id))) dropXp(game, x + 0.5, y + 0.5, z + 0.5, randInt(xp[0], xp[1]));
       if (id === B.SPAWNER) toast('You broke the monster spawner: no more monsters from it!', 3);
@@ -16411,7 +16644,7 @@ class Player {
     const n = all ? s.count : 1;
     const [dx, dy, dz] = this.lookDir();
     const e = dropItem(game, this.x + dx * 0.3, this.y + this.eye - 0.3, this.z + dz * 0.3, s.id, n, true, s);
-    if (e) { e.vx = dx * 5; e.vy = dy * 5 + 2; e.vz = dz * 5; }
+    if (e) { e.vx = dx * 5; e.vy = dy * 5 + 2; e.vz = dz * 5; e.thrown = 1; }   // (thrown away on purpose: your helper lets it lie)
     s.count -= n;
     if (s.count <= 0) this.inv[this.sel] = null;
     this.swing();
@@ -16608,8 +16841,9 @@ function impulse(ctx, secs, decay) {
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
   return buf;
 }
+/* (Safari on an iPad also has the state 'interrupted', after a call or Siri) */
 function initAudio() {
-  if (AUDIO.ctx) { if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {}); return; }
+  if (AUDIO.ctx) { if (AUDIO.ctx.state !== 'running' && AUDIO.ctx.state !== 'closed') AUDIO.ctx.resume().catch(() => {}); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -16618,7 +16852,7 @@ function initAudio() {
   const ctx = AUDIO.ctx;
   AUDIO.master = ctx.createGain(); AUDIO.master.gain.value = AUDIO.volume; AUDIO.master.connect(ctx.destination);
   AUDIO.sfx = ctx.createGain(); AUDIO.sfx.gain.value = 0.9; AUDIO.sfx.connect(AUDIO.master);
-  AUDIO.music = ctx.createGain(); AUDIO.music.gain.value = 0.28;
+  AUDIO.music = ctx.createGain(); AUDIO.music.gain.value = AUDIO.musicOn ? 0.28 : 0;
   const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, 3, 2.4);
   const wet = ctx.createGain(); wet.gain.value = 0.55;
   AUDIO.music.connect(AUDIO.master); AUDIO.music.connect(wet); wet.connect(verb); verb.connect(AUDIO.master);
@@ -16627,6 +16861,7 @@ function initAudio() {
   AUDIO.noise = buf;
   scheduleMusic(6);
 }
+function setMusic(on) { AUDIO.musicOn = on; if (AUDIO.music) AUDIO.music.gain.setTargetAtTime(on ? 0.28 : 0, AUDIO.ctx.currentTime, 0.1); }   // (the notes already on their way go quiet too)
 function setVolume(v) { AUDIO.volume = v; if (AUDIO.master) AUDIO.master.gain.value = v; }
 function out(pan, dest) {
   const ctx = AUDIO.ctx;
@@ -16635,7 +16870,7 @@ function out(pan, dest) {
 }
 function nz(o) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + (o.when || 0), dur = o.dur || 0.12;
-  const src = ctx.createBufferSource(); src.buffer = AUDIO.noise;
+  const src = ctx.createBufferSource(); src.buffer = AUDIO.noise; src.loop = true;   // (the recording is one second long: a longer sound goes round again)
   const fl = ctx.createBiquadFilter(); fl.type = o.type || 'bandpass'; fl.Q.value = o.q || 1;
   fl.frequency.setValueAtTime(o.f || 1000, t);
   if (o.fEnd) fl.frequency.exponentialRampToValueAtTime(o.fEnd, t + dur);
@@ -17224,7 +17459,13 @@ function renderHUD(dt) {
 function slotEl(ref, cls) {
   const s = h('div', { class: 'slot' + (cls ? ' ' + cls : ''), tabindex: '0', role: 'button', 'aria-label': ref.label });
   s._ref = ref;
-  s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, e.button === 2 ? 1 : 0, e.shiftKey); moveCursorEl(); });
+  const list = ref.kind === 'creative' || ref.kind === 'book';   // (these lists are scrolled with a finger: a finger that scrolls sends no click, so only a real tap counts)
+  let tapped = false;
+  const tap = e => { if (!tapped) return; tapped = false; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, 0, e.shiftKey); moveCursorEl(); };
+  s.addEventListener('click', tap);
+  s.addEventListener('pointercancel', () => { tapped = false; });
+  s.addEventListener('pointerup', e => { if (!e.isPrimary && document.elementFromPoint(e.clientX, e.clientY) === s) tap(e); });   // (a second finger, while a thumb still rests on the glass, sends no click)
+  s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapped = list && e.pointerType === 'touch'; if (tapped) return; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, e.button === 2 ? 1 : 0, e.shiftKey); moveCursorEl(); });
   s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickSlot(ref, 0, e.shiftKey); } });
   s.addEventListener('pointerenter', e => { ui.hoverRef = ref; if (e.pointerType === 'mouse') showTip(ref, e.clientX, e.clientY); });
   s.addEventListener('pointerleave', () => { if (ui.hoverRef === ref) ui.hoverRef = null; el('tip').hidden = true; });
@@ -17257,7 +17498,7 @@ function showTip(ref, x, y) {
   tip.style.left = Math.min(x + 14, window.innerWidth - 200) + 'px';
   tip.style.top = Math.max(0, y - 30) + 'px';
 }
-function ingName(w) { return typeof w === 'string' ? ({ planks: 'Planks', log: 'Log', wool: 'Wool', stone: 'Cobblestone' })[w] : itemName(w); }
+function ingName(w) { return typeof w === 'string' ? ({ planks: 'Planks', log: 'Log', wool: 'Wool', stone: 'Cobblestone', cold: 'Ice or Snow Block' })[w] : itemName(w); }
 function recipeText(r) {
   const cnt = {};
   if (r.items) r.items.forEach(w => { const n = ingName(w); cnt[n] = (cnt[n] || 0) + 1; });
@@ -17412,6 +17653,7 @@ function fillRecipe(r) {
     if (found < 0) {
       for (const [gj, id] of taken) { pl.give(id, 1); inv.grid[gj] = null; }
       toast('You need more ingredients for ' + itemName(r.out));
+      bookSay('You need more ingredients for ' + itemName(r.out) + '. ' + recipeText(r) + '.');
       updateCraft(); refreshInv(); ui.dirty = true;
       return;
     }
@@ -17420,9 +17662,13 @@ function fillRecipe(r) {
     inv.grid[gi] = { id: s.id, count: 1 };
     taken.push([gi, s.id]);
   }
+  bookSay('');
   sfx('click');
   updateCraft(); ui.dirty = true; refreshInv();
 }
+/* the line under the recipes: what is missing (messages at the top of the screen are hidden behind this window) */
+const BOOK_HINT = 'Green means you have everything. ' + (IS_TOUCH ? 'Tap' : 'Click') + ' one to fill the grid.';
+function bookSay(msg) { const p = el('book-hint'); if (p) { p.textContent = msg || BOOK_HINT; p.classList.toggle('need', !!msg); const over = msg ? p.getBoundingClientRect().bottom + 14 - window.innerHeight : 0; if (over > 0) el('scr-inv').scrollTop += over; } }   // (on an iPad held upright the recipes are below the bag: scroll until the line can be seen)
 function invGrid(parent, arr, from, to, cols, opts) {
   const g = h('div', { class: 'grid', style: '--cols:' + cols });
   for (let i = from; i < to; i++) g.appendChild(slotEl(Object.assign({ arr, i, kind: 'normal' }, opts || {})));
@@ -17466,7 +17712,7 @@ function buildInv() {
     wrap.appendChild(g);
     wrap.addEventListener('pointerdown', e => { if (ui.cursor && e.target === wrap) { ui.cursor = null; moveCursorEl(); } });
     panel.appendChild(wrap);
-    panel.appendChild(h('p', { class: 'hint', text: 'Click an item to pick it up, then click a hotbar slot. Click the item list while holding something to throw it away.' }));
+    panel.appendChild(h('p', { class: 'hint', text: game.touchOn ? 'Tap an item to pick it up, then tap a hotbar slot. Tap the item list while holding something to throw it away.' : 'Click an item to pick it up, then click a hotbar slot. Click the item list while holding something to throw it away.' }));
     const pl = game.player, wear = h('div', { class: 'grid creative-wear', style: '--cols:9', role: 'group', 'aria-label': 'Armor and shield' });   // what you are wearing, and the shield slot
     for (let k = 0; k < 4; k++) wear.appendChild(slotEl({ arr: pl.inv, i: ARMOR_INV + k, kind: 'normal', accept: id => { const a = armorOf(id); return !!a && a.slot === k; }, label: ['Helmet', 'Chestplate', 'Leggings', 'Boots'][k] }, 'armor-slot sil' + k));
     wear.appendChild(slotEl({ arr: pl.inv, i: OFFHAND, kind: 'normal', accept: id => id === I.SHIELD, label: 'Shield' }, 'armor-slot sil4'));
@@ -17533,7 +17779,7 @@ function buildInv() {
     rs.sort((a, b) => canCraft(b, have) - canCraft(a, have));
     for (const r of rs) g.appendChild(slotEl({ kind: 'book', r }, canCraft(r, have) ? 'can' : 'ghost'));
     book.appendChild(g);
-    book.appendChild(h('p', { class: 'hint', text: 'Green means you have everything. Click one to fill the grid.' }));
+    book.appendChild(h('p', { class: 'hint', id: 'book-hint', role: 'status', text: BOOK_HINT }));
     root.appendChild(book);
   }
   refreshInv();
@@ -17793,7 +18039,7 @@ function buildHelp() {
     '<li>Stone needs a pickaxe. Iron needs a stone pickaxe. Diamonds and gold need iron.</li>' +
     '<li>Cook meat and smelt ore in a furnace.</li>' +
     '<li>Zombies burn in sunlight. Creepers hiss before they explode.</li>' +
-    '<li>Right-click TNT to light it, then run!</li>' +
+    '<li>Right-click TNT (on an iPad, tap it) to light it, then run!</li>' +
     '<li>Commands: /time set day, /weather rain (or snow, thunder, clear), /gamemode creative, /give diamond 5, /summon pig, /summon enderman, /summon boat, /locate village, /locate dungeon, /spawnpoint, /help.</li>' +
     '<li>Your world saves by itself in this browser.</li></ul></section>' +
     '<section><h3>The Nether</h3><ul>' +
@@ -18295,7 +18541,7 @@ function setupMaker() {
     if (!m.del) { m.del = true; b.textContent = 'Tap again to delete'; return; }
     PROFILE.chars.splice(m.idx, 1);
     if (PROFILE.skin === 'custom_me') {
-      if (PROFILE.cur === m.idx) { PROFILE.skin = 'declan'; PROFILE.cur = 0; }
+      if (PROFILE.cur === m.idx) { ownNameBack(); PROFILE.skin = 'declan'; PROFILE.cur = 0; }
       else if (PROFILE.cur > m.idx) PROFILE.cur--;
     }
     saveProfile(); applyMyLook(); updateCharButtons();
@@ -18345,7 +18591,7 @@ function buildCharScreen() {
   for (const skin of PLAYER_SKINS) {
     const b = h('button', { type: 'button', class: 'btn char-card', 'aria-pressed': PROFILE.skin === skin ? 'true' : 'false' },
       h('img', { src: faceIcon(skin, 96), alt: '' }), h('span', { text: SKIN_LABELS[skin] }));
-    b.addEventListener('click', () => { PROFILE.skin = skin; saveProfile(); sfx('click'); buildCharScreen(); updateCharButtons(); });
+    b.addEventListener('click', () => { ownNameBack(); PROFILE.skin = skin; saveProfile(); sfx('click'); buildCharScreen(); updateCharButtons(); });
     wrap.appendChild(b);
   }
   // the characters you made: tap one to play as it, or Change to make it look different
@@ -18364,10 +18610,13 @@ function buildCharScreen() {
   }
   el('char-name').value = PROFILE.name;
 }
+/* going back from a character you made to a ready-made look: your own name comes back */
+function ownNameBack() { if (PROFILE.skin === 'custom_me' && typeof PROFILE.ownName === 'string') PROFILE.name = PROFILE.ownName; }
 /* play as a character you made (it brings its name with it) */
 function pickChar(i) {
   const c = PROFILE.chars[i];
   if (!c) return;
+  if (PROFILE.skin !== 'custom_me') PROFILE.ownName = PROFILE.name;
   PROFILE.skin = 'custom_me'; PROFILE.cur = i;
   if (c.name) PROFILE.name = c.name;
   saveProfile(); applyMyLook();
@@ -18391,7 +18640,7 @@ function showCharScreen(back, note, then) {
 }
 function setupCharScreen() {
   const inp = el('char-name');
-  inp.addEventListener('input', () => { PROFILE.name = cleanName(inp.value); saveProfile(); });
+  inp.addEventListener('input', () => { PROFILE.name = PROFILE.ownName = cleanName(inp.value); saveProfile(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el('btn-char-done').click(); } e.stopPropagation(); });
   el('btn-char-done').addEventListener('click', () => {
     initAudio(); sfx('click');
@@ -18657,6 +18906,11 @@ function ghostWelcome(game) {
     for (const id of [I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR]) if (!pl.inv.some(s => s && s.id === id)) { const left = pl.give(id, 1); if (left > 0) dropItem(game, pl.x, pl.y + 1, pl.z, id, 1); }
     ui.dirty = true;
     if (MP.role === 'guest') MP.sendSave();
+  } else if (game.mode === 'survival') {   // (lost one since? there is no making them, so there is a new one waiting whenever you come back)
+    const pl = game.player;
+    let got = 0;
+    for (const id of [I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR]) if (!pl.inv.some(s => s && s.id === id) && !game.entities.some(e => e.type === 'item' && !e.removed && e.id === id) && pl.give(id, 1) === 0) got++;
+    if (got) { ui.dirty = true; if (MP.role === 'guest') MP.sendSave(); }
   }
 }
 
@@ -18798,7 +19052,7 @@ function protonMsg(game, r, m) {
   const l = Math.hypot(m.d[0], m.d[1], m.d[2]);
   if (l < 0.5 || l > 1.5) return;
   const g = protonTarget(game, m.p[0], m.p[1], m.p[2], m.d[0] / l, m.d[1] / l, m.d[2] / l);
-  if (g) { g.heldT = 0.45; g.heldBy = r.id; }
+  if (g) { g.heldT = 0.45; g.heldBy = r.id; g.heldAt = game.t; }
   const end = g ? [g.x, g.y + g.h * 0.5, g.z] : [m.p[0] + m.d[0] / l * 12, m.p[1] + m.d[1] / l * 12, m.p[2] + m.d[2] / l * 12];
   MP.outFx.push(['proton', r2(end[0]), r2(end[1]), r2(end[2]), 0, r.id]);
   protonBeam(m.p[0], m.p[1] - 0.35, m.p[2], end[0], end[1], end[2], game.t);
@@ -19267,7 +19521,17 @@ function updateQuaffle(game, e, dt) {
     else if (p && p.alive) { const [x, y, z] = playerPos(p), yaw = p === game.player ? p.yaw : p.yaw || 0; e.x = x - Math.sin(yaw) * 0.5; e.y = y + 1.1; e.z = z - Math.cos(yaw) * 0.5; }
     else e.holder = '';   // (they've gone: it drops)
     e.vx = e.vy = e.vz = 0;
+    // a player who flies through a hoop with it scores too (the same hoop their cheer is for: see quidditchTick)
+    const at = p && p.alive && e.holder ? playerPos(p) : null, was = e.heldAt;
+    e.heldAt = at ? [at[0], at[1], at[2], e.holder] : null;
+    if (at && was && was[3] === e.holder && at[0] !== was[0] && Math.abs(at[0] - was[0]) < 8) for (const [hx, hy, hz] of qHoops(0)) {
+      const mx = hx + 0.5, t = (mx - was[0]) / (at[0] - was[0]);
+      if (t < 0 || t > 1 || Math.hypot(was[1] + (at[1] - was[1]) * t + 0.9 - (hy + 0.5), was[2] + (at[2] - was[2]) * t - (hz + 0.5)) > 2.3) continue;
+      qGoal(game, 0, p === game.player ? 'me' : p.id, mx, hy + 0.5, hz + 0.5);
+      return;
+    }
   } else {
+    e.heldAt = null;
     const px = e.x;
     e.vy -= QUAFFLE_G * dt;
     moveEntity(w, e, e.vx * dt, e.vy * dt, e.vz * dt);
@@ -19344,7 +19608,7 @@ function quaffleReach(game) {
 function qmatchHud(game) {
   const b = game.entities.find(e => e.type === 'quaffle' && !e.removed), pl = game.player;
   let d = el('qscore');
-  if (!d) { d = document.createElement('div'); d.id = 'qscore'; d.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);padding:4px 12px;background:rgba(0,0,0,0.55);color:#fff;font:600 18px "Pixelify Sans",monospace;border-radius:6px;pointer-events:none;z-index:5;display:none;white-space:nowrap'; document.body.appendChild(d); }
+  if (!d) { d = document.createElement('div'); d.id = 'qscore'; d.style.display = 'none'; el('hud').appendChild(d); }
   const show = !!b && onPitch(pl.x, pl.y, pl.z, 1.8);
   if (!show) { if (d.style.display !== 'none') d.style.display = 'none'; game.qPrev = null; return; }
   const info = MP.role === 'guest' ? qDecode(b.qx | 0) : { home: game.qm.home, away: game.qm.away, s: game.qm.score.slice() };
@@ -19415,7 +19679,7 @@ function lifeCan(what, quiet) {
 /* ---- arriving: your birthday, and the family car ---- */
 function lifeWelcome(game) {
   if (!game.stats.born) { game.stats.born = game.day | 0; game.stats.lifeSeen = 0; game.stats.placedAt = game.stats.placed | 0; game.stats.minedAt = game.stats.mined | 0; }
-  if (!game.stats.lifeHi) { game.stats.lifeHi = 1; chat('Welcome to Life Cycle! You are a brand new baby. Every day you grow up a little. What will your life be like?', '#ffd8f0'); }
+  if (!game.stats.lifeHi && !game.stats.lifeSeen) { game.stats.lifeHi = 1; chat('Welcome to Life Cycle! You are a brand new baby. Every day you grow up a little. What will your life be like?', '#ffd8f0'); }
   if (MP.role === 'guest') MP.sendSave();
 }
 function lifeSpawnTick(game) {
@@ -19462,7 +19726,8 @@ function lifeTick(game, dt) {
   // babies and toddlers stay inside the garden fence
   if (!lifeCan('leave', true) && !pl.riding) {
     const dx = pl.x - (L.home.x + 0.5), dz = pl.z - (L.home.z + 0.5), r = L.home.r - 0.8, dd = Math.max(Math.abs(dx), Math.abs(dz));
-    if (dd > r) { pl.x = L.home.x + 0.5 + clamp(dx, -r, r); pl.z = L.home.z + 0.5 + clamp(dz, -r, r); pl.vx = pl.vz = 0; lifeCan('leave'); }
+    if (dd > r + 3) { [pl.x, pl.y, pl.z] = L.spawn; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0; lifeCan('leave'); }   // (well outside, say out of a portal in a mine: home to the garden path, not into the ground under it)
+    else if (dd > r) { pl.x = L.home.x + 0.5 + clamp(dx, -r, r); pl.z = L.home.z + 0.5 + clamp(dz, -r, r); pl.vx = pl.vz = 0; lifeCan('leave'); }
   }
   // the grown-ups keep a baby or toddler fed
   if (lifeStageIx() <= 1 && pl.food < 14 && game.mode === 'survival') { pl.food = 20; ui.food = -2; toast('A grown-up gives you a bottle of milk. Yum!', 2.5); sfx('eat', pl.x, pl.y + 1, pl.z); }
@@ -19470,6 +19735,8 @@ function lifeTick(game, dt) {
 /* the ending: a few things you did, then a new life */
 function lifeEnd(game) {
   const s = game.stats, built = Math.max(0, (s.placed | 0) - (s.placedAt | 0)), dug = Math.max(0, (s.mined | 0) - (s.minedAt | 0));
+  game.closeTalks(); game.closeWriting();   // (whatever was open is closed first: from the Bag, what is on your finger goes back in it)
+  if (ui.inv) { closeInv(); showScreen(null); }
   game.releasePointer();
   game.uiOpen = true;
   const box = h('div', { id: 'life-end', class: 'life-end', role: 'dialog', 'aria-label': 'The End' });
@@ -19495,8 +19762,8 @@ function lifeAgain(game) {
   // playing together: you are born again here, as a baby at home (the world goes on for everyone else)
   const s = game.stats, L = game.gen.life, pl = game.player;
   s.born = game.day | 0; s.lifeSeen = 0; s.placedAt = s.placed | 0; s.minedAt = s.mined | 0;
+  if (pl.riding) dismountVehicle(game);   // (first out of the car, which puts you beside it; then home)
   Object.assign(pl, { x: L.spawn[0], y: L.spawn[1], z: L.spawn[2], vx: 0, vy: 0, vz: 0, fallDist: 0 });
-  if (pl.riding) dismountVehicle(game);
   toast('A new life begins!', 3);
   if (!game.touchOn && !game.dragLook) game.requestPointer();
   if (MP.role === 'guest') MP.sendSave(); else game.save();
@@ -19558,7 +19825,18 @@ function marsSpawnTick(game) {
     const [gx, gz] = tr.garage;
     once(4 << i, gx, gz, () => { for (const dx of [-3, 0, 3]) cars.push(spawnVehicle(game, 'buggy', gx + dx + 0.5, Y, gz + 0.5, garageYaw(i))); });
     // a garage never stays empty: when its buggies have all been driven away, another one is wheeled out
-    if (loaded(gx, gz) && !RACE && !cars.some(e => e.type === 'buggy' && Math.hypot(e.x - gx, e.z - gz) < 7) && cars.filter(e => e.type === 'buggy').length < 14) cars.push(spawnVehicle(game, 'buggy', gx + 0.5, Y, gz + 0.5, garageYaw(i)));
+    // (with 14 about already, the one left farthest from everybody, and not in a garage, is brought back)
+    if (loaded(gx, gz) && !RACE && !cars.some(e => e.type === 'buggy' && Math.hypot(e.x - gx, e.z - gz) < 7)) {
+      const all = cars.filter(e => e.type === 'buggy');
+      if (all.length < 14) { cars.push(spawnVehicle(game, 'buggy', gx + 0.5, Y, gz + 0.5, garageYaw(i))); return; }
+      let best = null, bd = 40;
+      for (const e of all) {
+        if (e.rider || M.tracks.some(t => Math.hypot(e.x - t.garage[0], e.z - t.garage[1]) < 7)) continue;
+        const d = Math.min(...livePlayers(game).map(p => { const [x, , z] = playerPos(p); return Math.hypot(e.x - x, e.z - z); }));
+        if (d > bd && d < Infinity) { bd = d; best = e; }
+      }
+      if (best) Object.assign(best, { x: gx + 0.5, y: Y, z: gz + 0.5, yaw: garageYaw(i), vx: 0, vy: 0, vz: 0 });
+    }
   });
   if (!cars.some(e => e.type === 'saucer') && loaded(M.saucer[0], M.saucer[1])) spawnVehicle(game, 'saucer', M.saucer[0] + 0.5, Y, M.saucer[1] + 0.5, 0);   // (and there is always a saucer)
   if (!livePlayers(game).length) return;
@@ -19715,7 +19993,7 @@ function raceBegin(game, m) {
     const g = gridSlot(tr, slot);
     RACE.me.slot = g; RACE.me.d = -g[4];
     Object.assign(v, { x: g[0], y: g[1], z: g[2], yaw: g[3], lastYaw: g[3], vx: 0, vy: 0, vz: 0, flying: false, boostT: 0, slowT: 0 });
-    pl.yaw = g[3]; pl.pitch = -0.28;   // (looking down the track a little, from above and behind)
+    pl.yaw = g[3]; pl.pitch = v.type === 'saucer' ? 0 : -0.28;   // (looking down the track a little, from above and behind; a saucer flies where you look, so level)
     if (game.view === 0) { RACE.viewBefore = 0; game.view = 1; }   // (watch your buggy from behind while you race)
     chat(tr.name + ': ' + tr.laps + ' laps. Get ready...', '#ffd24a');
   } else chat('A race is starting on ' + tr.name + '!', '#ffd24a');
@@ -20027,6 +20305,12 @@ function inAirBubble(p) {
   if (inMartianDome(p.x, p.y, p.z)) return true;
   return airMakersNear(w, p.x, p.z).some(m => Math.hypot(m.x + 0.5 - p.x, m.y + 0.5 - (p.y + 1), m.z + 0.5 - p.z) <= AIR_R);
 }
+/* how many flowers and tufts of grass there are close by (a lawn stays a lawn: it does not grow over altogether) */
+function plantsNear(w, x, y, z) {
+  let n = 0;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 1; dy++) if ([B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER].includes(w.getBlock(x + dx, y + dy, z + dz))) n++;
+  return n;
+}
 function airTick(game, dt) {
   const pl = game.player, w = game.world;
   if (!w || game.state !== 'playing') return;
@@ -20065,7 +20349,7 @@ function airTick(game, dt) {
           if (b === B.AIR) continue;
           const above = w.getBlock(x, y + 1, z);
           if (b === B.MARS_DUST && above === B.AIR) w.setBlock(x, y, z, B.GRASS, 0);
-          else if (b === B.GRASS && above === B.AIR && Math.random() < 0.06) w.setBlock(x, y + 1, z, [B.TALL_GRASS, B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER][randInt(0, 4)], 0);
+          else if (b === B.GRASS && above === B.AIR && Math.random() < 0.06 && plantsNear(w, x, y + 1, z) < 3) w.setBlock(x, y + 1, z, [B.TALL_GRASS, B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER][randInt(0, 4)], 0);
           break;
         }
       }
@@ -20138,9 +20422,11 @@ function petTap(game, pl, e, hid, creative) {
   if (!robotMine(e)) { toast("That's someone else's Blip.", 2); sfx('blipSay', e.x, e.y + 0.5, e.z); return; }
   const food = MARS_FOOD().includes(hid);
   if (food && !creative) pl.consumeHeld(1);
+  const was = e.stage;
   if (e.proxy) MP.send({ t: 'pet', e: e.nid, a: food ? 'feed' : 'sit' });
   else petDo(game, e, food ? 'feed' : 'sit');
-  if (food) toast(e.stage === 1 ? 'Yum! Your Blip is growing (' + Math.min(3, (e.fed | 0) + (e.proxy ? 1 : 0)) + ' of 3 meals).' : 'Yum! Your Blip is happy.', 2.5);
+  if (e.stage !== was) { /* (it grew up: petDo has said so, and that is the news) */ }
+  else if (food) toast(e.stage === 1 ? 'Yum! Your Blip is growing (' + Math.min(3, (e.fed | 0) + (e.proxy ? 1 : 0)) + ' of 3 meals).' : 'Yum! Your Blip is happy.', 2.5);
   else toast((e.proxy ? !e.sit : e.sit) ? 'Your Blip sits down to wait.' : 'Your Blip follows you again!', 2);
   ui.dirty = true;
 }
@@ -20164,7 +20450,7 @@ function petSteer(game, e, dt) {
   if (od > 26 || Math.abs(own.y - e.y) > 12) { robotHop(game, e, own); return [0, 0, 0]; }   // (left far behind: it pops up beside you)
   if (e.stage === 2 && (e.digT -= dt) <= 0) {   // a grown Blip digs up a crystal now and then
     e.digT = randRange(150, 260); e.happy = 2;
-    dropItem(game, e.x, e.y + 0.4, e.z, I.MARS_CRYSTAL, 1);
+    if (own === game.player) dropItem(game, e.x, e.y + 0.4, e.z, I.MARS_CRYSTAL, 1); else MP.sendDrops(own, [dropEntry(I.MARS_CRYSTAL, 1)], e.x, e.y + 0.4, e.z);   // (on its owner's iPad)
     blockParticles(e.x - 0.5, e.y - 0.5, e.z - 0.5, B.MARS_DUST, 8, true);
     sfx('blipHappy', e.x, e.y + 0.5, e.z); MP.sfx('blipHappy', e.x, e.y + 0.5, e.z);
     petTell(game, e, 'Your Blip dug up a Mars Crystal!');
@@ -20759,7 +21045,7 @@ const BUDDY_SPARK = [5, 2, 4, 1, 3, 0];   // (which sparkle goes with each colou
 const BUDDY_LEVELS = [0, 60, 180, 400, 800];   // what it takes to be level 1, 2, 3, 4 and 5
 const BUDDY_POWERS = ['Lights up dark places, and keeps you company', 'Warns you when a monster is near, and knows the way home', 'Brings things lying on the ground over to you', 'Mends your hearts little by little, and catches you when you fall', 'Dazzles monsters that come too close'];
 const BUDDY_CHAT = ['What shall we build today, %?', 'I like it here.', 'You are doing really well, %!', 'Ooh, what is over there?', 'I am right beside you.', 'This is fun!', 'Have you had something to eat, %?', 'I wonder what is under that hill.'];
-const BUD = { x: 0, y: 0, z: 0, set: false, sayT: 50, warnT: 0, scanT: 0, healT: 0, zapT: 0, xpT: 0, saveT: 0, mined: -1, kills: -1, crafted: -1, hp: 20, hurtAt: -99, caught: false, dirty: false, level: 0 };
+const BUD = { x: 0, y: 0, z: 0, set: false, sayT: 50, warnT: 0, scanT: 0, healT: 0, zapT: 0, xpT: 0, saveT: 0, mined: -1, kills: -1, crafted: -1, hp: 20, hurtAt: -99, caught: false, safe: null, dirty: false, level: 0 };
 function buddy() {
   let b = PROFILE.buddy;
   if (!b || typeof b !== 'object') b = PROFILE.buddy = { on: 1, c: randInt(0, BUDDY_COLORS.length - 1), xp: 0, name: '' };
@@ -20857,11 +21143,28 @@ function buddyTick(game, dt) {
     if (!pl.onGround && pl.fallDist > 4.5 && !pl.flying && !pl.riding && !pl.chute && game.mode === 'survival') {
       pl.partyT = Math.max(pl.partyT || 0, 0.8); pl.vy = Math.max(pl.vy, -8);
       if (!BUD.caught) { BUD.caught = true; buddySay('Got you!', true); sfx('buddyChirp', BUD.x, BUD.y, BUD.z); }
-    } else if (pl.onGround) BUD.caught = false;
+      // out of the bottom of a world with nothing under it (a sky island): back to where you last stood on firm ground
+      if (pl.y < 0 && BUD.safe && BUD.safe.w === w) {
+        const s = BUD.safe, firm = solidGround(w.getBlock(Math.floor(s.x), Math.floor(s.y - 0.5), Math.floor(s.z)));
+        [pl.x, pl.y, pl.z] = firm ? [s.x, s.y + 0.05, s.z] : landNear(w, s.x, s.y, s.z, 0, [0, 1, 2, 3, 4, 6]) || game.spawnPos();
+        pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
+        toast(buddyName() + ' carried you back up!', 3);
+      }
+    } else if (pl.onGround) {
+      BUD.caught = false;
+      if (!pl.riding && !CARN.seat && solidGround(w.getBlock(Math.floor(pl.x), Math.floor(pl.y - 0.5), Math.floor(pl.z)))) BUD.safe = { w, x: pl.x, y: pl.y, z: pl.z };
+    }
   }
   // 3: things on the ground come over (things lying about are each player's own, so this is the same for a guest)
-  if (lvl >= 3) for (const e of game.entities) if (e.type === 'item' && !e.removed && e.pickup <= 0 && !(e.reel > 0) && Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) < 6) e.reel = 0.6;
+  // But not what you threw away on purpose, nor what has no room in your bag; and it gives up after a few tries on
+  // something it can't get to you (behind glass, say), until you have been away and come back.
+  if (lvl >= 3) for (const e of game.entities) {
+    if (e.type !== 'item' || e.removed || e.thrown || e.pickup > 0 || e.reel > 0) continue;
+    if (Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) >= 6) e.pulls = 0;
+    else if ((e.pulls | 0) < 5 && buddyFits(pl, e)) { e.pulls = (e.pulls | 0) + 1; e.reel = 0.6; }
+  }
 }
+const buddyFits = (pl, e) => (e.dmg || e.tag ? pl.inv.slice(0, 36).some(s => !s) : pl.room(e.id) > 0);
 function buddyDazzle(e) { e.frozen = Math.max(e.frozen || 0, 3); e.stun = 3; e.fuse = 0; }
 /* (the host) a guest's helper dazzled a monster */
 function buddyZapMsg(game, r, m) {
@@ -20906,7 +21209,8 @@ function openBuddyMenu() {
     const b = buddy(), lvl = buddyLevel(), next = BUDDY_LEVELS[lvl], pl = game.player;
     root.textContent = '';
     const box = h('div', { class: 'panel buddy-panel' });
-    box.appendChild(h('h3', { text: buddyName() + ', your helper' }));
+    const head = h('h3', { text: buddyName() + ', your helper' });
+    box.appendChild(head);
     box.appendChild(h('p', { class: 'race-info', id: 'buddy-level', text: 'Level ' + lvl + ' of 5' + (next ? ': ' + Math.floor(b.xp - BUDDY_LEVELS[lvl - 1]) + ' of ' + (next - BUDDY_LEVELS[lvl - 1]) + ' to the next level' : ': all grown up!') }));
     const bar = h('div', { class: 'buddy-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(next ? Math.round((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100) : 100) });
     bar.appendChild(h('i', { style: 'width:' + (next ? clamp((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100, 0, 100) : 100) + '%;background:' + buddyHex() }));
@@ -20917,7 +21221,7 @@ function openBuddyMenu() {
     const nameRow = h('label', { class: 'buddy-name' });
     nameRow.appendChild(h('span', { text: 'Its name:' }));
     const inp = h('input', { type: 'text', id: 'buddy-name', maxlength: '12', value: b.name, placeholder: 'Glim', autocomplete: 'off' });
-    inp.addEventListener('change', () => { b.name = cleanName(inp.value).slice(0, 12); saveProfile(); draw(); });
+    inp.addEventListener('change', () => { b.name = inp.value = cleanName(inp.value).slice(0, 12); saveProfile(); head.textContent = buddyName() + ', your helper'; });   // (the page is not drawn anew: the button being tapped would be gone before its click came)
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
     nameRow.appendChild(inp);
     box.appendChild(nameRow);
@@ -21114,6 +21418,8 @@ function cleanGuestSave(d) {
     xp: num(d.xp, 0, 1e7, 0), enchSeed: num(d.enchSeed, 0, 2147483647, 0) | 0, kit: d.kit ? 1 : 0,
     fc: num(d.fc | 0, 0, FALLS_CHARS.length, 0), myst: num(d.myst | 0, 0, 63, 0), seen: num(d.seen | 0, 0, 255, 0),   // (Declan Falls: who they are, the mysteries and creatures they have found)
     gh: num(d.gh | 0, 0, 1e6, 0), gk: d.gk ? 1 : 0, lb: num(d.lb | 0, 0, 1e7, 0), ls: num(d.ls | 0, 0, 99, 0), rb: Array.isArray(d.rb) ? d.rb.slice(0, 8).map(v => num(v, 0, 9999, 0)) : [], ru: num(d.ru | 0, 0, 31, 0), q: typeof d.q === 'string' && d.q.length < 600 ? d.q : '', qn: num(d.qn | 0, 0, 1e6, 0), tk: num(d.tk | 0, 0, 1e6, 0),   // (their quest, and how many they have done)   // (Life Cycle: the day they were born, and the last birthday they were told about)   // (Ghostbusters: how many ghosts they have caught, and whether they have had their equipment)
+    ws: okXYZ(d.ws) ? [num(d.ws[0], -1e6, 1e6, 0), num(d.ws[1], -60, 300, 90), num(d.ws[2], -1e6, 1e6, 0)] : undefined,   // (their own spawn point, set with /spawnpoint)
+    hs: num(d.hs | 0, 0, HOUSES.length, 0), mt: num(d.mt | 0, 0, 1e6, 0), eg: d.eg ? 1 : 0,   // (their Hogwarts house plus one, the Martians they have made friends with, and whether they have had a Blip's egg)
     effects: d.effects && typeof d.effects === 'object' ? Object.fromEntries(EFFECTS.filter(k => +d.effects[k] > 0).map(k => [k, Math.min(600, +d.effects[k])])) : {},
   };
 }
@@ -21144,10 +21450,14 @@ const GUEST_SFX = new Set(['leverClick', 'buttonClick', 'honk', 'sonar', 'tvOn',
 const LINK_FAIL = "Found the game, but the two iPads couldn't connect to each other. Put both on the same Wi-Fi, then try again.";
 const STALE_T = new Set(['st', 'set', 'open', 'tile', 'close', 'tnt', 'egg', 'portal', 'shoot', 'mount', 'veh', 'dismount', 'veh+', 'sign', 'board', 'rocket', 'launch', 'snitch', 'robot+', 'robot', 'pet+', 'pet', 'quaffle', 'laser', 'shop', 'proton', 'trap']);
 
+/* the blocks with things inside that only one player at a time can use */
+const isBoxBlock = id => id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND;
+const boxName = id => id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace';
+const tileName = kind => (kind === 'brew' ? 'brewing stand' : kind);
 const MP = {
   role: null, code: '', token: '', sig: null, roomOpen: false, hostLink: null, hostName: '', we: 0,
   links: new Map(), newLinks: new Set(), pending: [], remotes: new Map(), proxies: new Map(), guestSaves: {},
-  outBlocks: [], outFx: [], snapT: 0, timeT: 0, tileT: 0, saveT: 0, applying: false, welcomed: false,
+  boxes: [], outBlocks: [], outFx: [], snapT: 0, timeT: 0, tileT: 0, saveT: 0, applying: false, welcomed: false,
   joinTimer: null, reopenT: null, tries: 0, hostSleep: 0,
 
   send(m) { if (this.role === 'guest' && this.hostLink) { m.we = this.we; this.hostLink.send(m); } },
@@ -21228,8 +21538,9 @@ const MP = {
       case 'out': markOut(r); break;   // (they died in Hardcore)
       case 'portal': {   // a guest stepped through: everyone travels
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
-        if (game.state !== 'playing' || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 3) break;
-        if (w.getBlock(x, y, z) !== B.NETHER_PORTAL && w.getBlock(x, y + 1, z) !== B.NETHER_PORTAL) break;
+        if (Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 3) break;
+        if (game.state === 'dead') { this.tell(r, playerName() + " can't come just now. Step out of the portal and try again in a moment!", '#ffd24a'); break; }   // (the host is reading the death screen)
+        if (game.state !== 'playing' || (w.getBlock(x, y, z) !== B.NETHER_PORTAL && w.getBlock(x, y + 1, z) !== B.NETHER_PORTAL)) break;
         game.travel(x, w.getBlock(x, y, z) === B.NETHER_PORTAL ? y : y + 1, z, r.name);
         break;
       }
@@ -21248,7 +21559,9 @@ const MP = {
             if (t.slots) this.sendDrops(r, t.slots.filter(Boolean).map(s => dropEntry(s.id, s.count, s)), x + 0.5, y + 0.5, z + 0.5);
             if (ui.inv && ui.inv.tile === t) game.closeUI();
           }
+          w.byHand = r;   // (what pops off falls for them)
           w.applyRemote(x, y, z, id, d & 255);
+          w.byHand = false;
           if (old === B.UNLOADED) this.outBlocks.push(x, y, z, id, d & 255);   // not loaded here, so pass it on by hand
           if (id === B.PUMPKIN || id === B.JACK_O_LANTERN) golemBuildCheck(game, x, y, z);   // they built an iron golem
         }
@@ -21295,9 +21608,9 @@ const MP = {
         break;
       }
       case 'proton': protonMsg(game, r, m); break;   // a guest's proton stream
-      case 'trap': {   // a guest threw a trap: it catches the ghost if someone is holding it in a proton stream
+      case 'trap': {   // a guest threw a trap: it catches the ghost if someone is holding it in a proton stream (or this guest was a moment ago: switching to the trap takes a second, see throwTrap)
         const e = game.entities.find(q => q.nid === m.e);
-        if (isGhost(e) && e.heldT > 0 && Math.hypot(e.x - r.tx, e.z - r.tz) < TRAP_RANGE + 3) catchGhost(game, e, r.id);
+        if (isGhost(e) && (e.heldT > 0 || (e.heldBy === r.id && game.t - e.heldAt < 2.5)) && Math.hypot(e.x - r.tx, e.z - r.tz) < TRAP_RANGE + 3) catchGhost(game, e, r.id);
         else if (r.link) r.link.send({ t: 'chat', m: 'The trap snapped shut on nothing! Hold the ghost in a proton stream first, then throw the trap.', c: '#9aff8a' });
         break;
       }   // a guest wants to buy or sell at a store   // a guest fired a laser
@@ -21311,7 +21624,7 @@ const MP = {
       case 'rocket': {   // a guest's rocket has gone up out of sight: everyone goes
         const v = game.entities.find(q => q.nid === m.e && q.type === 'rocket' && q.rider === r.id && !q.removed);
         if (!v || game.dim === 'nether' || game.arrival) break;
-        if (game.state !== 'playing') { if (r.link) r.link.send({ t: 'chat', m: playerName() + " can't come just now. Try again in a moment!", c: '#ffd24a' }); break; }   // (the host is reading the death screen: the rocket comes back down)
+        if (game.state !== 'playing') { if (r.link) r.link.send({ t: 'chat', m: playerName() + " can't come just now. Try again in a moment!", c: '#ffd24a', rk: 1 }); break; }   // (the host is reading the death screen: the rocket comes back down)
         game.rocketTravel(r.name, v, isSpace(m.to) ? m.to : 'moon');
         break;
       }
@@ -21352,22 +21665,25 @@ const MP = {
       case 'robot': {   // a guest gave their robot a new job
         const e = game.entities.find(q => q.nid === m.e && q.type === 'robot' && !q.removed);
         if (e && e.owner === r.id && ROBOT_MODES.includes(m.m)) e.mode = m.m;
+        if (e && e.owner === r.id && okXYZ(m.at) && Math.hypot(m.at[0] - r.tx, m.at[2] - r.tz) < 24) { e.want = m.at; e.wantT = game.t + 1.2; }   // (something lying on their iPad, to collect)
         break;
       }
       case 'trade': { const e = game.entities.find(q => q.nid === m.e && q.type === 'villager'); if (e) e.tradeT = m.end ? 0 : 20; break; }
       case 'sign': {   // a guest wrote on a sign: keep it, and show everyone else
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!Array.isArray(m.l) || w.knownBlock(x, y, z) !== B.SIGN || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
-        setSignText(w, x, y, z, m.l);
-        this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we }, r.id);
+        setSignText(w, x, y, z, Array.isArray(m.on) ? signMerge(signLines(w, x, y, z), m.l, m.on) : m.l);
+        this.flush();   // (a sign just put up goes round before its words)
+        this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we });   // (them too: two who write at once end up with the same words)
         break;
       }
       case 'board': {   // a guest colored in a board
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!cleanBoardPx(m.px) || w.knownBlock(x, y, z) !== B.BOARD || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
-        setBoard(w, x, y, z, m.px, m.pic);
+        const now = boardTile(w, x, y, z);
+        setBoard(w, x, y, z, now && now.pic === m.pic && cleanBoardPx(m.on) ? boardMerge(now.px, m.px, m.on) : m.px, m.pic);
         const t = boardTile(w, x, y, z);
-        this.broadcast({ t: 'board', x, y, z, px: t.px, pic: t.pic, we: this.we }, r.id);
+        this.broadcast({ t: 'board', x, y, z, px: t.px, pic: t.pic, we: this.we });   // (them too: two who color at once end up with the same picture)
         break;
       }
       case 'open': {
@@ -21429,7 +21745,7 @@ const MP = {
     r.link = l; l.player = r;
     this.links.set(hi.pid, l); this.remotes.set(hi.pid, r);
     const saved = this.guestSaves[hi.pid] || null, here = saved && (saved.dim || 'over') === game.dim;
-    const at = here ? [saved.x, saved.y, saved.z] : (pl.alive ? [r2(pl.x), r2(pl.y + 0.05), r2(pl.z)] : game.spawnPos());
+    const gy = pl.alive && pl.flying && !pl.riding ? groundUnder(w, pl.x, pl.y, pl.z) : -1, by = !pl.alive ? game.spawnPos() : gy >= 0 ? [Math.floor(pl.x) + 0.5, gy, Math.floor(pl.z) + 0.5] : restPos(pl), at = here ? [saved.x, saved.y, saved.z] : [r2(by[0]), r2(by[1] + 0.05), r2(by[2])];   // (beside the host, or on the ground below while they fly)
     const you = saved ? Object.assign({}, saved, { x: at[0], y: at[1], z: at[2] }) : null;
     r.x = r.tx = at[0]; r.y = r.ty = at[1]; r.z = r.tz = at[2]; r.has = true;
     const players = [{ id: 'host', name: playerName(), skin: PROFILE.skin, look: myLook() }];
@@ -21515,7 +21831,7 @@ const MP = {
   useTile(x, y, z, kind) {
     if (this.role === 'guest') return this.openTile(x, y, z, kind);
     const t = game.world.getTile(x, y, z, kind), by = this.role === 'host' ? this.tileUser(t, 'host') : null;
-    if (by) { toast(by + ' is using this ' + kind + '.', 2.5); return null; }
+    if (by) { toast(by + ' is using this ' + tileName(kind) + '.', 2.5); return null; }
     return t;
   },
   /* someone clicked a slot in an open chest or furnace screen on this iPad */
@@ -21654,10 +21970,18 @@ const MP = {
     this.reset(true);
     setTimeout(() => { if (l) l.close('bye'); }, 400);
   },
+  /* a guest's bag as it is saved: with what is on their finger, in the crafting squares or on the enchanting table put back in it */
+  bagToSave() {
+    const pl = game.player, u = ui.inv, loose = u ? [ui.cursor].concat(u.grid || [], u.ench ? u.ench.slots : []).filter(Boolean) : [];
+    if (!loose.length) return pl.inv;
+    const bag = { inv: pl.inv.map(s => cloneStack(s)) };
+    for (const s of loose) pl.give.call(bag, s.id, s.count, s);
+    return bag.inv;
+  },
   sendSave() {
     if (this.role !== 'guest' || !this.welcomed) return;
     const pl = game.player, at = pl.alive ? restPos(pl) : game.spawnPos();
-    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: game.stats.quest ? JSON.stringify(game.stats.quest) : '', qn: game.stats.quests | 0, tk: game.stats.tickets | 0 } });
+    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: this.bagToSave(), sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: questSaved(), qn: game.stats.quests | 0, tk: game.stats.tickets | 0, hs: game.stats.house >= 0 ? (game.stats.house | 0) + 1 : 0, mt: game.stats.martians | 0, eg: game.stats.eggGift ? 1 : 0, ws: game.stats.ownSpawn } });
   },
   guestMsg(m) {
     if (this.role !== 'guest') return;
@@ -21713,7 +22037,7 @@ const MP = {
       }
       case 'tele': {   // our ender pearl landed: off we go
         const pl = game.player;
-        if (game.state !== 'playing' || !pl.alive || !okXYZ(m.at) || pl.riding) break;
+        if (game.state !== 'playing' || !pl.alive || !okXYZ(m.at) || pl.riding || CARN.seat) break;
         [pl.x, pl.y, pl.z] = m.at; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
         pl.damage(3, 'fall');
         break;
@@ -21731,7 +22055,7 @@ const MP = {
       }
       case 'xp': if (game.state === 'playing' || game.state === 'dead') addXp(game.player, clamp(m.n | 0, 0, 1000)); break;
       case 'eff': if (game.state === 'playing' && POTIONS[m.k | 0]) potionOnPlayer(game.player, m.k | 0, clamp(+m.s || 0, 0, 1)); break;   // splashed by a potion
-      case 'sign': if ((m.we | 0) === this.we && game.world && Array.isArray(m.l) && game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0) === B.SIGN) setSignText(game.world, m.x | 0, m.y | 0, m.z | 0, m.l); break;
+      case 'sign': if ((m.we | 0) === this.we && game.world && Array.isArray(m.l) && [B.SIGN, B.UNLOADED].includes(game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0))) setSignText(game.world, m.x | 0, m.y | 0, m.z | 0, m.l); break;   // (B.UNLOADED: a store's sign far away, there when we get there)
       case 'board': if ((m.we | 0) === this.we && game.world && cleanBoardPx(m.px) && game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0) === B.BOARD) setBoard(game.world, m.x | 0, m.y | 0, m.z | 0, m.px, m.pic); break;
       case 'shopok': shopReply(m); break;
       case 'ghostc': if (GHOST_TYPES[m.k | 0]) ghostCaught(game, GHOST_TYPES[m.k | 0]); break;   // we caught a ghost!
@@ -21756,15 +22080,20 @@ const MP = {
         if (!t || !t.remote || t.x !== m.x || t.y !== m.y || t.z !== m.z) break;
         t.loading = false; t.gone = true;
         game.closeUI();
-        toast(m.by ? cleanName(m.by) + ' is using this ' + t.type + '.' : 'Try that again in a moment.', 2.5);
+        toast(m.by ? cleanName(m.by) + ' is using this ' + tileName(t.type) + '.' : 'Try that again in a moment.', 2.5);
         break;
       }
-      case 'chat': chat(String(m.m || '').slice(0, 160), typeof m.c === 'string' ? m.c : undefined); break;
+      case 'chat': {
+        chat(String(m.m || '').slice(0, 160), typeof m.c === 'string' ? m.c : undefined);
+        const v = game.player && game.player.riding;
+        if (m.rk && v && v.type === 'rocket' && v.gone) v.launchT = ROCKET_UP + 10;   // (the host can't come: our rocket turns round now)
+        break;
+      }
       case 'race': if ((m.we | 0) === this.we) raceGuestMsg(game, m); break;
       case 'meteor': if ((m.we | 0) === this.we && atMars()) meteorMsg(game, m); break;   // a meteor shower, or a meteorite landing   // a race on Mars: the start, the places, a dust cloud, the end
       case 'closing': {
         const who = this.hostName || 'The host', l = this.hostLink;
-        if (ui.inv && ui.inv.tile && ui.inv.tile.remote) this.closeTile(ui.inv.tile);
+        game.closeWriting(); closeInv();   // (a book being written, and what is on their finger, go back in the bag first)
         this.sendSave();   // the host writes this last one into its world
         this.reset(true);
         setTimeout(() => { if (l) l.close('bye'); }, 1000);
@@ -21803,6 +22132,7 @@ const MP = {
       if (id >= 0 && id < 255 && BLOCKS[id]) w.applyRemote(b[i] | 0, b[i + 1] | 0, b[i + 2] | 0, id, b[i + 4] & 255);
     }
     this.applying = false;
+    if (this.boxes.length) for (let i = 0; i + 4 < b.length; i += 5) for (const q of this.boxes) if (q.x === b[i] && q.y === b[i + 1] && q.z === b[i + 2]) { if (isBoxBlock(b[i + 3] | 0)) q.back = 0.001; else q.ok = true; }
     const t = ui.inv && ui.inv.tile;
     if (t && t.remote) {   // it was broken: shut its screen
       const id = w.getBlock(t.x, t.y, t.z), same = t.type === 'chest' ? id === B.CHEST : t.type === 'dispenser' ? id === B.DISPENSER : t.type === 'brew' ? id === B.BREWING_STAND : id === B.FURNACE || id === B.FURNACE_LIT;
@@ -21852,7 +22182,7 @@ const MP = {
         e.fuse = +a[10] || 0;
         const x = a[11] | 0;
         if (e.type === 'sheep' && e.wool !== x) { e.wool = clamp(x, 0, 15); e.color = hexRGB(WOOL_COLORS[e.wool]).map(v => v / 255); }
-        if (e.type === 'villager') { e.prof = VILLAGER_PROFS[Math.floor(x / 100000)] || 'farmer'; e.vseed = x % 100000; }
+        if (e.type === 'villager') { e.prof = VILLAGER_PROFS[Math.floor(x / 100000)] || 'farmer'; e.vseed = x % 100000; e.caretaker = atLife() && (e.vseed === 7 || e.vseed === 8); }   // (the two grown-ups at home in Life Cycle)
         if (e.type === 'magma') { e.size = clamp(x, 1, 2); e.w = 0.3 * e.size; e.h = 0.6 * e.size; }
         if (e.type === 'piglin') e.angry = x === 1;
         if (e.type === 'enderman') { e.carry = itemDef(x & 1023) ? x & 1023 : 0; e.angry = !!(x & 1024); }
@@ -21890,6 +22220,23 @@ const MP = {
     this.send({ t: 'open', x, y, z });
     return t;
   },
+  /* a guest broke a chest, furnace, dispenser or brewing stand: the block itself drops when the host has let it go.
+     If someone is using it the host puts it back, and then there is nothing to pick up */
+  waitBox(x, y, z, id, got) { this.boxes = this.boxes.filter(q => q.ok || !q.back || q.x !== x || q.y !== y || q.z !== z); this.boxes.push({ w: game.world, x, y, z, id, got, t: 0, back: 0, ok: false }); },
+  tickBoxes(dt) {
+    this.boxes = this.boxes.filter(q => {
+      if (q.w !== game.world) return false;
+      q.t += dt; if (q.back) q.back += dt;
+      if (q.back > 1 && !q.ok && isBoxBlock(q.w.getBlock(q.x, q.y, q.z))) {   // (a moment later, as an older change may still have been on its way)
+        const [r, more] = this.remotes.values();
+        toast((r && !more ? r.name : 'Someone') + ' is using this ' + boxName(q.id) + '.', 2.5);
+        return false;
+      }
+      if (!q.ok && q.t < 4) return true;
+      for (const [id, n] of q.got) dropItem(game, q.x + 0.5, q.y + 0.4, q.z + 0.5, id, n);
+      return false;
+    });
+  },
   sendHit(e, dmg, fx, fz, o) { this.send({ t: 'hit', e: e.nid, d: dmg, x: r2(fx), z: r2(fz), o }); },
   giveXp(r, n) { if (r && r.link) r.link.send({ t: 'xp', n }); },
 
@@ -21923,7 +22270,7 @@ const MP = {
       else if (k === 'door') sfx(DOOR_SFX[id | 0] || 'door', x + 0.5, y + 0.5, z + 0.5);
       else if (k === 'sfx') { if (SFX_NET[id]) sfx(SFX_NET[id], x, y, z); }
       else if (k === 'party') partyEffect(x, y, z);
-      else if (k === 'spell') { spellBurst(x, y, z, (SPELLS[id] || SPELLS[0]).tile, 16); sfx('spellHit', x, y, z); }
+      else if (k === 'spell') { if (this.role === 'guest' && SPELLS[id] && SPELLS[id].key === 'accio') accioMine(game, x, y, z); spellBurst(x, y, z, (SPELLS[id] || SPELLS[0]).tile, 16); sfx('spellHit', x, y, z); }
       else if (k === 'zap') { const r = game.entities.find(q => q.nid === id && q.type === 'robot'); if (r) zapBeam(r.x, r.y + 1.05, r.z, x, y, z); sfx('robotZap', x, y, z); }
       else if (k === 'proton') protonFx(x, y, z, f[5]);
       else if (k === 'trap') trapFx(x, y, z, id === 1);
@@ -21989,6 +22336,8 @@ const MP = {
         this.send({ t: 'set', b: this.outBlocks, fx: this.outFx });   // (send adds the world epoch)
         this.outBlocks = []; this.outFx = [];
       }
+      if (this.boxes.length) this.tickBoxes(dt);
+      guestRobots(game, dt);
       this.snapT += dt;
       if (this.snapT >= 0.1) {
         this.snapT = 0;
@@ -22056,7 +22405,7 @@ const MP = {
     this.remotes.clear(); this.links.clear(); this.newLinks.clear(); this.pending = [];
     for (const e of this.proxies.values()) e.removed = true;
     this.proxies.clear();
-    this.outBlocks = []; this.outFx = []; this.applying = false;
+    this.boxes = []; this.outBlocks = []; this.outFx = []; this.applying = false;
     if (game.world) { game.world.onChange = null; game.world.extraCenters = []; }
     el('join-prompt').hidden = true; el('net-wait').hidden = true;
     if (sig) sig.close();
@@ -22064,10 +22413,11 @@ const MP = {
     if (hl) hl.close('bye');
     this.updateUI();
   },
-  /* host: send block changes still waiting (before the world changes under them) */
+  /* send block changes still waiting (before the world changes under them, or before the words of a new sign) */
   flush() {
-    if (this.role !== 'host' || !(this.outBlocks.length || this.outFx.length)) return;
-    this.broadcast({ t: 'b', b: this.outBlocks, fx: this.outFx, we: this.we });
+    if (!(this.role === 'host' || (this.role === 'guest' && this.welcomed)) || !(this.outBlocks.length || this.outFx.length)) return;
+    if (this.role === 'host') this.broadcast({ t: 'b', b: this.outBlocks, fx: this.outFx, we: this.we });
+    else this.send({ t: 'set', b: this.outBlocks, fx: this.outFx });
     this.outBlocks = []; this.outFx = [];
   },
   /* host: we went through a portal; everyone else comes too */
@@ -22094,9 +22444,9 @@ const MP = {
     let i = 0;
     for (const l of this.links.values()) {
       const a = Math.PI * 0.6 + i * 0.9, sx = x + Math.cos(a) * 2.8, sz = z + Math.sin(a) * 2.8, top = w.topSolid(Math.floor(sx), Math.floor(sz));
-      const at = [r2(sx), top >= 0 ? top + 1 : y, r2(sz)];
+      const at = (landNear(w, x, y, z, a, [2.8, 2.2, 3.6, 5]) || (top >= 0 ? [sx, top + 1, sz] : [x, y, z])).map(r2);   // (never over nothing, beside a sky island)
       if (l.player) { const r = l.player; r.tx = r.x = at[0]; r.ty = r.y = at[1]; r.tz = r.z = at[2]; }
-      l.send({ t: 'tp', we: this.we, at, yaw: r2(Math.atan2(sx - x, sz - z)) });   // (facing the rocket)
+      l.send({ t: 'tp', we: this.we, at, yaw: r2(Math.atan2(at[0] - x, at[2] - z)) });   // (facing the rocket)
       i++;
     }
   },
@@ -22254,6 +22604,15 @@ const portalYaw = p => (p.a === 0 ? Math.PI : -Math.PI / 2);   // looking out of
 
 const LEAFY = new Set([B.OAK_LEAVES, B.BIRCH_LEAVES, B.SPRUCE_LEAVES]);
 const solidGround = b => SOLID[b] && !LIQUID[b] && !LEAFY.has(b) && b !== B.UNLOADED && b !== B.NETHER_PORTAL;   // not on a treetop
+/* firm ground to stand on near x, z and about as high as y: tried at each of these distances, all round, starting
+   towards angle a (null if there is none: on the edge of a sky island, say) */
+function landNear(w, x, y, z, a, dists) {
+  for (const d of dists) for (let k = 0; k < 8; k++) {
+    const b = a + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * TAU / 8, sx = x + Math.cos(b) * d, sz = z + Math.sin(b) * d, bx = Math.floor(sx), bz = Math.floor(sz), top = w.topSolid(bx, bz);
+    if (top >= 0 && Math.abs(top + 1 - y) <= 4 && solidGround(w.getBlock(bx, top, bz)) && roomy(w.getBlock(bx, top + 1, bz))) return [sx, top + 1, sz];
+  }
+  return null;
+}
 const roomy = b => b === B.AIR || (BLOCKS[b] && BLOCKS[b].replaceable && !LIQUID[b]);
 /* a place for a new 2x3 portal: its frame's bottom row sits in the ground, with room to step out on both sides */
 function portalFits(w, x, y, z, a) {
@@ -22328,6 +22687,7 @@ function usePortalKit(game, pl, x, y, z) {
   const a = Math.abs(Math.sin(pl.yaw)) > Math.abs(Math.cos(pl.yaw)) ? 1 : 0, [hx, hz] = portalAxis(a), px = hz, pz = hx;   // (across the way you are facing)
   const safe = b => b !== B.UNLOADED && b !== B.BEDROCK && b !== B.NETHER_PORTAL && (solidGround(b) || roomy(b) || LIQUID[b]);
   const fits = sp => {
+    if (sp.y + 3 >= WH) return false;   // (its top would be above the top of the world)
     for (let i = -1; i <= 2; i++) {
       const bx = sp.x + hx * i, bz = sp.z + hz * i;
       if (!safe(w.getBlock(bx, sp.y - 1, bz)) || w.getTile(bx, sp.y - 1, bz)) return false;   // (never where a chest or the like is)
@@ -22363,8 +22723,36 @@ const QUEST_FETCH = () => ({
   martian: [[B.OAK_LOG, 6], [B.GLASS, 6], [I.BOOK, 1], [B.WOOL, 4], [B.TORCH, 8], [I.COAL, 5], [I.MARS_CRYSTAL, 3], [B.OAK_SAPLING, 2]],
   student: [[I.BOOK, 2], [I.PAPER, 4], [I.FEATHER, 3], [I.GLASS_BOTTLE, 2], [B.TORCH, 6], [I.APPLE, 3], [B.POPPY, 3]],
 });
-const QUEST_WHY = { villager: ['My roof needs mending.', 'I am baking for the whole village.', 'The winter is coming.', 'My workshop has run out.'], martian: ['We have none of those on Mars!', 'It is for my collection.', 'My dome needs brightening up.'], student: ['It is for my homework.', 'Professor will be cross if I forget.', 'It is for a potion.'] };
-const plural = (id, n) => n + ' ' + itemName(id) + (n > 1 && !/s$/.test(itemName(id)) ? 's' : '');
+/* what can't be had in this world: there are no hens, cows or shops at Hogwarts, and Earth can't be reached from the Mars
+   world (where the things from Earth are all in your base, which some older worlds don't have) */
+function questNever(id) {
+  if (game.mode === 'creative') return false;
+  if (game.mapId === 'hogwarts') return [I.FEATHER, I.LEATHER, I.BOOK].includes(id);
+  if (game.mapId === 'marsworld') return id === I.BOOK || (game.overVB.includes('mbase') && [B.OAK_LOG, B.OAK_SAPLING, B.GLASS, B.TORCH, I.COAL].includes(id));
+  return false;
+}
+/* are there ancient ruins left to find? (some older Mars worlds don't have all five) */
+const ruinsLeft = () => [0, 1, 2, 3, 4].some(k => !((game.stats.ruins | 0) & (1 << k)) && !game.overVB.includes('mruin' + k));
+/* a quest taken earlier that can't be finished here is swapped for one that can (the reward stays) */
+function questMend(q) {
+  if (questDone(q)) return;
+  if (q.k === 'fetch' && questNever(q.id)) { const l = QUEST_FETCH()[q.g].filter(f => !questNever(f[0])); [q.id, q.n] = l[randInt(0, l.length - 1)]; }
+  else if (q.k === 'ruin' && !ruinsLeft()) { q.k = 'race'; q.n = 1; q.b = game.stats.races | 0; }
+  else return;
+  toast('There are none of those left to find here, so your quest is now: ' + questTask(q).replace('bring me', 'bring') + '.', 5);
+  if (MP.role === 'guest') MP.sendSave();
+}
+/* why they ask: [what they say, the things it fits (none given: any thing), it fits digging and the rest as well] */
+const QUEST_WHY = () => ({
+  villager: [['My roof needs mending.', [B.OAK_LOG, B.COBBLE]], ['I am baking for the whole village.', [I.APPLE, I.BREAD, B.PUMPKIN, B.SUGAR_CANE]], ['The winter is coming.', null, true], ['My workshop has run out.', [B.OAK_LOG, B.COBBLE, I.COAL, I.IRON_INGOT, I.LEATHER, I.FEATHER, B.WOOL]]],
+  martian: [['We have none of those on Mars!', [B.OAK_LOG, I.BOOK, I.COAL, B.TORCH, B.OAK_SAPLING]], ['It is for my collection.'], ['My dome needs brightening up.', [B.GLASS, B.WOOL, B.TORCH, I.MARS_CRYSTAL, B.OAK_SAPLING]]],
+  student: [['It is for my homework.', null, true], ['Professor will be cross if I forget.', null, true], ['It is for a potion.', [I.FEATHER, I.GLASS_BOTTLE, I.APPLE, B.POPPY]]],
+});
+function questWhy(q) {
+  const l = QUEST_WHY()[q.g].filter(w => (q.k === 'fetch' ? !w[1] || w[1].includes(q.id) : w[2]));
+  return l.length ? l[randInt(0, l.length - 1)][0] : '';
+}
+const plural = (id, n) => { const t = itemName(id); return n + ' ' + (n < 2 || /(s|Coal|Bread|Leather|Paper|Wool|Cod|Cobblestone)$/.test(t) ? t : /[^aeiou]y$/.test(t) ? t.slice(0, -1) + 'ies' : t + (/(ch|sh|x)$/.test(t) ? 'es' : 's')); };
 const questBits = n => { let c = 0; for (let v = n | 0; v; v >>= 1) c += v & 1; return c; };
 /* who can give quests (and take them back): 'villager', 'martian', 'student', or null */
 function questGiver(e) {
@@ -22375,16 +22763,18 @@ function questGiver(e) {
 }
 /* has this one something to ask? (about half of them, the same ones every time) */
 const questHasOffer = e => { const g = questGiver(e); return !!g && ((g === 'villager' ? (e.vseed | 0) : (e.variant | 0) + (e.homeK | 0) + (e.nid | 0)) % 2 === 0); };
+/* has a tap on this one something to do with a quest: one to ask, or yours to take back? */
+const questWants = e => { const g = questGiver(e), q = game.stats.quest; return !!g && (q ? q.g === g : questHasOffer(e)); };
 /* make up a quest for this giver (the same one, until it is taken or the world is left) */
 function questOffer(e) {
   if (e.questOffer) return e.questOffer;
   const g = questGiver(e), S = game.stats, done = S.quests | 0, opts = [];
-  for (const f of QUEST_FETCH()[g]) opts.push({ k: 'fetch', id: f[0], n: f[1] });
+  for (const f of QUEST_FETCH()[g]) if (!questNever(f[0])) opts.push({ k: 'fetch', id: f[0], n: f[1] });
   opts.push({ k: 'mine', n: 20 + 10 * randInt(0, 2) });
-  if (difficulty() > 0 && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
-  if (g === 'martian') { if (questBits(S.ruins) < 5) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
+  if (difficulty() > 0 && game.mode === 'survival' && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
+  if (g === 'martian') { if (ruinsLeft()) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
   const q = Object.assign({ g }, opts[randInt(0, opts.length - 1)]);
-  q.why = QUEST_WHY[g][randInt(0, QUEST_WHY[g].length - 1)];
+  q.why = questWhy(q);
   q.r = questReward(done + 1);
   return (e.questOffer = q);
 }
@@ -22408,12 +22798,27 @@ function questProgress(q) {
   return [clamp(v, 0, q.n), q.n];
 }
 const questDone = q => { const p = questProgress(q); return p[0] >= p[1]; };
+/* something went that was no monster, or not your doing: the quest's count starts one later, so it makes no difference
+   (counted this way round, a quest saved by an older version goes on just as it was) */
+function questNoFoe() { const q = game.stats.quest; if (q && q.k === 'defeat') q.b = (q.b | 0) + 1; }
 /* a quest read back from a save: only what a quest can be */
 function questClean(q) {
   if (!q || typeof q !== 'object' || !QUEST_KINDS[q.g] || !['fetch', 'mine', 'defeat', 'ruin', 'race'].includes(q.k)) return null;
   const n = clamp(q.n | 0, 1, 99), r = (Array.isArray(q.r) ? q.r : []).slice(0, 4).filter(x => Array.isArray(x) && itemDef(x[0] | 0)).map(x => [x[0] | 0, clamp(x[1] | 0, 1, 64), Array.isArray(x[2]) ? x[2].slice(0, 3).filter(e => Array.isArray(e) && typeof e[0] === 'string' && ENCH[e[0]]).map(e => [e[0], clamp(e[1] | 0, 1, 5)]) : undefined]);
   if (q.k === 'fetch' && !itemDef(q.id | 0)) return null;
   return { g: q.g, k: q.k, id: q.id | 0, n, b: q.b | 0, r, why: '' };
+}
+/* a guest's quest, for the host to keep: their counters start again at 0 each time they join, so it is written down
+   as counted from 0 as well (b goes below 0: what has been done so far) */
+const QUEST_COUNT = { mine: 'mined', defeat: 'kills', race: 'races' };
+function questSaved() {
+  const S = game.stats, q = S.quest;
+  return q ? JSON.stringify(QUEST_COUNT[q.k] ? Object.assign({}, q, { b: (q.b | 0) - (S[QUEST_COUNT[q.k]] | 0) }) : q) : '';
+}
+function questBack(text) {
+  const q = questClean(JSON.parse(text || 'null'));
+  if (q && QUEST_COUNT[q.k]) q.b = Math.min(0, q.b);   // (kept by an older version: how far they were is not known, so it counts from now)
+  return q;
 }
 function questTake(q) {
   const S = game.stats;
@@ -22442,7 +22847,7 @@ function questFinish(e) {
 /* ---- talking to someone about a quest. Returns false when there is nothing to say (the tap does what it always did) ---- */
 function questTalk(e, also) {
   const g = questGiver(e), S = game.stats, q = S.quest;
-  if (!g || (q ? q.g !== g : !questHasOffer(e))) return false;
+  if (!questWants(e)) return false;
   const root = el('quest-talk') || document.body.appendChild(h('div', { id: 'quest-talk', class: 'planet-pick', role: 'dialog', 'aria-label': 'Quest' }));
   root.textContent = '';
   const box = h('div', { class: 'panel' }), who = g === 'villager' ? 'The ' + (e.prof || 'villager') : g === 'martian' ? 'The Martian' : 'The student';
@@ -22451,7 +22856,7 @@ function questTalk(e, also) {
   box.appendChild(h('h3', { text: who + ' says:' }));
   if (!q) {
     const o = questOffer(e);
-    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'Hello, ' + playerName() + '! Could you help me? Please ' + questTask(o) + '. ' + o.why }));
+    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'Hello, ' + playerName() + '! Could you help me? Please ' + questTask(o) + '.' + (o.why ? ' ' + o.why : '') }));
     box.appendChild(h('p', { class: 'race-info', id: 'quest-reward', text: 'Your reward: ' + questRewardText(o.r) + '.' }));
     btn("I'll do it!", 'planet-btn race-go', 'quest-yes', () => { questTake(o); e.questOffer = null; });
     btn('Not now', 'planet-cancel', 'quest-no');
@@ -22474,11 +22879,12 @@ function questTalk(e, also) {
 }
 
 /* ---- every frame: the quest at the top left, and the marks over people's heads ---- */
-const QUESTS = { told: false, markT: 0, marks: [] };
+const QUESTS = { told: false, seen: null, markT: 0, marks: [] };
 function questTick(game, dt) {
   const S = game.stats, q = S.quest, pl = game.player;
   let d = el('quest-hud');
-  if (!d) { d = h('div', { id: 'quest-hud', role: 'status' }); el('hud').appendChild(d); }
+  if (q && q !== QUESTS.seen && game.state === 'playing') { QUESTS.seen = q; questMend(q); }   // (one just read back from a save, or just taken)
+  if (!d) { d = h('div', { id: 'quest-hud', role: 'status' }); el('hud-left').prepend(d); }
   if (!q || game.state !== 'playing') { if (!d.hidden) d.hidden = true; }
   else {
     const p = questProgress(q), done = p[0] >= p[1], text = done ? 'Quest done! Go back to ' + QUEST_KINDS[q.g] + ' for your reward.' : 'Quest: ' + questTask(q).replace('bring me', 'bring') + ' (' + p[0] + ' of ' + p[1] + ')';
@@ -22699,13 +23105,14 @@ function carnEnd() {
   else if (g.kind === 'gnomes') carnWin(Math.min(5, Math.floor(g.score / 3)), 'You bopped ' + g.score + (g.score === 1 ? ' gnome.' : ' gnomes.'));
   else if (g.kind === 'bell') carnWin(g.best >= 0.9 ? 5 : g.best >= 0.6 ? 2 : 1, g.best >= 0.9 ? 'You rang the bell!' : g.best >= 0.6 ? 'Nearly up to the bell!' : 'A good try.');
 }
+/* where you get off the wheel, or out of a bumper car */
+const carnOff = (c, kind) => { const [x, z] = kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6); return [x, c.y + 1.02, z]; };
 /* off the wheel, or out of a bumper car */
 function carnLeave(done) {
   const c = carnSite(), st = CARN.seat, pl = game.player;
   CARN.seat = null;
   if (!c || !st) return;
-  const [x, z] = st.kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6);
-  pl.x = x; pl.y = c.y + 1.02; pl.z = z; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
+  [pl.x, pl.y, pl.z] = carnOff(c, st.kind); pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
   if (st.kind === 'car') carnWin(Math.min(5, Math.floor(st.bumps / 2)), 'You made ' + st.bumps + (st.bumps === 1 ? ' bump.' : ' bumps.'));
   else toast(done ? 'What a view! Come and ride again.' : 'Off you hop.', 3);
 }
@@ -22893,14 +23300,9 @@ function carnKnock(cn, b) {
 
 /* ---- drawing: the wheel and its seats and lights, and the things in the games (with everything else that moves) ---- */
 const _km = M4.create();
-function drawCarnival(game, s, t, cam) {
-  const c = carnSite();
-  if (!c || !MODELS.carn_beam) return;
-  const P = PROG.entity, g = wheelGeo(c), d = Math.hypot(g.x - cam.x, g.z - cam.z);
-  if (d > R.fogEnd + 40) return;
-  const lit = clamp((0.45 - s.day) / 0.2, 0, 1), day = Math.max(brightAt(game.world, g.x, g.y, g.z + c.s * 2, s), 0.25), a = wheelAngle(), WHITE = [1, 1, 1];
-  gl.uniform4fv(P.u.uTint, [0, 0, 0, 0]);
-  gl.uniform1f(P.u.uBright, Math.max(day, lit * 0.9));
+/* the Ferris wheel: its girders, seats and bulbs */
+function drawWheel(s, t, cam, g, a, d, lit) {
+  const P = PROG.entity, WHITE = [1, 1, 1];
   // a girder from one spot to another, in the wheel's plane
   const beam = (x1, y1, x2, y2, z, th, col) => {
     const len = Math.hypot(x2 - x1, y2 - y1);
@@ -22932,9 +23334,21 @@ function drawCarnival(game, s, t, cam) {
     drawModel(MODELS.carn_bulb, _km, null, CARN_COLORS[(k / 2 + step) % 6 | 0]);
   }
   if (lit > 0 && d < 90 && Math.random() < 0.5 && PARTICLES.length < 1400) { const p = rim[randInt(0, N - 1)]; PARTICLES.push({ x: p[0], y: p[1], z: g.z + randRange(-0.5, 0.5), vx: 0, vy: -0.4, vz: 0, life: 0.7, tile: TILE['laser_' + randInt(0, 5)], u: 0, v: 0, us: 16, size: 0.05, grav: 0, bright: 1 }); }
+}
+function drawCarnival(game, s, t, cam) {
+  const c = carnSite();
+  if (!c || !MODELS.carn_beam) return;
+  const P = PROG.entity, g = wheelGeo(c), d = Math.hypot(g.x - cam.x, g.z - cam.z);
+  if (d > R.fogEnd + 40) return;
+  const lit = clamp((0.45 - s.day) / 0.2, 0, 1), day = Math.max(brightAt(game.world, g.x, g.y, g.z + c.s * 2, s), 0.25), a = wheelAngle(), WHITE = [1, 1, 1];
+  gl.uniform4fv(P.u.uTint, [0, 0, 0, 0]);
+  gl.uniform1f(P.u.uBright, Math.max(day, lit * 0.9));
+  const seen = (x0, y0, z0, x1, y1, z1) => boxInFrustum(R.planes, x0 - cam.x, y0 - cam.y, z0 - cam.z, x1 - cam.x, y1 - cam.y, z1 - cam.z);
+  if (seen(g.x - 11, g.y - 13, g.z - 2, g.x + 11, g.y + 12, g.z + 2)) drawWheel(s, t, cam, g, a, d, lit);   // (nearly 200 pieces: not while it is off screen)
   if (d > 90) return;
   // the games
   carnProps(c);
+  if (!seen(c.bbox[0] - 1, c.y - 2, c.bbox[1] - 1, c.bbox[2] + 2, c.y + 30, c.bbox[3] + 2)) return;
   const at = (x, y, z, sc, yaw) => { M4.identity(_km); M4.translate(_km, _km, x - cam.x, y - cam.y, z - cam.z); if (yaw) M4.rotY(_km, _km, yaw); M4.scale(_km, _km, sc, sc, sc); };
   const front = c.s > 0 ? 0 : Math.PI, L = c.L;
   let p = carnAt(c, L.cans[0], -6);
@@ -22996,6 +23410,9 @@ const DEFAULT_SETTINGS = {
 };
 function loadSettings() { try { return JSON.parse(store.get(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
 const saveKey = map => 'declancraft:v1:world:' + map;
+const damagedKey = map => 'declancraft:v1:damaged:' + map;   // (a saved world that could not be read, put aside)
+const NO_STORE = "This browser won't let the game save, so your world will reset when you leave.";
+const NO_ROOM = "There is no room left to save! What you do now will be gone when you leave. To make room, quit and start a new world in place of one you don't need.";
 /* chunks where a saved player stands, sleeps or starts (a new village must not appear on top of them) */
 function savedSpots(data) {
   const p = data.player || {}, xz = [[p.x, p.z], p.spawn && [p.spawn[0], p.spawn[2]], data.worldSpawn && [data.worldSpawn[0], data.worldSpawn[2]]];
@@ -23006,6 +23423,7 @@ function loadSaveMeta(map) {
   if (!s) return null;
   try { const d = JSON.parse(s); return { mode: d.mode, day: d.day, seed: d.seed, nether: d.dim === 'nether', moon: d.dim === 'moon', space: isSpace(d.dim) ? d.dim : null }; } catch (e) { return null; }
 }
+const touchTip = s => (game.touchOn ? s.replace('Press E to', 'Tap Bag to').replace('Press V to', 'Tap View to') : s);   // (an iPad has no keys)
 const LOAD_TIPS = ['Punch a tree to collect wood.', 'Press E to open your inventory and turn logs into planks.', 'A crafting table lets you make tools.',
   'Torches keep monsters away at night.', 'Sleep in a bed to skip the night.', 'Creepers hiss before they explode. Run!', 'Cook food in a furnace to fill up more hunger.',
   'Sneak to stop yourself falling off edges.', 'In Creative, double-tap jump to fly.', 'Press V to see yourself from behind.', 'Diamonds hide deep underground near lava.',
@@ -23047,22 +23465,25 @@ const game = {
   input: { fwd: false, back: false, left: false, right: false, jump: false, sneak: false, sprint: false, mine: false, use: false, minePressed: false, usePressed: false, useOnce: false, joyX: 0, joyY: 0, joySprint: false, lookX: 0, lookY: 0 },
   view: 0, uiOpen: false, paused: false, pool: null, sky: null, t: 0, lastT: 0, hurtFlash: 0, hurtTilt: 0, shake: 0, stats: {}, day: 1,
   ui, gen: null, locked: false, dragLook: false, hideHud: false, debug: false, saveT: 0, spawnT: 0, debugT: 0, loadT: 0, sleeping: 0,
-  lastJumpT: 0, lastFwdT: 0, touchOn: false, fov: 70, warnedSave: false, titleYaw: 0, menuSpawn: [0, 80, 0], net: null, hostAfterLoad: false,
+  lastJumpT: 0, lastFwdT: 0, touchOn: false, fov: 70, saveBad: '', saveWarnT: -1e9, titleYaw: 0, menuSpawn: [0, 80, 0], net: null, hostAfterLoad: false,
   // dimensions: the live world is this.dim ('over', 'nether' or 'moon'); the others wait here, saved as block changes
   dim: 'over', dims: { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null }, portals: [], netherSpawn: null, arrival: null, overVB: [],
   moonSpawn: null, pSpawn: {}, rocketPad: null, prevDim: 'over', viewBefore: undefined,   // where you landed on the Moon, and where you took off from at home
-  carry: [], awaitTp: 0,   // things that didn't fit in the inventory on the way through a portal; a guest waiting for the host's way out
+  carry: [], guestItems: {}, awaitTp: 0,   // things that didn't fit in the inventory on the way through a portal; a guest waiting for the host's way out
 
   giveItem(id, n, ex) { return this.player.give(id, n, ex); },
   applySettings() {
     const S = this.settings;
     store.set(SETTINGS_KEY, JSON.stringify(S));
     setVolume(S.volume / 100);
-    AUDIO.musicOn = S.music;
+    setMusic(S.music);
     R.scale = S.quality ? 2 : 1;
     this.touchOn = S.touch === 1 || (S.touch === 0 && (IS_TOUCH || this.sawTouch));
-    el('touch').hidden = !this.touchOn;
+    const few = !this.touchOn && (IS_TOUCH || !!this.sawTouch);   // (switched off, but there may be no keyboard: Bag and Pause stay, or there would be no way back to Settings)
+    el('touch').hidden = !this.touchOn && !few;
+    el('touch').classList.toggle('few', few);
     el('hud').classList.toggle('touch', this.touchOn);
+    el('hud').classList.toggle('topbtns', this.touchOn || few);   // (there are buttons at the top right)
     if (this.touchOn) el('click-hint').hidden = true;
   },
   setMode(m) {
@@ -23088,7 +23509,7 @@ const game = {
   useDragLook() {
     if (this.dragLook) return;
     this.dragLook = true;
-    el('click-hint').hidden = true;
+    el('click-hint').hidden = true; setTimeout(() => { el('click-hint').hidden = true; }, 0);   // (whoever asked for the mouse puts the hint up right after this)
     toast('Drag with the mouse to look around. Click without dragging to break, right-click to place.', 5);
   },
   releasePointer() { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); },
@@ -23113,12 +23534,13 @@ const game = {
     if (this.uiOpen) { if (ui.screen === 'scr-book') closeBook(null); else if (ui.screen === 'scr-sign') closeSign(); else if (ui.screen === 'scr-board') closeBoard(); else if (ui.screen !== 'scr-plans' && ui.screen !== 'scr-falls') closeInv(); }
     this.uiOpen = false;
     this.paused = true;
-    this.releaseKeys();
+    this.releaseKeys(); this.player.drawT = 0;   // (a half-drawn bow is let down: it must not fire by itself afterwards)
     this.releasePointer();
     el('click-hint').hidden = true;
     const s = this.stats;
     el('pause-stats').textContent = 'Day ' + this.day + ' - blocks mined ' + (s.mined || 0) + ', placed ' + (s.placed || 0) + ', crafted ' + (s.crafted || 0);
     showScreen('scr-pause');
+    el('pause-save').hidden = true;
     this.save();
   },
   resume() {
@@ -23156,6 +23578,11 @@ const game = {
     let data = null;
     const raw = store.get(saveKey(slot));
     if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
+    if (raw && !(data && typeof data === 'object' && data.player)) {   // it can't be read: a new world starts, but the old one is moved aside and not written over
+      data = null;
+      store.del(saveKey(slot));
+      store.set(damagedKey(slot), raw);
+    }
     this.slot = slot; this.hardcore = !!S.hardcore; this.hcOver = false;
     this.hcOut = data && Array.isArray(data.out) ? data.out.filter(s => typeof s === 'string').slice(0, 50) : [];
     this.mapId = mapId;
@@ -23198,6 +23625,7 @@ const game = {
       pl.inv = (p.inv || []).slice(0, INV_SIZE);
       while (pl.inv.length < INV_SIZE) pl.inv.push(null);
       this.worldSpawn = data.worldSpawn || this.gen.spawnPoint(mapId, this.seed);
+      if (mapId === 'life' && this.worldSpawn[0] === 0.5 && this.worldSpawn[2] === -0.5 && this.worldSpawn[1] > 70) this.worldSpawn = this.gen.spawnPoint(mapId, this.seed);   // (worlds made earlier began on the roof of the house)
       this.fresh = false;
     } else {
       this.worldSpawn = this.gen.spawnPoint(mapId, this.seed);
@@ -23213,11 +23641,13 @@ const game = {
     if (this.world) this.world.destroy();
     this.pool.cancelAll();
     this.entities = []; PARTICLES.length = 0;
+    CARN.key = CARN.seat = CARN.game = null;   // (nor does a ride or a game at the carnival go on: you were put down beside it)
+    this.qm = null;   // (a Quidditch match stays behind with its players: the next one starts fresh)
     const w = this.world = new World(this.dim === 'over' ? this.mapId : this.dim, this.seed);
     w.remote = !!remote;
     if (this.dim === 'over') w.villageBlock = this.overVB;
     w.load(this.dims[this.dim]);
-    if (!remote && this.dims[this.dim]) { loadVehicles(this, this.dims[this.dim].vehicles); loadRobots(this, this.dims[this.dim].robots); }
+    if (!remote && this.dims[this.dim]) { loadVehicles(this, this.dims[this.dim].vehicles); loadRobots(this, this.dims[this.dim].robots); loadGolems(this, this.dims[this.dim].golems); loadItems(this, this.dims[this.dim].items); }
     this.dims[this.dim] = null;   // the live world holds them now
     wxNewWorld();
     this.wireWorld();
@@ -23231,6 +23661,7 @@ const game = {
   /* leaving this world: close any open screen first (a chest sends its last changes here), and
      whatever doesn't fit back in the inventory comes along instead of being left on the ground */
   closeForTravel() {
+    this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
     if (this.player.bobber) { this.player.bobber.removed = true; this.player.bobber = null; }   // (a fishing line doesn't come along)
@@ -23276,7 +23707,7 @@ const game = {
     const time = this.world.time, clock = this.world.clock;
     this.robotsAlong = takeRobots(this);
     this.dims[from] = this.world.serialize();
-    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this);
+    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this); this.dims[from].items = saveItems(this);
     this.prevDim = from; this.dim = to;
     this.makeWorld();
     this.world.time = time; this.world.clock = clock;
@@ -23311,7 +23742,7 @@ const game = {
     const time = this.world.time, clock = this.world.clock;
     this.robotsAlong = takeRobots(this);
     this.dims[from] = this.world.serialize();
-    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this);
+    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this); this.dims[from].items = saveItems(this);
     this.prevDim = from; this.dim = to;
     this.makeWorld();
     this.world.time = time; this.world.clock = clock;
@@ -23328,7 +23759,7 @@ const game = {
     if (a.rocket) {   // the rocket comes down out of the sky (with you in it, if you were) and everyone else waits beside the landing spot
       const top = w.topSolid(a.tx, a.tz), gy = (top >= 0 ? top : 60) + 1, r = spawnVehicle(this, 'rocket', a.tx + 0.5, gy + 24, a.tz + 0.5, pl.yaw);
       r.landing = true; r.vy = -14;
-      const st = w.topSolid(a.tx + 2, a.tz), spot = [a.tx + 2.5, (st >= 0 ? st + 1 : gy), a.tz + 0.5];
+      const st = w.topSolid(a.tx + 2, a.tz), spot = landNear(w, a.tx + 0.5, gy, a.tz + 0.5, 0, [2, 2.8, 3.6, 5]) || (st >= 0 ? [a.tx + 2.5, st + 1, a.tz + 0.5] : [a.tx + 0.5, gy, a.tz + 0.5]);
       if (a.ride) { this.viewBefore = this.viewBefore === undefined ? 0 : this.viewBefore; boardVehicle(this, r); this.view = 1; }
       else { [pl.x, pl.y, pl.z] = spot; pl.yaw = pl.bodyYaw = Math.PI / 2; pl.pitch = 0.3; }
       if (isSpace(this.dim)) this.setSpaceSpawn(this.dim, spot.slice());
@@ -23364,7 +23795,7 @@ const game = {
     this.dim = okDim(m.dim);
     this.dims = { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null };
     this.dims[this.dim] = { edits: m.edits, tiles: m.td };
-    this.portals = []; this.arrival = null; this.carry = []; this.robotsAlong = null;
+    this.guestItems = {}; this.portals = []; this.arrival = null; this.carry = []; this.robotsAlong = null;
     this.moonSpawn = null; this.pSpawn = {}; if (isSpace(this.dim) && okXYZ(m.ms)) this.setSpaceSpawn(this.dim, m.ms.slice()); this.rocketPad = null; this.prevDim = 'over'; this.viewBefore = undefined;
     this.awaitTp = m.tpWait ? performance.now() : 0;   // the host is on the way through a portal: wait to be shown where to come out
     this.netherSpawn = m.ns;
@@ -23374,8 +23805,10 @@ const game = {
     const pl = this.player = new Player();
     this.stats = {}; this.day = m.day; this.hostAfterLoad = false;
     if (m.you && m.you.kit) this.stats.hogKit = 1;   // (already given a wand and a broom at Hogwarts here)
-    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questClean(JSON.parse(m.you.q || 'null')); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
+    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questBack(m.you.q); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
+    if (m.you) { if (m.you.hs) this.stats.house = m.you.hs - 1; this.stats.martians = m.you.mt | 0; this.stats.eggGift = m.you.eg | 0; }   // (their Hogwarts house, and presents from Martians)
     this.worldSpawn = m.spawn && m.spawn.length === 3 ? m.spawn.slice() : this.gen.spawnPoint(this.mapId, this.seed);
+    if (m.you && m.you.ws) { this.worldSpawn = m.you.ws.slice(); this.stats.ownSpawn = m.you.ws; }
     const you = m.you;
     this.setMode(you ? you.mode : m.mode);
     if (you) {
@@ -23396,7 +23829,9 @@ const game = {
     this.dims[this.dim] = { edits: m.edits, tiles: m.td };
     const time = this.world.time;
     this.closeForTravel();
+    this.guestItems[this.prevDim] = saveItems(this);   // (what lies on the ground here is only known here: it waits until we are back)
     this.makeWorld(true);
+    loadItems(this, this.guestItems[this.dim]); this.guestItems[this.dim] = null;
     MP.hookWorld();   // this device's changes in the new world go to the host
     this.world.time = isFinite(+m.time) ? +m.time : time; this.world.clock = +m.clock || 0;
     const pl = this.player;
@@ -23419,15 +23854,16 @@ const game = {
     el('btn-load-back').hidden = true;
     el('fx-portal').style.opacity = 0;
     el('load-title').textContent = title;
-    el('load-tip').textContent = 'Tip: ' + LOAD_TIPS[randInt(0, LOAD_TIPS.length - 1)];
+    el('load-tip').textContent = 'Tip: ' + touchTip(LOAD_TIPS[randInt(0, LOAD_TIPS.length - 1)]);
     showScreen('scr-loading');
     el('hud').hidden = true;
   },
   wireWorld() {
     const w = this.world;
-    w.onBreak = (x, y, z, id) => { if (this.mode === 'survival') for (const [d, n] of blockDrops(id, 0)) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n); blockParticles(x, y, z, id, 6, true); };
+    // (w.byHand: true while this player is digging, or the guest whose digging is being done here: things fall for them)
+    w.onBreak = (x, y, z, id) => { const by = w.byHand; if (!by || (by === true ? this : by).mode === 'survival') for (const [d, n] of blockDrops(id, 0)) { if (by === true) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n); else if (by) MP.sendDrops(by, [dropEntry(d, n)], x + 0.5, y + 0.3, z + 0.5); else dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n, null, true); } blockParticles(x, y, z, id, 6, true); };
     w.onFall = (x, y, z, id) => { const e = new Entity('falling', x + 0.5, y, z + 0.5); e.id = id; e.w = 0.49; e.h = 0.98; this.entities.push(e); };
-    w.onDrop = (x, y, z, st) => dropItem(this, x, y, z, st.id, st.count, true, st);
+    w.onDrop = (x, y, z, st) => { if (w.byHand === true) dropItem(this, x, y, z, st.id, st.count, true, st); else if (w.byHand) MP.sendDrops(w.byHand, [dropEntry(st.id, st.count, st)], x, y, z); else dropForNearest(this, x, y, z, st.id, st.count, st); };
     w.onSound = (n, x, y, z) => sfx(n, x, y, z);
     w.onTileGone = t => { if (ui.inv && ui.inv.tile === t) this.closeUI(); };   // its things just fell out: shut its screen
   },
@@ -23468,7 +23904,7 @@ const game = {
       pl.bodyYaw = pl.yaw;
       if (this.mapId === 'hogwarts' || this.mapId === 'falls' || this.mapId === 'ghost' || this.mapId === 'life' || this.mapId === 'marsworld') { /* (the welcome comes below) */ }
       else if (this.mode === 'survival') chat('Welcome to ' + MAPS[this.mapId].name + '! Punch a tree to get started.', '#ffff55');
-      else chat('Creative mode: every block is in your inventory (E). Double-tap jump to fly.', '#ffff55');
+      else chat('Creative mode: every block is in your inventory (' + (this.touchOn ? 'tap Bag' : 'E') + '). Double-tap jump to fly.', '#ffff55');
       if (vyaw !== null) {
         const rel = ((vyaw - pl.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;   // turning left makes yaw bigger
         const where = Math.abs(rel) < 0.8 ? 'ahead' : Math.abs(rel) > 2.3 ? 'behind you' : rel > 0 ? 'to your left' : 'to your right';
@@ -23496,8 +23932,11 @@ const game = {
   },
   /* disconnected: the connection code already cleaned up; just go back to the title */
   quitToTitle(disconnected) {
+    let lost = false;
     if (MP.role === 'guest') MP.leave();
-    else if (!disconnected) { this.save(); if (MP.role) MP.stop(); }
+    else if (!disconnected) { lost = this.save() === false; if (MP.role) MP.stop(); }
+    this.closeTalks();
+    this.sleeping = 0; el('fx-fade').style.opacity = 0;   // (leaving just after getting into bed: the title is not dark)
     if (this.uiOpen) closeInv();
     if (this.chatOpen) this.hideChat();
     this.paused = false; this.uiOpen = false;
@@ -23506,7 +23945,9 @@ const game = {
     this.startMenuWorld();
     el('splash').textContent = SPLASHES[randInt(0, SPLASHES.length - 1)];
     showScreen('scr-title');
+    if (lost) showMsg('Your world was not saved', this.saveBad === NO_ROOM ? "There is no room left for saved worlds, so what you did since the last save is gone. To make room, choose a world you don't need any more and start a new one in its place." : "This browser won't let the game save, so this world could not be kept.");
   },
+  /* true: saved. false: it could not be (the player is told, again and again until it works) */
   save() {
     if (!this.world || this.world.remote) { if (MP.role === 'guest') MP.sendSave(); return; }
     if (this.state === 'title' || this.state === 'boot' || this.state === 'loading' || !this.mapId || !this.slot || this.hcOver) return;   // (a Hardcore world that is over is gone)
@@ -23520,14 +23961,21 @@ const game = {
     };
     if (this.hardcore) { data.hardcore = true; data.out = this.hcOut; }
     const cur = this.world.serialize();
-    cur.vehicles = saveVehicles(this); cur.robots = saveRobots(this);
+    cur.vehicles = saveVehicles(this); cur.robots = saveRobots(this); cur.golems = saveGolems(this);
+    cur.items = saveItems(this).concat(this.carry.map(c => Object.assign(cloneStack(c), { x: r2(at[0]), y: r2(at[1] + 0.5), z: r2(at[2]) })));   // (and what is being carried through a portal)
     const all = Object.assign({}, this.dims, { [this.dim]: cur });   // (the live world, and the others as they were left)
     data.world = all.over || { edits: {}, tiles: {} };
     if (all.nether) data.nether = all.nether;
     for (const d of SPACE_DIMS) if (all[d]) data[d] = all[d];
     if (!pl.alive) { const sp = this.spawnPos(); data.player.x = sp[0]; data.player.y = sp[1]; data.player.z = sp[2]; }
-    const ok = store.set(saveKey(this.slot), JSON.stringify(data));
-    if (!ok && !this.warnedSave) { this.warnedSave = true; toast("This browser won't let the game save, so your world will reset when you leave.", 6); }
+    const text = JSON.stringify(data);
+    let ok = store.set(saveKey(this.slot), text);
+    if (!ok) { for (const s of Object.keys(SLOTS)) store.del(damagedKey(s)); ok = store.set(saveKey(this.slot), text); }   // (full: worlds put aside because they can't be read make room)
+    this.saveBad = ok ? '' : Object.keys(SLOTS).some(s => store.get(saveKey(s))) ? NO_ROOM : NO_STORE;   // (worlds are kept here, so saving does work: it is full)
+    el('pause-save').textContent = this.saveBad; el('pause-save').hidden = ok;
+    if (ok) this.saveWarnT = -1e9;
+    else if (!this.paused && nowS() - this.saveWarnT > 100) { this.saveWarnT = nowS(); toast(this.saveBad, 8); }   // (behind the pause menu it could not be read: the menu says it)
+    return ok;
   },
   spawnPos() {
     const pl = this.player;
@@ -23542,9 +23990,18 @@ const game = {
     if (SIGNUI.open) closeSign();
     if (BOARDUI.open) closeBoard();
   },
+  /* the boxes that lie over everything (a quest, the helper's page, a race, the carnival, the planets, The End) go away
+     when you travel, faint or leave (The End comes back by itself once you are home) */
+  closeTalks() {
+    document.querySelectorAll('.planet-pick').forEach(b => { b.hidden = true; });
+    const end = el('life-end');
+    if (end) end.remove();
+  },
   onDeath(cause) {
+    this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
+    CARN.seat = null;   // (off the Ferris wheel, or out of the bumper car: you must not be put back in it once you are home)
     this.state = 'dead';
     this.paused = false;   // in a shared world the game keeps going behind the menu, so you can die with it open
     el('fx-portal').style.opacity = 0; this.player.portalT = 0;
@@ -23582,7 +24039,8 @@ const game = {
   respawn() {
     const pl = this.player, w = this.world;
     let [x, y, z] = this.spawnPos();
-    if (this.dim === 'over' && pl.spawn && w.getBlock(pl.spawn[0], pl.spawn[1], pl.spawn[2]) !== B.BED) { pl.spawn = null; chat('Your bed was missing, so you woke up at the world spawn.'); [x, y, z] = this.worldSpawn; }
+    const bed = this.dim === 'over' && pl.spawn ? w.knownBlock(pl.spawn[0], pl.spawn[1], pl.spawn[2]) : B.UNLOADED;   // (not known: it is far away, in a part of the world that isn't loaded here)
+    if (bed !== B.UNLOADED && bed !== B.BED) { pl.spawn = null; chat('Your bed was missing, so you woke up at the world spawn.'); [x, y, z] = this.worldSpawn; }
     Object.assign(pl, { x, y, z, vx: 0, vy: 0, vz: 0, health: 20, food: 20, air: 10, alive: true, fallDist: 0, invuln: 2, portalT: 0, portalLock: true, effects: {} });   // the Nether spawn is inside a portal
     this.state = 'playing'; this.paused = false;
     showScreen(null);
@@ -23599,7 +24057,7 @@ const game = {
     pl.spawn = [x, y, z];
     const night = t > 0.53 && t < 0.97;
     if (!night) { chat('Respawn point set. You can only sleep at night.'); return; }
-    for (const e of this.entities) if (e.mob && MOB_DEFS[e.type].hostile && !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 8) { chat('You may not rest now, there are monsters nearby.'); return; }
+    for (const e of this.entities) if (e.mob && MOB_DEFS[e.type].hostile && !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 8 && Math.abs(e.y - pl.y) < 5) { chat('You may not rest now, there are monsters nearby.'); return; }
     this.sleeping = 2.2;
     el('fx-fade').style.opacity = 1;
     sfx('sleep');
@@ -23654,6 +24112,7 @@ const game = {
         this.setMode(m); say('Game mode set to ' + m); break;
       }
       case 'give': {
+        if (!a[1]) { say('Try /give torch or /give diamond 5'); break; }
         const cnt = parseInt(a[a.length - 1], 10), hasCnt = a.length > 2 && !isNaN(cnt);
         const id = this.findItem(a.slice(1, hasCnt ? -1 : undefined).join(' '));
         if (!id) { say('No item called ' + a.slice(1).join(' ')); break; }
@@ -23664,7 +24123,8 @@ const game = {
       case 'tp': case 'teleport': {
         const x = num(a[1], pl.x), y = num(a[2], pl.y), z = num(a[3], pl.z);
         if ([x, y, z].some(isNaN)) { say('Try /tp 0 100 0 (use ~ for your position)'); break; }
-        Object.assign(pl, { x, y: clamp(y, -10, 250), z, vx: 0, vy: 0, vz: 0, fallDist: 0 }); say('Teleported'); break;
+        if (pl.riding) dismountVehicle(this);   // (or the seat would take them straight back)
+        Object.assign(pl, { x, y: clamp(y, -10, 250), z, chute: false, vx: 0, vy: 0, vz: 0, fallDist: 0 }); say('Teleported'); break;
       }
       case 'summon': {
         const t = (a[1] || '').toLowerCase();
@@ -23717,21 +24177,22 @@ const game = {
       case 'spawnpoint': case 'setspawn':
         if (this.dim === 'nether') { this.netherSpawn = [pl.x, pl.y, pl.z]; say('Nether spawn point set here'); break; }   // the Overworld one stays as it was
         if (isSpace(this.dim)) { this.setSpaceSpawn(this.dim, [pl.x, pl.y, pl.z]); say(PLANETS[this.dim].title + ' spawn point set here'); break; }
-        this.worldSpawn = [pl.x, pl.y, pl.z]; pl.spawn = null; say('Spawn point set here'); break;
+        this.worldSpawn = [pl.x, pl.y, pl.z]; pl.spawn = null; if (MP.role === 'guest') { this.stats.ownSpawn = this.worldSpawn.map(r2); MP.sendSave(); } say('Spawn point set here'); break;
       case 'seed': say('Seed: ' + this.seed); break;
       case 'kill': pl.invuln = 0; if (this.mode === 'creative') say('You cannot be hurt in Creative'); else pl.damage(1000, 'void'); break;
       case 'clear': pl.inv.fill(null); ui.dirty = true; say('Inventory cleared'); break;
       case 'difficulty': {
         const v = ['peaceful', 'easy', 'normal'].indexOf((a[1] || '').toLowerCase());
         if (v < 0) { say('Try /difficulty peaceful, easy or normal'); break; }
-        this.settings.difficulty = v; this.applySettings(); say('Difficulty set to ' + a[1]); break;
+        this.settings.difficulty = v; this.applySettings(); say(MP.role === 'guest' ? 'Difficulty set to ' + a[1] + ' for your own hunger and healing. The monsters here follow the setting on ' + (MP.hostName || 'the host') + "'s iPad." : 'Difficulty set to ' + a[1]); break;
       }
       case 'weather': {
         const v = (a[1] || '').toLowerCase();
         const k = ['clear', 'sun', 'sunny'].includes(v) ? 'clear' : v === 'rain' ? 'rain' : ['thunder', 'storm'].includes(v) ? 'thunder' : v === 'snow' ? 'snow' : null;
         if (!k) { say('Try /weather clear, rain, thunder or snow'); break; }
+        if (atMars()) { say('No rain or snow on Mars: only dust storms!'); break; }
         wxSet(k);
-        say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : this.dim === 'moon' ? ' (Not on the Moon, though: back home.)' : ''));
+        say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : isSpace(this.dim) ? ' (Not on ' + PLANETS[this.dim].name + ', though: back home.)' : ''));
         break;
       }
       case 'heal': pl.health = 20; pl.food = 20; say('Healed'); break;
@@ -24181,7 +24642,7 @@ function wireButtons() {
   el('click-hint').addEventListener('click', () => { initAudio(); game.requestPointer(); });
   el('scr-inv').addEventListener('pointerdown', e => {
     if (e.target !== el('scr-inv') && e.target !== el('inv-root')) return;
-    if (ui.cursor && game.mode === 'survival') { const pl = game.player, st = ui.cursor; dropItem(game, pl.x, pl.y + pl.eye - 0.3, pl.z, st.id, st.count, true, st); ui.cursor = null; moveCursorEl(); }
+    if (ui.cursor && game.mode === 'survival') { const pl = game.player, st = ui.cursor; const e2 = dropItem(game, pl.x, pl.y + pl.eye - 0.3, pl.z, st.id, st.count, true, st); if (e2) e2.thrown = 1; ui.cursor = null; moveCursorEl(); }
     else if (ui.cursor) { ui.cursor = null; moveCursorEl(); }
     else game.closeUI();
   });
