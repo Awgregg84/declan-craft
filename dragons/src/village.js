@@ -99,7 +99,7 @@
   V.change = function (p, o) { if (by.get(p.id) !== p) return; const was = V.plain(p); for (const k in o) p[k] = o[k]; p.a = ((p.a % 64) + 64) % 64; p.c %= V.kinds[p.k].hues.length; p.s = clamp(p.s, 0, 4); if (p.K.row) { if (p.a !== was.a || p.s !== was.s) hinge(p, was); } else if (p.K.long) { const l = i => Math.round(p.K.long * V.SIZES[i] * (p.K.big || 1) * 4); if (p.s !== was.s && p.l === l(was.s) && land(p.x, p.z) >= SEA + 0.25) p.l = l(p.s); } else if (p.s !== was.s) { const f = V.fit(p.k, p.x, p.z, { a: p.a, s: p.s, but: p }); p.x = f.x; p.z = f.z; } stamp(p); p.hop = 0.6; regroup(p); note(() => back(was)); tell('look', p, true); V.keep(); };
   const take_ = p => { stamp(p); gone.set(p.id, { n: p.n, w: p.w }); drop(p, false, true); V.keep(); };
   V.remove = function (p) { if (by.get(p.id) !== p) return; const was = V.plain(p); take_(p); note(() => back(was, true)); };
-  function back(was, put) { const p = by.get(was.id), r = V.clean(was); if (!r || (!p && !put)) return false; if (p) { Object.assign(p, r); stamp(p); p.hop = 1; regroup(p); tell('move', p, true); } else { if (V.full(was.k)) return false; gone.delete(was.id); const q = Object.assign(r, { id: was.id }); stamp(q); put_(q, SPK.time); tell('add', q, true); } V.keep(); return true; }   // (put: only what I have put away myself comes back, not what the friend has put away)
+  function back(was, put) { const p = by.get(was.id), r = V.clean(was); if (!r || (!p && !put)) return false; if (p) { Object.assign(p, r); stamp(p); p.hop = 1; regroup(p); tell('move', p, true); } else { if (V.full(was.k) || (V.kinds[was.k].treasure && V.all.some(q => q.k === was.k))) return false; gone.delete(was.id); const q = Object.assign(r, { id: was.id }); stamp(q); put_(q, SPK.time); tell('add', q, true); } V.keep(); return true; }   // (put: only what I have put away myself comes back, not what the friend has put away)
   V.undo = function () { while (past.length) { const f = past.pop(), n = past.length, did = f(); past.length = n; if (did) return true; } return false; };   // (a step that means nothing any more, because the friend has put that piece away, is passed over)
   V.clear = function () { V.all.length = 0; by.clear(); gone.clear(); past.length = 0; V.leaving.length = 0; V.picked = V.ghost = V.theirs = null; regroup(); };
 
@@ -312,7 +312,7 @@
   const ghosts = () => { for (let i = 0; i < ghostN; i++) part(ghostK[i], ghostAt + i, 0, ghostK[i].whole, 1); };
   V.clearDraw = function (wet) {
     if (!made || wet || (!ghostN && !hn)) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (ghostN) { bound = null; start(P, 0.88); gl.colorMask(false, false, false, false); ghosts(); gl.colorMask(true, true, true, true); ghosts(); ends(); }
+    if (ghostN) { bound = null; start(P, V.home && V.home.busy() ? 1.4 : 0.88); gl.colorMask(false, false, false, false); ghosts(); gl.colorMask(true, true, true, true); ghosts(); ends(); }
     if (hn) { gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); const m = SPK.vp, a = Math.hypot(m[0], m[4], m[8]) || 1, b = Math.hypot(m[1], m[5], m[9]) || 1; SPK.use(HP); gl.uniform3f(HP.u('uRt'), m[0] / a, m[4] / a, m[8] / a); gl.uniform3f(HP.u('uUp'), m[1] / b, m[5] / b, m[9] / b); gl.bindVertexArray(hao[turn]); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, hn); gl.depthMask(true); gl.enable(gl.CULL_FACE); list.draws++; }
     gl.bindVertexArray(null); gl.disable(gl.BLEND);
   };
@@ -1276,9 +1276,9 @@
   const W = [0, 0, 0], at = (p, x, y, z) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = p.size; W[0] = p.x + (x * c + z * s) * k; W[1] = p.y + y * k; W[2] = p.z + (-x * s + z * c) * k; return W; };
 
   /* ---------- a goat on a great round rock. Somebody pokes it: it looks. And looks. And then: bonk ---------- */
-  const RT = 4.5, BONK = 2;
+  const RT = 4.5, BONK = 1.2;
   V.kind('goatrock', { code: 104, chest: 'land', treasure: 5, name: 'Goat rock', r: 3.2, top: 8.6, pose: 0.25, hues: from(V.PAINTS, 0), amp: p => { const t = p.pk; return t === undefined || t > 3 ? 0 : 0.30 * bump(t, BONK, BONK + 0.32) - 0.07 * bump(t, BONK - 0.18, BONK) - 0.05 * bump(t, BONK + 0.32, BONK + 0.5); },
-    poke(p) { if (!(p.pk < 2.6)) { p.pk = 0; p.bonk = 0; } },
+    poke(p) { if (!(p.pk < 1.9)) { p.pk = 0; p.bonk = 0; } },
     live(p, dt, L) { if (!(p.pk < 3)) return; p.pk += dt; if (!p.bonk && p.pk > BONK + 0.3) { p.bonk = 1; at(p, 1.0, RT + 3.9, 0.7); L.sound('tap', W[0], W[1], W[2], 0.3, 0); L.burst('star', W[0], W[1], W[2], 0.5, 1); } },
     make(Y) {
       const lump = (a, y) => 1 + 0.05 * Math.sin(a * 2 + 0.7) + 0.035 * Math.sin(a * 3 + 2 + y * 0.6), S = [0.205, 0.195, 0.19];
@@ -1544,7 +1544,7 @@
   function dress() {
     if (ui || !doc || !doc.body || !$('play')) return; const st = el('style'); st.textContent = CSS; doc.head.append(st); const box = el('div'); box.id = 'vl'; box.hidden = true; ui = { box, fly: btn('fly', 'gold', pic(I.wing()) + '<span>Fly!</span>', 'Fly!', 'vfly'), hour: btn('hour', 'vb side', '', 'Day and night', 'vhour'), view: btn('view', 'vb side', pic(I.view()), 'Look from another side', 'vview'), shelf: btn('shelf', 'vb side', pic(hutAt(14, 40, 0.62) + hutAt(34, 40, 0.62) + hutAt(24, 24, 0.55)), 'My villages', 'vshelf'), tray: el('div'), tabs: el('div'), row: el('div'), undo: btn('undo', '', pic(I.undo()), 'One step back', 'vundo'), present: btn('gift', '', pic(I.gift(), 64), 'A present!', 'vpresent'), left: el('div', 'vmore l', pic(I.arrow())), right: el('div', 'vmore r', pic(I.arrow())), lift: el('div'), lpic: small(), ring: el('div', 'pop'), books: el('div'), gift: el('div', '', '<i></i>'), gpic: small(), hand: el('div'), hpic: small() };
     ui.tray.id = 'vtray'; ui.tabs.id = 'vtabs'; ui.row.id = 'vrow'; ui.lift.id = 'vlift'; ui.ring.id = 'vring'; ui.books.id = 'vbooks'; ui.gift.id = 'vgift'; ui.gift.dataset.v = 'opened'; ui.hand.id = 'vhand'; ui.lift.hidden = ui.ring.hidden = ui.books.hidden = ui.gift.hidden = ui.hand.hidden = ui.present.hidden = true; put(ui.lift, ui.lpic); put(ui.gift, ui.gpic); put(ui.hand, ui.hpic); ui.hand.append(el('div', '', pic(I.hand())));
-    V.chests.forEach((id, i) => { const c = { id, i, run: el('div', 'vrun'), cells: [], shown: [], x: 0, v: 0, max: 0, tab: btn('tab', 'tab', '', NAMES[id]), pic: small() }; c.tab.dataset.n = i; put(c.tab, c.pic); ui.tabs.append(c.tab); for (const k of V.order) if (V.kinds[k].chest === id) { const b = btn('piece', 'cell', '', V.kinds[k].name); b.kind = k; b.chest = c; b.pic = small(); put(b, b.pic); c.cells.push(b); c.run.append(b); } ui.row.append(c.run); chests.push(c); });
+    V.chests.forEach((id, i) => { const c = { id, i, run: el('div', 'vrun'), cells: [], shown: [], x: 0, v: 0, max: 0, tab: btn('tab', 'tab', '', NAMES[id]), pic: small() }; c.tab.dataset.n = i; put(c.tab, c.pic); ui.tabs.append(c.tab); for (const k of V.order.filter(q => V.kinds[q].treasure).concat(V.order.filter(q => !V.kinds[q].treasure))) if (V.kinds[k].chest === id) { const b = btn('piece', 'cell', '', V.kinds[k].name); b.kind = k; b.chest = c; b.pic = small(); put(b, b.pic); c.cells.push(b); c.run.append(b); } ui.row.append(c.run); chests.push(c); });
     ui.tabs.append(el('div', 'gap'), ui.present, ui.undo); ui.row.append(ui.left, ui.right); ui.tray.append(ui.tabs, ui.row);
     ui.acts = {}; [['turn', 'Turn it'], ['drop', 'Another color'], ['big', 'Bigger'], ['small', 'Smaller'], ['away', 'Away with it']].forEach(([n, t], i) => { const b = btn(n, 'vb', pic(I[n]()), t), a = -PI / 2 + i / 5 * TAU; b.style.left = Math.round(Math.cos(a) * RING) + 'px'; b.style.top = Math.round(Math.sin(a) * RING) + 'px'; b.style.animationDelay = i * 0.035 + 's'; ui.acts[n] = b; ui.ring.append(b); });
     for (let i = 0; i < 3; i++) { const b = btn('slot', '', '', 'Village ' + (i + 1)); b.dataset.n = i; ui.books.append(b); }
@@ -1574,9 +1574,9 @@
   }
 
   /* the ring of buttons round the piece that was touched: always completely on the screen */
-  let ringP = null, ringX = -1, ringY = -1, ringC = -1; const srgb = v => Math.round(255 * Math.pow(clamp(v, 0, 1), 1 / 2.2));
+  let ringAt = 0, ringP = null, ringX = -1, ringY = -1, ringC = -1; const srgb = v => Math.round(255 * Math.pow(clamp(v, 0, 1), 1 / 2.2));
   function ring() {
-    const p = V.lifted ? null : V.picked; if (p !== ringP) { ringP = p; ringX = -1; ringC = -1; ui.ring.hidden = !p; if (p) { ui.ring.classList.remove('pop'); void ui.ring.offsetWidth; ui.ring.classList.add('pop'); } } if (!p) return;
+    const p = V.lifted || SPK.time < ringAt ? null : V.picked; if (p !== ringP) { ringP = p; ringX = -1; ringC = -1; ui.ring.hidden = !p; if (p) { ui.ring.classList.remove('pop'); void ui.ring.offsetWidth; ui.ring.classList.add('pop'); } } if (!p) return;
     const m = SPK.vp, c = SPK.cam, x = p.x - c[0], y = p.y + p.K.top * p.size * 0.45 - c[1], z = p.z - c[2], w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w > 0.5) { const e = (RING + 42) * (L.ring || 1), lo = e + 4, sx = clamp(((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * L.W, lo, Math.max(lo, L.W - e - 78)), sy = clamp((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * L.H, e + L.head, L.top - e + 16); if (Math.abs(sx - ringX) + Math.abs(sy - ringY) > 0.6) { ringX = sx; ringY = sy; ui.ring.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`; } }
     const k = p.c * 10 + p.s; if (k !== ringC) { ringC = k; const K = p.K, many = K.hues.length > 1 || !!K.hue; ui.acts.drop.hidden = !many; if (many) { const h = V.hue({ K, k: p.k, c: (p.c + 1) % K.hues.length, id: p.id, x: p.x, z: p.z }) || [1, 1, 1], d = ui.acts.drop.querySelector('.drop'); if (d) d.setAttribute('fill', `rgb(${srgb(h[0])}, ${srgb(h[1])}, ${srgb(h[2])})`); } ui.acts.big.classList.toggle('no', p.s > 3); ui.acts.small.classList.toggle('no', p.s < 1); }
   }
@@ -1586,10 +1586,10 @@
   function note() { play('tickle', { n: climb % 6 }); climb++; climbT = 5; }   // (six notes that always sound well together; they climb as long as somebody goes on building)
   function celebrate(p, k) { burst('dust', p.x, p.y + 0.3, p.z, { size: 0.8 + p.r * 0.28, n: 9 }); burst('star', p.x, p.y + p.K.top * p.size * 0.7, p.z, { size: 1, n: 7 }); play('pop', { n: k & 3 }); note(); joy = Math.max(joy, 0.75); }
   function build(k, x, z) {
-    if (V.full(k)) { bubble('The village is full. How lovely!', 3500); return; } const p = V.add(k, x, z, { c: colour(k), s: 2, gift: true }); if (!p) return; celebrate(p, climb); if (V.kinds[k].chest === 'garden' && !(tone[k] >= 100)) tone[k] = (tone[k] || 0) + 1;   // (flowers come in all colours by themselves, until somebody has chosen one)
+    if (!got(k)) { select(null); return; } if (V.full(k)) { bubble('The village is full. How lovely!', 3500); return; } const p = V.add(k, x, z, { c: colour(k), s: 2, gift: true }); if (!p) return; celebrate(p, climb); if (V.kinds[k].chest === 'garden' && !(tone[k] >= 100)) tone[k] = (tone[k] || 0) + 1;   // (flowers come in all colours by themselves, until somebody has chosen one)
     const q = V.state(); if (!q.h) { q.h = 1; V.keep(); hand(false); tell('Wonderful! Build some more!'); } calm = 0; marks();
   }
-  const pick = p => { V.picked = p; if (p) { play('tap'); if (p.K.poke) V.poke(p); else tell(p.K.name); calm = 0; } };
+  const pick = p => { V.picked = p; if (p) { play('tap'); ringAt = p.K.poke ? SPK.time + 1.9 : 0; if (p.K.poke) V.poke(p); else tell(p.K.name); calm = 0; } };
   function act(b) {
     const v = b.dataset.v, p = V.picked; if (v !== 'shelf' && v !== 'slot') shelf(false); calm = 0;
     if (v === 'fly') { V.close(true); return; } if (v === 'next') { play('tap'); V.home.next(); return; } if (v === 'tab') { const i = +b.dataset.n; play('page'); if (i !== open_) select(null); chest(i); tell(NAMES[V.chests[i]]); }
@@ -1726,11 +1726,11 @@
   /* ---------- the visit. step: 'come' the friend is on its way, 'hello' the parcel hops down, 'ready' it waits to be tapped, 'hang' the treasure is at the finger, 'cheer' it stands ---------- */
   const STEPS = ['come', 'hello', 'ready', 'hang', 'cheer', 'end']; let sc = null, left = 0, brought = 0, was = false, tellAt = 0, visit = 0, last = 0, silent = 0, ask = 0;
   const parcel = { k: 'parcel', K: V.kinds.parcel, x: 0, y: 0, z: 0, yaw: 0, size: 1, big: 1, long: 1, slope: 0, tx: 0, tz: 0, c: 0, seed: 0, r: 1.4, born: -99, hop: 0, amp: 0, act: 0, left: 1e9, raft: false };
-  const home = V.home = { get step() { return sc ? sc.step : ''; }, get scene() { return sc; }, waiting, parcel, bits: had, busy: () => !!sc && sc.mine }, life = () => V.life || {}, call = (f, ...a) => { const l = life(); if (l[f]) return l[f](...a); return undefined; };
+  const home = V.home = { get step() { return sc ? sc.step : ''; }, get scene() { return sc; }, waiting, parcel, bits: had, busy: () => !!sc && sc.mine, quiet: () => !!sc || (left > 0 && !V.guest && waiting().length > 0) }, life = () => V.life || {}, call = (f, ...a) => { const l = life(); if (l[f]) return l[f](...a); return undefined; };
   const showParcel = yes => { const i = V.leaving.indexOf(parcel); if (yes && i < 0 && parcel.K) { parcel.left = 1e9; V.leaving.push(parcel); } else if (!yes && i >= 0) V.leaving.splice(i, 1); };
 
   /* where the parcel comes to lie and where the friend stands: dry, flat and free, near the middle of the picture, with the parcel in front */
-  function rate(x, z, r, wx, wz) { if (Math.hypot(x - V.C[0], z - V.C[1]) > V.R - r) return 900; const y = V.ground(x, z); let q = Math.hypot(x - wx, z - wz) * 0.5; if (y < SEA + 0.6) q += 70; for (let k = 0; k < 4; k++) q += Math.abs(V.ground(x + (k - 1.5) * 1.5, z + (k % 2 ? 1.8 : -1.8)) - y) * 5; const d = Math.hypot(x - S.x, z - S.z); if (d < 7) q += (7 - d) * 12; for (const p of V.all) { if (p.K.flat || p.K.under) continue; const e = Math.hypot(x - p.x, z - p.z) - p.r - r; if (e < 0) q -= e * 14; } return q; }
+  function rate(x, z, r, wx, wz) { if (Math.hypot(x - V.C[0], z - V.C[1]) > V.R - r) return 900; const y = V.ground(x, z); let q = Math.hypot(x - wx, z - wz) * 0.5; if (y < SEA + 0.6) q += 70; for (let k = 0; k < 4; k++) q += Math.abs(V.ground(x + (k - 1.5) * 1.5, z + (k % 2 ? 1.8 : -1.8)) - y) * 5; const d = Math.hypot(x - S.x, z - S.z); if (d < 7) q += (7 - d) * 12; const hx = Math.sin(H.cam.yaw), hz = Math.cos(H.cam.yaw); { const ex = S.x - x, ez = S.z - z, l = ex * hx + ez * hz; if (l > 0 && l < 11 && Math.abs(ex * hz - ez * hx) < 4) q += 40; } for (const p of V.all) { if (p.K.flat || p.K.under) continue; const e = Math.hypot(x - p.x, z - p.z) - p.r - r; if (e < 0) q -= e * 14; const h = p.K.top * p.size, dx = p.x - x, dz = p.z - z, l = dx * hx + dz * hz; if (h > 3 && l > 0 && l < (h - 1.5) * 1.3 + p.r && Math.abs(dx * hz - dz * hx) < p.r + 1.5) q += 22; } return q; }
   function spots() {
     const c = H.cam, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); let best = 1e9; const o = { x: c.x, z: c.z, fx: c.x, fz: c.z };
     for (let r = 0; r < 26; r += 3.2) for (let i = 0; i < (r ? 14 : 1); i++) { const a = i / 14 * TAU + r, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, q = rate(x, z, 2.8, c.x + hx * 3, c.z + hz * 3); if (q >= best) continue; for (const t of [0.5, -0.5, 1.1, -1.1]) { const u = Math.atan2(-hx, -hz) + t, fx = x + Math.sin(u) * 5, fz = z + Math.cos(u) * 5, w = q + rate(fx, fz, 2.4, x, z) * 0.7; if (w < best) { best = w; o.x = x; o.z = z; o.fx = fx; o.fz = fz; } } }
@@ -1756,7 +1756,7 @@
       /* it wobbles, a little more as time goes by, and hops now and then: it wants to be opened. It never opens by itself */
       const w = q.t % 1.7, k = sst(0, 0.15, w) * sst(0.95, 0.5, w), m = 0.10 + 0.10 * sst(4, 14, q.t) + 0.2 * q.tried; q.tried = Math.max(0, q.tried - dt); showParcel(true); parcel.tx = k * m * Math.sin(q.t * 21); parcel.tz = k * m * 0.6 * Math.sin(q.t * 17); parcel.y = V.floor(q.x, q.z) + (q.t > 8 ? 0.7 * Math.max(0, Math.sin(w * 7)) * sst(0.9, 0.4, w) : 0); parcel.size = 1 + 0.05 * k; if (q.mine && q.t - dt < 12 && q.t >= 12) say_('tickle', { n: 2 });
     } else if (q.step === 'hang') { if (q.mine && !H.carried && !V.ghost) loose(q.gx === undefined ? q.x : q.gx, q.gz === undefined ? q.z : q.gz); }
-    else if (q.step === 'cheer' && q.t > (q.mine && left > 0 && waiting().length ? 2.2 : 1.7)) { const mine = q.mine; step('end'); sc = null; signs(null); if (mine) { veil(false); if (!(left > 0 && waiting().length)) finish(); } return; }
+    else if (q.step === 'cheer' && q.t > (q.mine && left > 0 && waiting().length ? 2.2 : 1.7)) { const mine = q.mine; step('end'); sc = null; signs(null); V.tell('look', null, false); if (mine) { veil(false); if (!(left > 0 && waiting().length)) finish(); } return; }
     if (q.mine) signs(q);
   }
   /* the treasure floats where it was let go, until the child has decided */
@@ -1766,12 +1766,12 @@
   home.down = f => {
     if (!sc || !sc.mine) return false; f.role = 'none';
     if (sc.step === 'ready') { const p = H.project(parcel.x, parcel.y + 1.1, parcel.z), near = p && Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(95, p[2] * 2.6); if (near) open(f); else { sc.tried = 1; say_('tap'); } }
-    else if (sc.step === 'hang' && !H.carried) { H.lift(f, sc.k); f.present = true; } return true;
+    else if (sc.step === 'hang' && !H.carried && sc.t > 0.8) { H.lift(f, sc.k); f.present = true; } return true;
   };
   /* the finger lets go. A short tap on the parcel only opens it: the treasure waits in the air for the next one */
   home.let = (f, keep) => {
     if (!sc || !sc.mine || sc.step !== 'hang') return; const s = f.ok ? null : H.spot(f), x = f.ok ? f.rx : s ? s[0] : sc.x, z = f.ok ? f.rz : s ? s[2] : sc.z; if (!keep || (sc.asked++ === 0 && f.t < 0.55 && Math.hypot(f.x - f.x0, f.y - f.y0) < 30)) { loose(x, z); return; }
-    const n = sc.n, p = V.add(sc.k, x, z, { c: 0, s: 2, gift: true }); if (!p) { loose(sc.x, sc.z); return; } const q = V.state(); q.o = had() | 1 << n; q.h = 1; V.save(); left--; brought++;   // (the present and that it has come are written down in the same moment)
+    const n = sc.n, there = V.all.find(q => q.k === sc.k), p = there || V.add(sc.k, x, z, { c: 0, s: 2, gift: true }); if (there) V.move(there, x, z);   /* (it stands here already, because a friend has put its own down: then this is that one) */ if (!p) { loose(sc.x, sc.z); return; } const q = V.state(); q.o = had() | 1 << n; q.h = 1; V.save(); left--; brought++;   // (the present and that it has come are written down in the same moment)
     H.celebrate(p); say_('crowdcheer', { loud: 0.4 }); H.joy(1.6); call('settle'); call('cheer'); step('cheer');
   };
 
@@ -1783,12 +1783,13 @@
 #vnext { position: absolute; left: 50%; bottom: calc(214px + var(--safe-b) * .8); height: 92px; padding: 0 34px 0 18px; border-radius: 46px; display: flex; align-items: center; gap: 14px; white-space: nowrap; font: 800 32px/1 var(--round); transform: translateX(-50%); animation: vnow 1.1s ease-in-out infinite; } #vnext[hidden] { display: none; } #vnext svg { width: 64px; height: 64px; } @keyframes vnow { 0%, 100% { transform: translateX(-50%) scale(1); filter: drop-shadow(0 0 4px rgba(255, 220, 110, .6)); } 50% { transform: translateX(-50%) scale(1.07); filter: drop-shadow(0 0 20px rgba(255, 224, 120, 1)); } }
 #vnext.off { bottom: auto; top: calc(12px + var(--safe-t)); height: 66px; font-size: 23px; padding: 0 22px 0 10px; gap: 9px; animation: none; } #vnext.off svg { width: 46px; height: 46px; } @media (max-width: 700px) { #vnext.off { top: calc(150px + var(--safe-t)); } }
 #vgold { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; pointer-events: none; will-change: transform; } #vgold i { position: absolute; inset: 0; border-radius: 50%; border: 7px solid #ffe27a; box-shadow: 0 0 26px 8px rgba(255, 214, 90, .75), inset 0 0 22px 4px rgba(255, 214, 90, .6); animation: vgo_ 1.1s ease-in-out infinite; } @keyframes vgo_ { 0%, 100% { transform: scale(.82); opacity: .95; } 50% { transform: scale(1.08); opacity: .55; } }
+body.vway #vfly { background: radial-gradient(circle at 50% 28%, #2f6b89, #12303f); color: #fff6dc; box-shadow: 0 0 0 3px var(--rim); }
 #vtap { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; } #vtap svg { position: absolute; left: -26px; top: -10px; width: 100px; height: 100px; filter: drop-shadow(0 4px 5px rgba(6, 16, 26, .45)); animation: vtap_ 1.3s ease-in-out infinite; } @keyframes vtap_ { 0%, 100% { transform: translateY(26px); } 45%, 60% { transform: translateY(0) scale(.92); } } #vgold[hidden], #vtap[hidden] { display: none; }
 #card .row button[data-do="m18"] { flex-basis: 100%; min-height: 84px; font-size: 32px; } #card .row button[data-do="m18"] .ic { width: 60px; height: 60px; margin-right: 12px; } #card .row button[data-do="m18"] svg { width: 100%; height: 100%; } #card .row button[data-do="m18"] ~ button { font-size: 17px; min-height: 52px; padding-top: 6px; padding-bottom: 6px; background: #fffaf0; } #card .row button[data-do="m18"] ~ button svg { width: 28px; height: 28px; } #card.vgoing .gain .on_:not(.yes) { background: #fffaf0; box-shadow: 0 0 0 2px #c9a873, 0 4px 0 1px #b48f56; }`;
   let styled = false; const style = () => { if (styled || !doc || !doc.head) return; styled = true; const s = doc.createElement('style'); s.textContent = CSS; doc.head.append(s); };
   function dress() { const u = H.ui; if (ui || !u || !doc) return ui; style(); ui = { next: H.btn('next', 'gold', '', 'Next adventure', 'vnext'), gold: H.el('div', '', '<i></i>'), tap: H.el('div', '', H.art('hand')) }; ui.gold.id = 'vgold'; ui.tap.id = 'vtap'; for (const n in ui) { ui[n].hidden = true; u.box.append(ui[n]); } return ui; }
   const veil = yes => { if (doc && doc.body) { dress(); doc.body.classList.toggle('vhome', yes); if (yes) showNext(false); } };
-  const showNext = yes => { if (ui) ui.next.hidden = !yes; if (doc && doc.body) doc.body.classList.toggle('vgo', yes); };   // (while it shines it is the only golden one)
+  const showNext = yes => { if (ui) ui.next.hidden = !yes; if (doc && doc.body) { doc.body.classList.toggle('vgo', yes); doc.body.classList.toggle('vway', yes); } };   // (while it shines it is the only golden one)
   function finish() { if (!brought || !dress()) return; const n = next(), t = n ? 'Next adventure' : 'To the book'; ui.next.innerHTML = (n ? NEXT : BOOK) + `<span>${t}</span>`; ui.next.setAttribute('aria-label', t); ui.next.className = 'gold'; showNext(true); H.calm(); try { SPK.scene.voice.say(n ? 'Next adventure!' : 'What a home!', ''); } catch (e) { /* quiet */ } }
   V.on((what, p, mine) => { if (what === 'load') { if (sc && sc.mine) stop(); return; } if (ui && !ui.next.hidden && mine && !sc && what !== 'look') { ui.next.className = 'gold off'; doc.body.classList.remove('vgo'); } });   // (whoever goes on building has the button out of the way)
   /* one sign, and only when it is needed: a golden ring round the parcel, and after four seconds a hand that shows it. With the treasure in the air the hand shows the grass */
@@ -1815,6 +1816,7 @@
   };
 
   /* ---------- the pieces that are alive ---------- */
+  { const open = V.open; if (open) V.open = function () { const C = SPK.scene && SPK.scene.cast; if (C && !C.Mitten) C.Mitten = { tribe: 'ice', baby: 1, pitch: 1.9, rate: 1.02 }; /* (its own face and voice) */ stop(); was = false; return open.apply(this, arguments); }; }   // (every coming home is a new visit, also straight out of a mountain, where no steps are taken here)
   V.poke = (p, theirs) => { if (!p.K.poke) return; p.K.poke(p, life()); if (!theirs) V.out({ q: 't', i: p.id }); };
   V.steps.push(dt => {
     if (V.here()) { const L = life(); for (let i = 0; i < V.all.length; i++) { const p = V.all[i]; if (p.K.live) p.K.live(p, dt, L); } }
@@ -1947,7 +1949,7 @@
   /* ---------- talking: one line every quarter of a minute at most, and never what was said a moment ago ---------- */
   let lastSaid = -99, hushT = 0, gifts = -1; const said = []; const eye = [0, 0, 0], see = [0, 0, 0];   // (eye: the camera, see: the spot on the ground it looks at)
   function say(r, l, gap, mine) {
-    if (!l || !l.length || !r.d || br.on || (V.guest && !mine) || SPK.time < hushT || SPK.time - lastSaid < (gap === undefined ? 15 : gap)) return false; const sc = SPK.scene; if (!sc || sc.on || (sc.voice && sc.voice.speaking) || Math.hypot(r.x - eye[0], r.y - eye[1], r.z - eye[2]) > 80) return false;
+    if (!l || !l.length || !r.d || br.on || (V.guest && !mine) || (V.building && V.home && V.home.quiet()) || SPK.time < hushT || SPK.time - lastSaid < (gap === undefined ? 15 : gap)) return false; const sc = SPK.scene; if (!sc || sc.on || (sc.voice && sc.voice.speaking) || Math.hypot(r.x - eye[0], r.y - eye[1], r.z - eye[2]) > 80) return false;
     let k = Math.floor(any(0, l.length - 0.001)); for (let i = 0; i < l.length && said.includes(l[k]); i++) k = (k + 1) % l.length; if (said.includes(l[k]) && l.length > 1 || said[said.length - 1] === l[k]) return false; said.push(l[k]); if (said.length > 14) said.shift(); lastSaid = SPK.time; sc.say(r.name, l[k]); return true;
   }
   const at = [0, 0, 0], NOTE = { at, n: 0, loud: 1 }, BURST = { size: 1, n: 0 };   // (handed over again and again, so nothing new is made)
@@ -2290,7 +2292,7 @@
   function stepBring(dt) {
     if (cloudOut > 0 && !(br.on && br.how === 'cloud')) { if (cloudOut === 0.9) { burst('star', cloud.x, cloud.y + 0.8, cloud.z, 1.3, 16); burst('poof', cloud.x, cloud.y + 0.6, cloud.z, 0.8, 7); } cloudOut -= dt; cloud.y += dt * 3; cloud.size = Math.max(0.01, sst(0, 0.9, cloudOut)); if (cloudOut <= 0) hide(cloud); } if (!br.on) return; br.t += dt;
     if (br.first) {   // (whoever is in the way makes room, before anybody comes)
-      br.first = false; hush(true); const lead = br.r || named('Crumb'); if (br.how !== 'cloud' && (V.land(br.X, br.Z) < SEA + 0.3 || !clear(br.X, br.Z, null, br.how === 'soot' ? 1.8 : 1 + lead.size * 1.5)) && (openAt(br.X, br.Z, 1.8 + lead.size * 1.5))) { br.X = spot[0]; br.Z = spot[1]; } br.Y = V.floor(br.X, br.Z); B.x = br.X; B.z = br.Z; for (const r of R) if (r.d && r !== br.r && r !== br.m && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && Math.hypot(r.x - br.X, r.z - br.Z) < 7) aside(r, br.X, br.Z); scare(br.X, br.Z, 5);
+      br.first = false; hush(true); const lead = br.r || named('Crumb'); if (br.how !== 'cloud' && (V.land(br.X, br.Z) < SEA + 0.3 || !clear(br.X, br.Z, null, br.how === 'soot' ? 1.8 : 1 + lead.size * 1.5)) && (openAt(br.X, br.Z, 1.8 + lead.size * 1.5))) { br.X = spot[0]; br.Z = spot[1]; } br.Y = V.floor(br.X, br.Z); B.x = br.X; B.z = br.Z; for (const r of R) if (r.d && r !== br.r && r !== br.m && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && (Math.hypot(r.x - br.X, r.z - br.Z) < 7 || (V.home && V.home.scene && Math.hypot(r.x - V.home.scene.x - Math.sin(SPK.yaw) * 4, r.z - V.home.scene.z - Math.cos(SPK.yaw) * 4) < 7))) aside(r, br.X, br.Z); scare(br.X, br.Z, 5);
     }
     if (br.st === 'wait') {
       if (br.how === 'fly') {
