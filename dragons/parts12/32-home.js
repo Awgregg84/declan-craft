@@ -73,7 +73,7 @@
   const flight = acts.add(2, { id: 'flight',
     start() {
       kit.reach(2); home.tumbles = 0; home.lit = false; round = 0; idle = 0; tn = 0; tt = 0; wob = 9; const f = 9, w = way([[S.x, S.y, S.z], [S.x - Math.sin(S.yaw) * f, S.y, S.z - Math.cos(S.yaw) * f], ...ROUTE]);
-      A = { w, i: 0, t: 0, gates: [['fall', FALL[0], FALL[1]], ['arch', ARCH.at[0], ARCH.at[2]], ['trunks', TRUNKS.at[0], TRUNKS.at[2]]].map(([k, x, z]) => ({ k, i: near(w, x, z, 0, w.n), done: false })), gap: 2.1, next: kit.brave ? 5 : 6, turn: 0, joke: '', film: false, done: false, wait: 0, calm: 0, hop: 0, spark: 0 };
+      A = { w, i: 0, t: 0, gates: [['fall', FALL[0], FALL[1]], ['arch', ARCH.at[0], ARCH.at[2]], ['trunks', TRUNKS.at[0], TRUNKS.at[2]]].map(([k, x, z]) => ({ k, i: near(w, x, z, 0, w.n), done: false })), gap: 2.1, next: kit.brave ? 1 : 1.5, turn: 0, joke: '', film: false, done: false, wait: 0, calm: 0, hop: 0, spark: 0 };
       wake(); fly.dive = false; fly.anchor = fly.stage = null; S.aim = null; S.near = false; kit.ui.marks(null); kit.ui.eyes(null); kit.murk(0.25, 0.4); SPK.music.play('battle'); sound.play('horn', { at: K[0].from }); sound.play('takeoff', { at: K[1].from }); kit.ui.pulse('power', false);
     },
     step(dt, t) {
@@ -105,11 +105,11 @@
 
   /* the beams. Most of the time they glide over the water left and right of you; now and then one of them comes across. It follows where you WERE, so whoever turns away is out of it */
   function light(dt) {
-    const brave = kit.brave, hid = S.hide > 0.5, n = kit.mate && kit.mate.n.seen ? kit.mate.n : null; A.calm = Math.max(0, A.calm - dt); A.help = Math.max(0, (A.help || 0) - dt); const g = A.gates.find(q => !q.done); if (!A.joke && A.t > 3 && !(A.next < 0.1 && g && g.i - A.i < 36 && g.i > A.i)) A.next -= dt;   // (not just before a narrow place)
+    const brave = kit.brave, hid = S.hide > 0.5, n = kit.mate && kit.mate.n.seen ? kit.mate.n : null; A.calm = Math.max(0, A.calm - dt); A.help = Math.max(0, (A.help || 0) - dt); const g = A.gates.find(q => !q.done); if (!A.joke && A.t > 3 && !(A.next < 0.1 && g && g.i - A.i < (brave ? 24 : 28) && g.i > A.i)) A.next -= dt;   // (not just before a narrow place)
     if (S.tribe === 'rain') { A.veil = fly.input.slow ? 3 : Math.max(0, (A.veil || 0) - dt); if (A.veil > 0 && !fly.input.slow && S.breath === 0) S.hide = Math.min(1, S.hide + 3.8 * dt); }   // (one tap on Hide lasts for three seconds: hiding and steering at once is too much for small hands)
    
     const own = S.breath > 0.3 && !mine(), his = n && n.breath > 0.02 && mine() && Math.hypot(n.x - S.x, n.z - S.z) < 90; for (const k of K) if (own || his) { k.astray = 3.4; k.who = own ? S : n; }
-    if (A.next <= 0) { const k = K[A.turn++ % 2]; A.next = brave ? (A.gap < 1.3 ? 3.2 : 4.4) : 9; if (k.mode === 'chase' && !(k.astray > 0)) { k.sweep = brave ? 1.9 : 2.4; k.way = k.side; sound.play(k.i ? 'grunt' : 'hey', { n: k.i, at: k.from }); if (mine()) { squeak(2); kit.tell({ k: 'beam' }); } } }
+    if (A.next <= 0) { const free = k => k.mode === 'chase' && !(k.astray > 0), k = free(K[A.turn % 2]) ? K[A.turn % 2] : K[1 - A.turn % 2]; if (!free(k)) A.next = 0.2; else { A.turn++; A.next = brave ? (A.gap < 1.3 ? 2.6 : 3.4) : 6.5; k.sweep = brave ? 1.9 : 2.4; k.way = k.side; sound.play(k.i ? 'grunt' : 'hey', { n: k.i, at: k.from }); if (mine()) { squeak(2); kit.tell({ k: 'beam' }); } } }
     let q = 9, by = null; for (const k of K) { const e = k.mode === 'chase' && k.out <= 0 && !(k.astray > 0) && !hid ? inLight(k, S.x, S.y + 1.4, S.z) : 9; k.red = ease(k.red, e < 1.25 ? 1 : 0, 6, dt); if (e < q) { q = e; by = k; } }
     const lit = q < 1 && S.mode === 'fly' && A.calm <= 0; A.lit = lit ? (A.lit || 0) + dt : Math.max(0, (A.lit || 0) - 2 * dt); if (lit && A.lit > 0.6) home.lit = true;   // (a brush with it does not count)
     if (lit) { q0[0] = S.x; q0[1] = S.y + 4; q0[2] = S.z; SPK.light(q0, 16, by.col, 1.2); }
@@ -136,7 +136,7 @@
     const c = Math.cos(S.yaw), s = Math.sin(S.yaw); k.sweep = Math.max(0, k.sweep - dt); let x, z, y = SEA, quick = 5; k.len = 46;
     if (k.astray > 0 && k.who) { x = k.who.x; z = k.who.z; y = k.who.y + 1; quick = 6; k.len = clamp(Math.hypot(x - k.p.x, z - k.p.z) + 6, 12, 60); }
     else if (k.mode === 'over') { x = S.x + 7 * Math.sin(k.t * 1.9 + k.i * 2) * c; z = S.z - 7 * Math.sin(k.t * 1.9 + k.i * 2) * s; y = S.y - 3; k.len = 15; }
-    else { been(0.55, q0); been(0.95, q1); const dx = q0[0] - q1[0], dz = q0[2] - q1[2], n = Math.hypot(dx, dz) || 1, hid = S.hide > 0.5, total = kit.brave ? 1.9 : 2.4, u = 1 - k.sweep / total; k.w = ease(k.w, hid ? 26 * Math.sin(k.t * 2.4 + k.i * 2) : k.sweep > 0 ? k.side * lerp(12, -9, u) : k.side * (14 + 3 * Math.sin(k.t * 0.9 + k.i)), 7, dt); const v = Math.min(30, n / 0.4), f = 0.55 * v + 19; x = q0[0] + dx / n * f - dz / n * k.w; z = q0[2] + dz / n * f + dx / n * k.w; }
+    else { const lag = kit.brave ? 0.55 : 0.1; been(lag, q0); been(lag + 0.4, q1); const dx = q0[0] - q1[0], dz = q0[2] - q1[2], n = Math.hypot(dx, dz) || 1, hid = S.hide > 0.5, total = kit.brave ? 1.9 : 2.4, u = 1 - k.sweep / total; k.w = ease(k.w, hid ? 26 * Math.sin(k.t * 2.4 + k.i * 2) : k.sweep > 0 ? k.side * lerp(12, -9, u) : k.side * (14 + 3 * Math.sin(k.t * 0.9 + k.i)), 7, dt); const v = Math.min(30, n / 0.4), f = lag * v + 19; x = q0[0] + dx / n * f - dz / n * k.w; z = q0[2] + dz / n * f + dx / n * k.w; }
     const e = 1 - Math.exp(-quick * dt); k.qx += (x - k.qx) * e; k.qz += (z - k.qz) * e; k.qy = y; k.beam = k.mode === 'over' ? 0.45 : 0.85;
   }
 
@@ -152,14 +152,14 @@
     for (const k of K) { k.daze = how === 'hide' ? 0 : 2.4; k.how = how; k.t = 0; const at = k.from; if (how === 'fire') { k.flare = 1.4; fx.burst('star', at, { size: 1, n: 8 }); fx.burst('smoke', at, { size: 0.7, n: 3 }); } else if (how === 'frost') { k.out = 2.6; k.ice = 2.6; fx.burst('snow', at, { size: 0.8, n: 9 }); sound.play('freeze', { at }); } else if (how === 'flash') { fx.burst('star', at, { size: 1.6, n: 12 }); } else if (how === 'venom') { k.out = 2.4; fx.burst('drip', at, { size: 1.4, n: 10 }); sound.play('sizzle', { at }); } else if (how === 'mud') { fx.burst('dust', at, { size: 1.6 }); boing(at); } k.jaw = 1; }
     if (how === 'fire' || how === 'mud') sound.play('hey', { n: 1, at: K[1].from }); H.crumb.glad = 2;
   }
-  function enough() { A.joke = ''; A.told = 0; A.used = false; A.held = 0; A.can = false; A.next = Math.max(A.next, 2.5); for (const k of K) { k.mode = 'drop'; k.t = 0; if (k.fish) { k.fish = false; } k.gull = false; } }
+  function enough() { A.joke = ''; A.told = 0; A.used = false; A.held = 0; A.can = false; A.next = kit.brave ? 0.4 : 1.2; for (const k of K) { k.mode = 'drop'; k.t = 0; if (k.fish) { k.fish = false; } k.gull = false; } }
   /* the fish in the lamp, the gull on the nose: where they are just now (drawn by the second half of this file) */
   function extras_(k) { if (A.joke === 'fish' && k.i === 1) k.fish = true; if (A.joke === 'gull' && k.i === 0) k.gull = true; }
 
   /* ---------- both at once through the great arch: a tiny film, because it happens behind you ---------- */
   function stuck() {
     A.joke = 'stuck'; A.film = true; H.filming = true; const a = ARCH, fx_ = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw), w = A.w, spot = (f, r, y) => [a.at[0] + fx_ * f + rx * r, SEA + y, a.at[2] + fz * f + rz * r]; let bonk = false, run = A.i, y0 = S.y;
-    const over = () => { A.film = false; H.filming = false; H.feel(); A.joke = ''; for (const k of K) { k.film = false; k.mode = 'plug'; k.t = 0; k.p.vx = k.p.vy = k.p.vz = 0; k.p.spin = 0; } A.next = Math.max(A.next, 5); A.i = Math.min(w.n - 9, Math.floor(run)); };
+    const over = () => { A.film = false; H.filming = false; H.feel(); A.joke = ''; for (const k of K) { k.film = false; k.mode = 'plug'; k.t = 0; k.p.vx = k.p.vy = k.p.vz = 0; k.p.spin = 0; } A.next = kit.brave ? 2.4 : 3.5; A.i = Math.min(w.n - 9, Math.floor(run)); };
     SPK.scene.play({ gone: over, shots: [{ secs: 4.2, soft: 0.4, hand: 1.2, cam: (t, u, asp) => { const T = H.tallOf(asp); return { pos: spot(20 + 8 * T - 3.5 * u, -3, 8.0), at: spot(0, 0, 10.8), fov: 50 + 12 * T }; }, say: [[1.35, 'Bramble', 'You first.'], [2.5, 'Thud', 'No, YOU first.']],
       step(t, dt) {
         run = Math.min(w.n - 9, run + dt * (t < 1.4 ? 17 : 10)); const i = Math.floor(run), j = Math.min(w.n - 1, i + 4), k_ = run - i; H.pose({ x: lerp(w.X[i], w.X[i + 1], k_), y: lerp(y0, L + 2.5, sst(0, 1.5, t)), z: lerp(w.Z[i], w.Z[i + 1], k_), yaw: Math.atan2(w.X[i] - w.X[j], w.Z[i] - w.Z[j]), legs: 1, fold: 0, beat: 1.1, mood: 'happy' }); S.speed = 11;
