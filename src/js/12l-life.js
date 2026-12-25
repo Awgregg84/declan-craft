@@ -121,8 +121,8 @@ function lifeAgain(game) {
   // playing together: you are born again here, as a baby at home (the world goes on for everyone else)
   const s = game.stats, L = game.gen.life, pl = game.player;
   s.born = game.day | 0; s.lifeSeen = 0; s.placedAt = s.placed | 0; s.minedAt = s.mined | 0;
+  if (pl.riding) dismountVehicle(game);   // (first out of the car, which puts you beside it; then home)
   Object.assign(pl, { x: L.spawn[0], y: L.spawn[1], z: L.spawn[2], vx: 0, vy: 0, vz: 0, fallDist: 0 });
-  if (pl.riding) dismountVehicle(game);
   toast('A new life begins!', 3);
   if (!game.touchOn && !game.dragLook) game.requestPointer();
   if (MP.role === 'guest') MP.sendSave(); else game.save();
