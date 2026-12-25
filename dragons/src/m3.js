@@ -44,7 +44,7 @@
     const [who, text] = line.shift(); if (text === last) return; last = text; const secs = 1.6 + 0.36 * text.split(' ').length; let est = 0; if (SPK.scene.say.length < 3) kit.ui.say(who ? who + ': ' + text : text, secs * 1000); else est = SPK.scene.say(who, text, secs) || 0; quiet = Math.max(est, secs * 0.8) + 0.4; }
 
   /* ---------- what there is ---------- */
-  const parts = { stretch: 0 }; let live = false, time = 0, pull = 0, crumb = null, pal = null, lamp = null, wasWet = false, dives = 0, pops = 0, near = 0, seen = null, tuneT = 0; const tune = [], me3 = [0, 0, 0], tmp = [0, 0, 0], tmp2 = [0, 0, 0];
+  const parts = { stretch: 0 }; let live = false, time = 0, pull = 0, crumb = null, pal = null, lamp = null, wasWet = false, dives = 0, pops = 0, plug = 0, near = 0, seen = null, tuneT = 0; const tune = [], me3 = [0, 0, 0], tmp = [0, 0, 0], tmp2 = [0, 0, 0];
   const HERE2 = 2, J = Array.from({ length: 5 }, (_, i) => ({ i, own: 0, p: [0, 0, 0], q: null, col: COL[i], heat: 0, round: 0, a: 0, since: 0, note: 9, v: 0, late: 0, boop: 0, trick: 9 })), rows = [null, [], []];   // (own: 0 asleep, 1 mine, 2 the other child's, 3 in the lamp. p: where it is; q: the sea's own notes about it)
   const mate = () => kit.mate, their = () => (kit.mate && kit.mate.n.seen ? kit.mate.n : null), shiner = () => S.tribe === 'sea' || !!(kit.mate && kit.mate.tribe === 'sea'), under = n => !!n && n.y < SEA - 0.6;
 
@@ -227,6 +227,10 @@
   function dip(p, wet, x, y, z, top, k, dt) { const w = fly.wet; fly.wet = wet; kit.steer(p, x, y, z, top, k, dt); fly.wet = w; }   // (steering has to know whether it is he who is under water, not you)
   function noodle(dt) {
     const f = pal, p = f.p, d = f.d; f.t += dt; f.happy += dt; const n = their(); if (mate() && !two.host && S.t - mate().g.last < 1.5) { if (f.g) { const w = f.g.show(S.t); if (w.seen) { kit.wear(d, w); set(tmp, w.x, w.y, w.z); p.x = w.x; p.y = w.y; p.z = w.z; p.yaw = w.yaw; beam(f, tmp, w.breath, dt); } } return; }   // (the other iPad flies him)
+    if (plug === 1 && kit.phase_ === 'mouth') {   // he wants to go first, and does not fit: only his bottom looks out of the hole, and wiggles
+      const near_ = Math.hypot(p.x - MOUTH[0], p.y - MOUTH[1], p.z - MOUTH[2]) < 4.5, wig = near_ ? Math.sin(time * 11) * (0.6 + 0.4 * Math.sin(time * 1.7)) : 0; if (near_) { const e = 1 - Math.exp(-6 * dt); p.x += (MOUTH[0] - 4.2 - p.x) * e; p.y += (MOUTH[1] - 1.5 - p.y) * e; p.z += (MOUTH[2] - p.z) * e; p.vx = p.vy = p.vz = 0; p.yaw += turnTo(p.yaw, -PI / 2 + 0.22 * wig) * e; p.roll = 0.35 * wig; p.pitch = 0.1; p.fold = 0.9; p.legs = 0.4; p.flap = (p.flap + dt * 2) % 1; p.t += dt; } else { p.face = null; dip(p, true, MOUTH[0] - 4, MOUTH[1] - 1, MOUTH[2], 26, 2.6, dt); p.fold = 0.25; }
+      f.shine = ease(f.shine, 0.7, 3, dt); set(tmp, p.x, p.y, p.z); kit.put(d, p, 1); beam(f, tmp, f.shine, dt); return;
+    }
     const who = fly.wet ? S : under(n) ? n : null, ph = kit.phase_; p.spin = f.happy < 1.3 ? TAU * sst(0, 1.2, f.happy) : 0; p.face = null; p.look = p.lookUp = 0; let shine = 0.5;
     if (ph === 'film' || ph === 'end' || !who) {   // like a dolphin, round and round the ring: that is how it is done
       f.a += dt * 0.55; f.u = (f.u + dt * 0.27) % 1; const s = Math.sin(f.u * TAU), x = ring[0] + Math.sin(f.a) * 13, z = ring[2] + Math.cos(f.a) * 13, y = SEA - 1.5 + 8.5 * s, ox = p.x, oy = p.y, oz = p.z, e = 1 - Math.exp(-3 * dt); if (Math.hypot(ox - x, oz - z) > 60) { p.x = x; p.y = y; p.z = z; } else { p.x += (x - ox) * e; p.y += (y - oy) * e * 2.2; p.z += (z - oz) * e; }
@@ -360,10 +364,14 @@
     if (d > 62) { fly.anchor = null; kit.phase('down'); return; } S.air = Math.max(S.air, 0.4); tickle(dt);   // (down here nobody runs out of breath: Madame Blub's bubbles are full of air)
   }
   /* the way into the grotto: a round black hole in the wall of the canyon */
-  const MOUTH = [101, -8.5, 245]; let plug = 0; const acts_ = () => (SPK.acts ? SPK.acts.done : {}), acts3 = id => { if (parts.act) parts.act(id); else if (id === 'blub') off(); };
+  const MOUTH = [101, -8.5, 245]; const acts_ = () => (SPK.acts ? SPK.acts.done : {}), acts3 = id => { if (parts.act) parts.act(id); else if (id === 'blub') off(); };
   function toMouth(dt) {
-    if (kit.phase_ !== 'mouth') { kit.phase('mouth'); kit.ui.pulse('power', false); T.mouth = 0; best = 1e9; } S.near = false; const d = from(MOUTH), flying = S.mode === 'fly', air = d < 24 ? null : need(); if (kit.at(2.4, dt)) say('', 'Look! A dark hole in the rock.');
-    if (flying) { guide(air || MOUTH, dt, air ? FOAM : GOLD, air ? 20 : 0); halo(MOUTH, 7.5, J[0].col, 0.9 * sst(70, 40, d)); current(air || MOUTH, air ? 'air' : 'mouth', dt, carrot); } if (d < 17 || kit.clock > 60) acts3('grotto');
+    if (kit.phase_ !== 'mouth') { kit.phase('mouth'); kit.ui.pulse('power', false); T.mouth = 0; best = 1e9; plug = pal ? 1 : 0; T.nudge = 0; T.stuck = 0; } S.near = false; const d = from(MOUTH), flying = S.mode === 'fly', air = d < 24 ? null : need(); if (kit.at(2.4, dt)) say('', 'Look! A dark hole in the rock.');
+    if (flying) { guide(air || MOUTH, dt, air ? FOAM : GOLD, air ? 20 : 0); halo(MOUTH, 7.5, J[0].col, 0.9 * sst(70, 40, d)); current(air || MOUTH, air ? 'air' : 'mouth', dt, carrot); } if (plug === 1 && kit.clock > 0.5 && kit.phase_ === 'mouth' && d < 44 && !T.stuck) { T.stuck = 1; say('Noodle', 'Oh no! I am stuck!', true); }
+    if (plug === 1 && T.nudge === 0 && (d < 19 || kit.clock > 45)) { T.nudge = 0.01; if (parts.view) parts.view(true); if (pal) { sound.play('pop', { n: 0, at: MOUTH }); sound.play('tickle', { n: 1, at: MOUTH }); } }
+    if (plug === 1 && T.nudge > 0) { S.hang = true; T.nudge += dt; if (T.nudge > 1.1) { plug = 2; T.nudge = 0.01; sound.play('pop', { n: 3, at: MOUTH }); sound.play('bubbles', { at: MOUTH }); fx.burst('pop', MOUTH, { size: 2.6 }); fx.burst('poof', MOUTH, { size: 2.2, n: 14 }); fly.cam.shake = Math.max(fly.cam.shake, 0.4); if (parts.plop) parts.plop(); say('Noodle', 'That noise was the cave!', true); if (pal) { pal.happy = 0; pal.p.vx = -26; pal.p.vy = 9; } } return; }
+    if (plug === 2) { S.hang = true; T.nudge += dt; if (T.nudge > 2.4) acts3('grotto'); return; }
+    if (d < 17 || kit.clock > 60) acts3('grotto');
   }
   /* which one next: the first that still sleeps, or one that is much nearer. With two children each gets its own */
   function next() {
@@ -420,7 +428,7 @@
   }
 
   /* ================================================= starting, stopping, playing together ================================================= */
-  function start(from_) {
+  function start(from_) { plug = 0;
     places(); live = true; time = 0; dives = pops = near = told = dry = 0; seen = null; quiet = 0; last = ''; line.length = 0; wasWet = false; whirlT = -1; burn = danceT = runR = 0; flashT = 9; SPK.deep.ring = SPK.deep.room = 0; late = false; idle = lost = aid = 0; best = 1e9; key = ''; way = 0; pull = 0; hold = tap = calm = 0; blew = lit = false; ripple = 0; theirGoal = -1; stall = helped = reel = 0;
     Object.assign(T, { n: 0, both: false, out: 0, mine: 0, hers: 0, rest: 0, laugh: 0, wait: 0, tick: 0, snore: 2, taught: false, joke: 0, carried: 0, shh: 0, air: 0, gulp: 0, scold: -9, still: 0, lift: 0, high: 11, side: 1, hot: 9, theirHot: 9 }); bedtime(); const o = blub(); o.sit = 1; o.laugh = 0; o.look = null; o.follow = false; o.shown = true; if (SPK.deep.whales) { SPK.deep.whales.t = 0; SPK.deep.whales.shown = false; } SPK.deep.glow = 0; fly.airTime = AIR;
     lamp = kit.thing('lamp', LAMP.slice(), { yaw: 0.6, lit: 0 }); crumb = { d: kit.add({ tribe: 'ice', baby: 1, light: 1 }), p: kit.pilot(SHORE[0], bed(SHORE[0], SHORE[2]), SHORE[2], PI), at: 'look', t: 0, talk: 0 }; pal = null; if (!shiner()) hire();
