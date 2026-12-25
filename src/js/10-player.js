@@ -474,7 +474,7 @@ class Player {
         }
       }
     } else this.eatT = 0;
-    if (inp.use && this.useCd <= 0 && (!food || (interactive && inp.usePressed))) {   // (with food in your hand a tap still opens doors and chests; holding on to eat doesn't)
+    if (inp.use && this.useCd <= 0 && (!food || (interactive && inp.usePressed && !BLOCKS[this.target.id].tnt))) {   // (with food in your hand a tap still opens doors and chests; holding on to eat doesn't)
       if (this.useBlock(hid, creative)) { this.useCd = inp.usePressed ? 0.25 : 0.22; }
       else if (inp.usePressed) this.useCd = 0.1;
     }

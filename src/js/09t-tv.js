@@ -258,7 +258,7 @@ function closeBoard() {
   const { x, y, z, pic, was, wasPic } = BOARDUI, now = game.world && boardTile(game.world, x, y, z);
   let px = BOARDUI.px.join(''), on;
   if (game.world && game.world.getBlock(x, y, z) === B.BOARD && (!now || px !== was || pic !== wasPic)) {   // (only looked at it: leave it be, a friend may have colored it meanwhile)
-    if (now && now.pic === pic && wasPic === pic) { on = now.px; px = boardMerge(on, px, was); }
+    if (wasPic === pic && (!now || now.pic === pic)) { on = now ? now.px : was; px = boardMerge(on, px, was); }
     setBoard(game.world, x, y, z, px, pic);
     if (MP.role === 'guest') MP.send({ t: 'board', x, y, z, px, pic, on });   // (on: the picture it was painted onto, so the host can tell which squares are ours)
     else if (MP.role === 'host') MP.broadcast({ t: 'board', x, y, z, px, pic, we: MP.we });

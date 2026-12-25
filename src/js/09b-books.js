@@ -193,7 +193,7 @@ function closeSign() {
   if (game.world && game.world.getBlock(x, y, z) === B.SIGN && (!now || lines.some((l, i) => l !== was[i]))) {   // (only read it: leave it be, a friend may have written on it meanwhile)
     lines = signMerge(now, lines, was);
     setSignText(game.world, x, y, z, lines);
-    if (MP.role === 'guest') MP.send({ t: 'sign', x, y, z, l: lines, on: now || undefined });   // (on: the words that were there, so the host can tell which lines are ours)
+    if (MP.role === 'guest') MP.send({ t: 'sign', x, y, z, l: lines, on: now || was });   // (on: the words that were there, so the host can tell which lines are ours)
     else if (MP.role === 'host') MP.broadcast({ t: 'sign', x, y, z, l: lines, we: MP.we });
   }
   game.uiOpen = false;

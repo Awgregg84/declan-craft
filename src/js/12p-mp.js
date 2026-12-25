@@ -495,7 +495,7 @@ const MP = {
     r.link = l; l.player = r;
     this.links.set(hi.pid, l); this.remotes.set(hi.pid, r);
     const saved = this.guestSaves[hi.pid] || null, here = saved && (saved.dim || 'over') === game.dim;
-    const at = here ? [saved.x, saved.y, saved.z] : (pl.alive ? [r2(pl.x), r2(pl.y + 0.05), r2(pl.z)] : game.spawnPos());
+    const by = pl.alive ? restPos(pl) : game.spawnPos(), at = here ? [saved.x, saved.y, saved.z] : [r2(by[0]), r2(by[1] + 0.05), r2(by[2])];   // (beside the host, or on the ground below while they fly)
     const you = saved ? Object.assign({}, saved, { x: at[0], y: at[1], z: at[2] }) : null;
     r.x = r.tx = at[0]; r.y = r.ty = at[1]; r.z = r.tz = at[2]; r.has = true;
     const players = [{ id: 'host', name: playerName(), skin: PROFILE.skin, look: myLook() }];
@@ -972,7 +972,7 @@ const MP = {
   },
   /* a guest broke a chest, furnace, dispenser or brewing stand: the block itself drops when the host has let it go.
      If someone is using it the host puts it back, and then there is nothing to pick up */
-  waitBox(x, y, z, id, got) { this.boxes.push({ w: game.world, x, y, z, id, got, t: 0, back: 0, ok: false }); },
+  waitBox(x, y, z, id, got) { this.boxes = this.boxes.filter(q => q.ok || !q.back || q.x !== x || q.y !== y || q.z !== z); this.boxes.push({ w: game.world, x, y, z, id, got, t: 0, back: 0, ok: false }); },
   tickBoxes(dt) {
     this.boxes = this.boxes.filter(q => {
       if (q.w !== game.world) return false;

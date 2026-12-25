@@ -65,25 +65,25 @@ function collideBoxes(world, x0, y0, z0, x1, y1, z1, out) {
   return out;
 }
 function moveEntity(world, e, dx, dy, dz) {
-  const w = e.w, bx = _boxes;
+  const w = e.w, v = w - 1e-7, bx = _boxes;   // (v: a hair less than w. At a wall whose face lies at 2, 32 or 512, rounding would else say 'already inside' in the next picture, and one could walk through it)
   collideBoxes(world, e.x - w + Math.min(0, dx), e.y + Math.min(0, dy), e.z - w + Math.min(0, dz), e.x + w + Math.max(0, dx), e.y + e.h + Math.max(0, dy), e.z + w + Math.max(0, dz), bx);
   const odx = dx, ody = dy, odz = dz;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.x + w <= bx[i] || e.x - w >= bx[i + 3] || e.z + w <= bx[i + 2] || e.z - w >= bx[i + 5]) continue;
+    if (e.x + v <= bx[i] || e.x - v >= bx[i + 3] || e.z + v <= bx[i + 2] || e.z - v >= bx[i + 5]) continue;
     if (dy > 0 && e.y + e.h <= bx[i + 1]) dy = Math.min(dy, bx[i + 1] - (e.y + e.h));
     else if (dy < 0 && e.y >= bx[i + 4]) dy = Math.max(dy, bx[i + 4] - e.y);
   }
   e.y += dy;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.z + w <= bx[i + 2] || e.z - w >= bx[i + 5]) continue;
-    if (dx > 0 && e.x + w <= bx[i]) dx = Math.min(dx, bx[i] - (e.x + w));
-    else if (dx < 0 && e.x - w >= bx[i + 3]) dx = Math.max(dx, bx[i + 3] - (e.x - w));
+    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.z + v <= bx[i + 2] || e.z - v >= bx[i + 5]) continue;
+    if (dx > 0 && e.x + v <= bx[i]) dx = Math.min(dx, bx[i] - (e.x + w));
+    else if (dx < 0 && e.x - v >= bx[i + 3]) dx = Math.max(dx, bx[i + 3] - (e.x - w));
   }
   e.x += dx;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.x + w <= bx[i] || e.x - w >= bx[i + 3]) continue;
-    if (dz > 0 && e.z + w <= bx[i + 2]) dz = Math.min(dz, bx[i + 2] - (e.z + w));
-    else if (dz < 0 && e.z - w >= bx[i + 5]) dz = Math.max(dz, bx[i + 5] - (e.z - w));
+    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.x + v <= bx[i] || e.x - v >= bx[i + 3]) continue;
+    if (dz > 0 && e.z + v <= bx[i + 2]) dz = Math.min(dz, bx[i + 2] - (e.z + w));
+    else if (dz < 0 && e.z - v >= bx[i + 5]) dz = Math.max(dz, bx[i + 5] - (e.z - w));
   }
   e.z += dz;
   e.onGround = ody < 0 && dy > ody + 1e-7;

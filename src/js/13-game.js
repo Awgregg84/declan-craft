@@ -130,7 +130,7 @@ const game = {
     if (this.uiOpen) { if (ui.screen === 'scr-book') closeBook(null); else if (ui.screen === 'scr-sign') closeSign(); else if (ui.screen === 'scr-board') closeBoard(); else if (ui.screen !== 'scr-plans' && ui.screen !== 'scr-falls') closeInv(); }
     this.uiOpen = false;
     this.paused = true;
-    this.releaseKeys();
+    this.releaseKeys(); this.player.drawT = 0;   // (a half-drawn bow is let down: it must not fire by itself afterwards)
     this.releasePointer();
     el('click-hint').hidden = true;
     const s = this.stats;

@@ -22,7 +22,7 @@ function groundUnder(w, x, y, z) {
   return -1;
 }
 /* is this a flying car, a broom, a plane or a rocket up in the air? (saved, it is kept on the ground below, and its rider beside it. With only its middle past an edge it still stands there) */
-const aloft = (w, v) => (isFlyer(v) || isPlane(v) || v.type === 'rocket') && !SOLID[w.getBlock(Math.floor(v.x), Math.floor(v.y + 0.01) - 1, Math.floor(v.z))] && boxFree(w, v.x, v.y - 0.1, v.z, v.w, 0.09);
+const aloft = (w, v) => (isFlyer(v) || isPlane(v) || v.type === 'rocket') && !SOLID[w.getBlock(Math.floor(v.x), Math.floor(v.y + 0.01) - 1, Math.floor(v.z))] && boxFree(w, v.x, v.y - 0.1, v.z, v.w - 0.01, 0.09);
 
 function flyStep(game, e, dt) {
   const w = game.world, pl = game.player, F = FLYERS[e.type], me = e.rider === 'me', broom = !!F.hover, saucer = e.type === 'saucer';   // (a broom and a saucer both hover)

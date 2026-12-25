@@ -310,6 +310,8 @@ function dismountSpot(w, v) {
     const x = v.x + ox * d, z = v.z + oz * d, y = Math.floor(v.y + 0.2) + oy, below = w.getBlock(Math.floor(x), y - 1, Math.floor(z));
     if (boxFree(w, x, y, z, 0.3, 1.8) && (SOLID[below] || (water && below === B.WATER))) return [x, y, z];
   }
+  const fy = Math.floor(v.y + 0.2);   // (on a narrow wall or a pillar, with its middle past the edge: on the very block it stands on)
+  for (let x = Math.floor(v.x - v.w); x <= Math.floor(v.x + v.w); x++) for (let z = Math.floor(v.z - v.w); z <= Math.floor(v.z + v.w); z++) if (SOLID[w.getBlock(x, fy - 1, z)] && boxFree(w, x + 0.5, fy, z + 0.5, 0.3, 1.8)) return [x + 0.5, fy, z + 0.5];
   const top = [v.x, v.y + v.h + 0.05, v.z];
   return boxFree(w, top[0], top[1], top[2], 0.3, 1.8) ? top : wayOut(w, v, wet) || top;
 }
