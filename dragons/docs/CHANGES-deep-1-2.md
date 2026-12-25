@@ -8,29 +8,11 @@ Why: two children on different ways: a feat and a spark only count for the other
 
 Old:
 ```
-    if (m.t === 'spark') { found(m.i | 0, true); return true; } if (m.t === 'brave') { acts.theirs = !!m.v; return true; } if (m.t === 'feat') { kit.feat(true); return true; }
+Left, at = q.pos; fx.burst('catch', at, { size: 0.6 }); fx.burst('star', at, { size: 1.3, n: 14 }); f
 ```
 New:
 ```
-    if (m.t === 'spark') { if (m.b === undefined || !!m.b === acts.brave) found(m.i | 0, true); return true; } if (m.t === 'brave') { acts.theirs = !!m.v; if (!m.again) two.send({ t: 'brave', v: acts.brave ? 1 : 0, again: 1 }); return true; } if (m.t === 'feat') { if (m.b === undefined || !!m.b === acts.brave) kit.feat(true); return true; }
-```
-
-Old:
-```
-Left, at = q.pos; fx.burst('catch', at, { size: 0.6 }); fx.burst('star', at, { size: 1.3, n: 14 }); fx.burst('spark', at, { size: 1.2, n: 12 }); sound.play('crystal', { n: 4 + (3 - left) * 3, loud: 0.6 }); if (!theirs) two.send({ t: 'spark', i });
-```
-New:
-```
-Left, at = q.pos; fx.burst('catch', at, { size: 0.2 }); fx.burst('star', at, { size: 1.3, n: 14 }); fx.burst('spark', at, { size: 1.2, n: 12 }); sound.play('crystal', { n: 4 + (3 - left) * 3, loud: 0.6 }); if (!theirs) two.send({ t: 'spark', i, b: acts.brave ? 1 : 0 });
-```
-
-Old:
-```
- = true; if (theirs !== true) two.send({ t: 'feat' }); if (over && over === story.which) acts.finish
-```
-New:
-```
- = true; if (theirs !== true) two.send({ t: 'feat', b: acts.brave ? 1 : 0 }); if (over && over === story.which) acts.finish
+Left, at = q.pos; fx.burst('catch', at, { size: 0.2 }); fx.burst('star', at, { size: 1.3, n: 14 }); f
 ```
 
 ## dragons/src/bay.js
@@ -150,19 +132,6 @@ gin: 50px 62px; } #sc-talk.hill .sc-jaw, #sc-talk.blub .sc-jaw, #sc-talk.maskred
 New:
 ```
 gin: 50px 62px; } #sc-talk.hill .sc-jaw, #sc-talk.smudge .sc-jaw, #sc-talk.goat .sc-jaw, #sc-talk.blub .sc-jaw, #sc-talk.maskred .sc-jaw, #sc-talk.maskblue .sc-jaw { transform-origin: 50px 82px; } #sc-talk .sc-flame { transform-origin: 50px 78px; animation: sc-flame 1.1s ease-in-out infinite alternate; } #sc-talk.on .sc-jaw { animation: sc-jaw .19s ease-in-out infinite alternate; } #sc-talk.hill.on .sc-jaw, #sc-talk.smudge.on .sc-jaw, #sc-talk.goat.on .sc-jaw, #sc-talk.blub.on .sc-jaw, #sc-talk.ma
-```
-
-## dragons/src/stars.js
-
-Why: pictures for the feats of chapters 1 and 2: a toadstool and a lantern
-
-New lines, straight after this one:
-```
-  const WAY = {
-```
-```
-    toadstool: () => p('M18 27C18 34 17 40 15 45H33C31 40 30 34 30 27Z', '#fff1d8', 'stroke="#7a4a2a" stroke-width="2.6" stroke-linejoin="round"') + p('M3 27C3 12 13 4 24 4C35 4 45 12 45 27C45 31 3 31 3 27Z', '#d8301c', 'stroke="#6a140c" stroke-width="3" stroke-linejoin="round"') + egg(16, 15, 4, 3.6, '#fff6e2') + egg(30, 12, 3.4, 3, '#fff6e2') + egg(35, 22, 3.8, 3.4, '#fff6e2') + egg(22, 24, 3, 2.6, '#fff6e2') + egg(9, 23, 2.4, 2.6, '#fff6e2'),
-    lantern: () => p('M14 11C14 0 34 0 34 11', 'none', 'stroke="#4a3324" stroke-width="3.6" stroke-linecap="round"') + p('M12 17L18 9H30L36 17Z', '#7c4719') + p('M13 17H35L37 40H11Z', '#ffe08a', 'stroke="#4a3324" stroke-width="3" stroke-linejoin="round"') + p('M24 20C28 26 31 28 31 33C31 37 28 39 24 39C20 39 17 37 17 33C17 28 22 26 24 20Z', '#ff8a1c') + p('M9 40H39V46H9Z', '#7c4719'),
 ```
 
 ## dragons/test/world.mjs
