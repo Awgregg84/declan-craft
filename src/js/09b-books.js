@@ -167,7 +167,7 @@ function setupBookScreen() {
 }
 
 /* ---- signs ---- */
-const SIGNUI = { x: 0, y: 0, z: 0, open: false };
+const SIGNUI = { x: 0, y: 0, z: 0, open: false, was: null };
 /* the words on the sign at x, y, z (a tile on this device; the host sends everyone's) */
 const signLines = (w, x, y, z) => { const t = w.tiles.get(tileKey(x, y, z)); return t && t.type === 'sign' && Array.isArray(t.lines) ? t.lines : null; };
 function openSign(x, y, z) {
@@ -177,19 +177,23 @@ function openSign(x, y, z) {
   Object.assign(SIGNUI, { x, y, z, open: true });
   const ins = document.querySelectorAll('.sign-line');
   ins.forEach((inp, i) => { inp.value = lines[i] || ''; });
+  SIGNUI.was = Array.from(ins, inp => cleanText(inp.value, SIGN_CHARS));
   game.uiOpen = true;
   showScreen('scr-sign');
   setTimeout(() => { try { ins[0].focus(); } catch (e) { /* ignore */ } }, 30);
 }
+/* only the lines that were changed (l, against was) go onto the sign as it is now */
+const signMerge = (now, l, was) => [0, 1, 2, 3].map(i => (now && cleanText(l[i], SIGN_CHARS) === cleanText(was[i], SIGN_CHARS) ? now[i] : l[i]));
 function closeSign() {
   if (!SIGNUI.open) return;
   SIGNUI.open = false;
-  const lines = Array.from(document.querySelectorAll('.sign-line'), inp => cleanText(inp.value, SIGN_CHARS));
+  let lines = Array.from(document.querySelectorAll('.sign-line'), inp => cleanText(inp.value, SIGN_CHARS));
   document.querySelectorAll('.sign-line').forEach(inp => inp.blur());
-  const { x, y, z } = SIGNUI;
-  if (game.world && game.world.getBlock(x, y, z) === B.SIGN) {
+  const { x, y, z, was } = SIGNUI, now = game.world && signLines(game.world, x, y, z);
+  if (game.world && game.world.getBlock(x, y, z) === B.SIGN && (!now || lines.some((l, i) => l !== was[i]))) {   // (only read it: leave it be, a friend may have written on it meanwhile)
+    lines = signMerge(now, lines, was);
     setSignText(game.world, x, y, z, lines);
-    if (MP.role === 'guest') MP.send({ t: 'sign', x, y, z, l: lines });
+    if (MP.role === 'guest') MP.send({ t: 'sign', x, y, z, l: lines, on: now || was });   // (on: the words that were there, so the host can tell which lines are ours)
     else if (MP.role === 'host') MP.broadcast({ t: 'sign', x, y, z, l: lines, we: MP.we });
   }
   game.uiOpen = false;

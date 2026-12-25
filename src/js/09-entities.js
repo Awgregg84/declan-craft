@@ -65,25 +65,25 @@ function collideBoxes(world, x0, y0, z0, x1, y1, z1, out) {
   return out;
 }
 function moveEntity(world, e, dx, dy, dz) {
-  const w = e.w, bx = _boxes;
+  const w = e.w, v = w - 1e-7, bx = _boxes;   // (v: a hair less than w. At a wall whose face lies at 2, 32 or 512, rounding would else say 'already inside' in the next picture, and one could walk through it)
   collideBoxes(world, e.x - w + Math.min(0, dx), e.y + Math.min(0, dy), e.z - w + Math.min(0, dz), e.x + w + Math.max(0, dx), e.y + e.h + Math.max(0, dy), e.z + w + Math.max(0, dz), bx);
   const odx = dx, ody = dy, odz = dz;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.x + w <= bx[i] || e.x - w >= bx[i + 3] || e.z + w <= bx[i + 2] || e.z - w >= bx[i + 5]) continue;
+    if (e.x + v <= bx[i] || e.x - v >= bx[i + 3] || e.z + v <= bx[i + 2] || e.z - v >= bx[i + 5]) continue;
     if (dy > 0 && e.y + e.h <= bx[i + 1]) dy = Math.min(dy, bx[i + 1] - (e.y + e.h));
     else if (dy < 0 && e.y >= bx[i + 4]) dy = Math.max(dy, bx[i + 4] - e.y);
   }
   e.y += dy;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.z + w <= bx[i + 2] || e.z - w >= bx[i + 5]) continue;
-    if (dx > 0 && e.x + w <= bx[i]) dx = Math.min(dx, bx[i] - (e.x + w));
-    else if (dx < 0 && e.x - w >= bx[i + 3]) dx = Math.max(dx, bx[i + 3] - (e.x - w));
+    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.z + v <= bx[i + 2] || e.z - v >= bx[i + 5]) continue;
+    if (dx > 0 && e.x + v <= bx[i]) dx = Math.min(dx, bx[i] - (e.x + w));
+    else if (dx < 0 && e.x - v >= bx[i + 3]) dx = Math.max(dx, bx[i + 3] - (e.x - w));
   }
   e.x += dx;
   for (let i = 0; i < bx.length; i += 6) {
-    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.x + w <= bx[i] || e.x - w >= bx[i + 3]) continue;
-    if (dz > 0 && e.z + w <= bx[i + 2]) dz = Math.min(dz, bx[i + 2] - (e.z + w));
-    else if (dz < 0 && e.z - w >= bx[i + 5]) dz = Math.max(dz, bx[i + 5] - (e.z - w));
+    if (e.y + e.h <= bx[i + 1] || e.y >= bx[i + 4] || e.x + v <= bx[i] || e.x - v >= bx[i + 3]) continue;
+    if (dz > 0 && e.z + v <= bx[i + 2]) dz = Math.min(dz, bx[i + 2] - (e.z + w));
+    else if (dz < 0 && e.z - v >= bx[i + 5]) dz = Math.max(dz, bx[i + 5] - (e.z - w));
   }
   e.z += dz;
   e.onGround = ody < 0 && dy > ody + 1e-7;
@@ -180,6 +180,47 @@ function dropItem(game, x, y, z, id, count, strong, ex) {
   game.entities.push(e);
   return e;
 }
+/* very many things lying about (after a big blast): those of a kind that lie close together, with nothing between them, become
+   one stack, until there are no more than ITEMS_LOOSE. Only plain things at rest: nothing worn, enchanted or written, and
+   nothing just thrown, called, reeled in or floating. The newest one stays where it is (saves keep the newest). */
+const ITEMS_LOOSE = 60;
+function joinItems(game) {
+  let n = 0;
+  for (const e of game.entities) if (e.type === 'item' && !e.removed) n++;
+  if (n <= ITEMS_LOOSE) return;
+  const w = game.world, kinds = new Map();
+  for (let i = game.entities.length - 1; i >= 0 && n > ITEMS_LOOSE; i--) {
+    const e = game.entities[i];
+    if (e.type !== 'item' || e.removed || e.proxy || e.dmg || e.tag || !(e.age > 2) || e.pickup > 0 || e.reel > 0 || e.floatT > 0 || !(e.onGround || e.inWater) || e.count >= maxStack(e.id)) continue;
+    let list = kinds.get(e.id);
+    if (!list) kinds.set(e.id, list = []);
+    let to = null;
+    for (const o of list) {
+      const dx = o.x - e.x, dy = o.y - e.y, dz = o.z - e.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > 4 || !o.thrown !== !e.thrown || o.count + e.count > maxStack(e.id) || !stacksWith(o, e)) continue;   // (what was thrown away on purpose stays by itself: your helper lets it lie)
+      const d = Math.sqrt(d2);
+      if (d > 0.1 && raycast(w, e.x, e.y + 0.15, e.z, dx / d, dy / d, dz / d, d, true)) continue;
+      to = o; break;
+    }
+    if (!to) { list.push(e); continue; }
+    to.count += e.count; to.age = Math.min(to.age, e.age); e.removed = true; n--;
+  }
+}
+/* things lying on the ground are kept with the world too (the newest, if there are very many), and go on lying there
+   for the rest of their time */
+function saveItems(game) {
+  // (a block still in the air, falling or lifted by a spell, is in no part of the world: it lies there afterwards)
+  return game.entities.filter(e => (e.type === 'item' || e.type === 'falling') && !e.removed && !e.proxy && e.y > -40).slice(-150).map(e => Object.assign(e.type === 'falling' ? { id: e.id, count: 1 } : cloneStack(e), { x: r2(e.x), y: r2(e.y), z: r2(e.z), a: Math.round(e.age) }, e.thrown ? { th: 1 } : null));
+}
+function loadItems(game, list) {
+  if (!Array.isArray(list)) return;
+  for (const s of list.slice(-200)) {
+    const st = s && [s.x, s.y, s.z].every(n => typeof n === 'number' && isFinite(n)) ? cleanStack(s) : null;
+    if (!st) continue;
+    const e = dropItem(game, s.x, s.y, s.z, st.id, st.count, false, st);
+    e.vx = e.vy = e.vz = 0; e.age = clamp(+s.a || 0, 0, 300); if (s.th) e.thrown = 1;
+  }
+}
 /* what a block drops when broken with held (st: the held stack, for Silk Touch and Fortune) */
 function blockDrops(id, held, st) {
   const d = BLOCKS[id];
@@ -261,7 +302,7 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
   dx /= l; dz /= l;
   if (!(o && o.nokb)) { const heavy = d.guard ? 0.12 : 1; e.vx = dx * 7 * kb * heavy; e.vz = dz * 7 * kb * heavy; e.vy = (5 + (kb - 1) * 1.5) * heavy; }   // (poison and potions don't push; golems hardly budge)
   if (o && o.fire > 0 && !d.fireproof) e.fireT = Math.max(e.fireT || 0, o.fire);
-  if (cause === 'player') e.playerHitT = e.age;
+  if (cause === 'player') { e.playerHitT = e.age; e.playerHitBy = by || null; }
   if (!d.hostile && !d.guard) { e.panic = d.villager ? 2.5 : 4; e.yaw = Math.atan2(-dx, -dz); }
   if (d.villager) { sfx('villagerHurt', e.x, e.y + 1.5, e.z); return; }   // villagers are never harmed
   if (d.unhurt) { e.hurt = 0; e.panic = 2; sfx(d.sound + 'Hurt', e.x, e.y + 0.5, e.z); return; }   // (nor are snorks: they just swim off)
@@ -280,7 +321,8 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
     e.dead = 0.001;
     const killer = by ? MP.remotes.get(by) : null;
     if (cause === 'player' || (e.playerHitT !== undefined && e.age - e.playerHitT < 5)) dropXp(game, e.x, e.y + 0.4, e.z, mobXp(e));   // defeated by a player: experience
-    if ((killer ? killer.mode : game.mode) === 'survival' || cause === 'explosion') {
+    const mine = cause === 'player' && !by;   // (defeated by this player; with nobody to thank, it falls for whoever is nearest)
+    if (!(killer || mine) || (killer ? killer.mode : game.mode) === 'survival') {
       const loot = [], looting = (o && o.loot) || 0;
       for (const [id, a, b] of d.drops) {
         const n = randInt(a, b + (b > 0 ? randInt(0, looting) : 0));
@@ -288,9 +330,15 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
       }
       if (e.carry) loot.push([e.carry, 1]);   // what an enderman was carrying
       if (killer) MP.sendDrops(killer, loot, e.x, e.y + 0.5, e.z);
-      else for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
+      else if (mine) for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
+      else for (const [id, n] of loot) dropForNearest(game, e.x, e.y + 0.5, e.z, id, n, null, cause !== 'explosion');
     }
-    if (game.stats && !killer) game.stats.kills = (game.stats.kills || 0) + 1;
+    if (game.stats && !killer) {
+      game.stats.kills = (game.stats.kills || 0) + 1;
+      // only a monster that this player saw off (with TNT, ice or a potion as well) counts for a quest
+      const own = mine || (!e.playerHitBy && e.playerHitT !== undefined && e.age - e.playerHitT < 5) || ['explosion', 'ice', 'magic', 'thorns'].includes(cause);
+      if (!own || !(d.hostile || (d.neutral && !d.guard))) questNoFoe();
+    }
   }
 }
 function explode(game, x, y, z, power) {
@@ -306,7 +354,7 @@ function explode(game, x, y, z, power) {
     if (!b || b === B.UNLOADED || LIQUID[b] || BLOCKS[b].blast >= 1e9) continue;
     if (BLOCKS[b].tnt) { igniteTNT(game, bx, by, bz, randRange(0.4, 1.2)); continue; }
     world.setBlock(bx, by, bz, B.AIR, 0, true);
-    if (game.mode === 'survival' && Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropItem(game, bx + 0.5, by + 0.5, bz + 0.5, id, n);
+    if (Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, id, n, null, true);
   }
   world.endBlast();
   const reach = r * 2;
@@ -369,8 +417,8 @@ function updateEntities(game, dt) {
       if ((e.onGround && !(e.floatT > 0)) || e.age > 20) {
         e.removed = true;
         const bx = Math.floor(e.x), by = Math.floor(e.y + 0.2), bz = Math.floor(e.z), cur = world.getBlock(bx, by, bz);
-        if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) world.setBlock(bx, by, bz, e.id, 0, true);
-        else dropItem(game, e.x, e.y + 0.5, e.z, e.id, 1);
+        if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) { if (cur !== B.AIR && !LIQUID[cur] && world.onBreak) world.onBreak(bx, by, bz, cur); world.setBlock(bx, by, bz, e.id, 0, true); }   // (a torch, a rail or a sign it lands on pops off)
+        else dropForNearest(game, e.x, e.y + 0.5, e.z, e.id, 1);
       }
       if (e.y < -40) e.removed = true;
       continue;
@@ -392,6 +440,7 @@ function updateEntities(game, dt) {
   if (pl.riding && pl.seat) sitPassenger(pl, pl.riding);   // (a passenger: wherever the plane has got to)
   tickAirlocks(game, dt);
   if (!world.remote) { tickDiggers(game, dt); tickPower(game, dt); }
+  if ((game.joinT = (game.joinT || 0) - dt) <= 0) { game.joinT = 1; joinItems(game); }
   let j = 0;
   for (const e of game.entities) if (!e.removed) game.entities[j++] = e;
   game.entities.length = j;
@@ -442,6 +491,7 @@ function hopMob(game, e, d, dt, tg) {
     }
   }
   const wasAir = !e.onGround;
+  if (floatTick(world, e, dt, 24)) { e.vx *= 0.9; e.vz *= 0.9; }   // (Wingardium Leviosa, until it wears off)
   physicsStep(world, e, dt, 24);
   if (wasAir && e.onGround) e.squash = 0.25;   // flattened a moment on landing
   if (e.squash > 0) e.squash -= dt;
@@ -521,8 +571,9 @@ function updateMob(game, e, dt) {
     e.yaw = Math.atan2(-dxp, -dzp);
     if (dist > 0.6) { mx = dxp / dist; mz = dzp / dist; }
     if (e.type === 'creeper') {
-      if (dist < 2.8) { if (!e.fuse) sfx('hiss', e.x, e.y + 1, e.z); e.fuse += dt; mx = mz = 0; }
-      else if (dist > 6 && e.fuse > 0) e.fuse = Math.max(0, e.fuse - dt);
+      const level = Math.abs(tp.y - e.y) < 3;   // (not from the roof, or from a cave below)
+      if (dist < 2.8 && level) { if (!e.fuse) sfx('hiss', e.x, e.y + 1, e.z); e.fuse += dt; mx = mz = 0; }
+      else if ((dist > 6 || !level) && e.fuse > 0) e.fuse = Math.max(0, e.fuse - dt);
       else if (e.fuse > 0) { e.fuse += dt; mx *= 0.3; mz *= 0.3; }
       if (e.fuse >= 1.5) { e.removed = true; explode(game, e.x, e.y + 0.8, e.z, 3); return; }
     } else if (dist < 1.25 && Math.abs(tp.y - e.y) < 1.6 && e.attackCd <= 0) {
@@ -613,6 +664,18 @@ function updateMob(game, e, dt) {
 }
 
 /* ---- mob spawning ---- */
+/* there are plenty of animals already: the farthest one left behind where nobody can see it makes room (its part of the
+   world brings animals again when someone comes back; animals from spawn eggs stay) */
+function dropFarAnimal(game) {
+  let far = null, fd = 0;
+  for (const e of game.entities) if (e.wild && !e.removed && !e.dead) {
+    const cx = Math.floor(e.x) >> 4, cz = Math.floor(e.z) >> 4;
+    if (game.world.getChunk(cx, cz) || game.world.edits.has(chunkKey(cx, cz))) continue;   // (where something was built it may be someone's own, in a pen)
+    const d = nearestPlayerDist(game, e); if (d > fd) { fd = d; far = e; }
+  }
+  if (far) far.removed = true;
+  return !!far;
+}
 function spawnTick(game) {
   const world = game.world;
   if (MP.role === 'guest') { world.spawnQueue.length = 0; return; }
@@ -623,10 +686,14 @@ function spawnTick(game) {
     const sp = world.spawnQueue.shift(), [type, x, y, z, count] = sp;
     if (type === 'villager') { spawnVillagers(game, sp); continue; }
     if (type === 'shop') { spawnShop(game, sp); continue; }
-    if (passive >= 36 || !game.settings.animals) continue;
+    if (!game.settings.animals) continue;
+    const from = [type, x, z].join();
+    if (game.entities.filter(e => e.wild === from && !e.removed && !e.dead).length > 1) continue;   // (the ones that live here are still about: no second lot of them each time someone comes back)
+    while (passive >= 36 && dropFarAnimal(game)) passive--;
+    if (passive >= 36) continue;
     for (let i = 0; i < count; i++) {
       const sx = x + randRange(-1.5, 1.5), sz = z + randRange(-1.5, 1.5);
-      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { spawnMob(game, type, sx, y, sz); passive++; }
+      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { const m = spawnMob(game, type, sx, y, sz); if (m) m.wild = from; passive++; }
     }
   }
   if (world.map === 'nether') { netherSpawnTick(game); return; }
@@ -825,6 +892,7 @@ function drawEntities(game, s, t, cam) {
     if (e.mob || e.vehicle) continue;
     const dx = e.x - cam.x, dy = e.y - cam.y, dz = e.z - cam.z;
     if (dx * dx + dz * dz > R.fogEnd * R.fogEnd) continue;
+    if ((e.type === 'item' || e.type === 'xp') && !boxInFrustum(R.planes, dx - 0.5, dy - 0.3, dz - 0.5, dx + 0.5, dy + 0.8, dz + 0.5)) continue;   // (off screen)
     gl.uniform1f(P.u.uBright, brightAt(world, e.x, e.y + 0.3, e.z, s));
     M4.identity(_eb);
     if (e.type === 'proj') { gl.uniform4f(P.u.uTint, 0, 0, 0, 0); drawProjectile(e, dx, dy, dz); continue; }

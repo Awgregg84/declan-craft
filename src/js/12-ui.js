@@ -135,7 +135,13 @@ function renderHUD(dt) {
 function slotEl(ref, cls) {
   const s = h('div', { class: 'slot' + (cls ? ' ' + cls : ''), tabindex: '0', role: 'button', 'aria-label': ref.label });
   s._ref = ref;
-  s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, e.button === 2 ? 1 : 0, e.shiftKey); moveCursorEl(); });
+  const list = ref.kind === 'creative' || ref.kind === 'book';   // (these lists are scrolled with a finger: a finger that scrolls sends no click, so only a real tap counts)
+  let tapped = false;
+  const tap = e => { if (!tapped) return; tapped = false; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, 0, e.shiftKey); moveCursorEl(); };
+  s.addEventListener('click', tap);
+  s.addEventListener('pointercancel', () => { tapped = false; });
+  s.addEventListener('pointerup', e => { if (!e.isPrimary && document.elementFromPoint(e.clientX, e.clientY) === s) tap(e); });   // (a second finger, while a thumb still rests on the glass, sends no click)
+  s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapped = list && e.pointerType === 'touch'; if (tapped) return; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, e.button === 2 ? 1 : 0, e.shiftKey); moveCursorEl(); });
   s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickSlot(ref, 0, e.shiftKey); } });
   s.addEventListener('pointerenter', e => { ui.hoverRef = ref; if (e.pointerType === 'mouse') showTip(ref, e.clientX, e.clientY); });
   s.addEventListener('pointerleave', () => { if (ui.hoverRef === ref) ui.hoverRef = null; el('tip').hidden = true; });
@@ -168,7 +174,7 @@ function showTip(ref, x, y) {
   tip.style.left = Math.min(x + 14, window.innerWidth - 200) + 'px';
   tip.style.top = Math.max(0, y - 30) + 'px';
 }
-function ingName(w) { return typeof w === 'string' ? ({ planks: 'Planks', log: 'Log', wool: 'Wool', stone: 'Cobblestone' })[w] : itemName(w); }
+function ingName(w) { return typeof w === 'string' ? ({ planks: 'Planks', log: 'Log', wool: 'Wool', stone: 'Cobblestone', cold: 'Ice or Snow Block' })[w] : itemName(w); }
 function recipeText(r) {
   const cnt = {};
   if (r.items) r.items.forEach(w => { const n = ingName(w); cnt[n] = (cnt[n] || 0) + 1; });
@@ -323,6 +329,7 @@ function fillRecipe(r) {
     if (found < 0) {
       for (const [gj, id] of taken) { pl.give(id, 1); inv.grid[gj] = null; }
       toast('You need more ingredients for ' + itemName(r.out));
+      bookSay('You need more ingredients for ' + itemName(r.out) + '. ' + recipeText(r) + '.');
       updateCraft(); refreshInv(); ui.dirty = true;
       return;
     }
@@ -331,9 +338,13 @@ function fillRecipe(r) {
     inv.grid[gi] = { id: s.id, count: 1 };
     taken.push([gi, s.id]);
   }
+  bookSay('');
   sfx('click');
   updateCraft(); ui.dirty = true; refreshInv();
 }
+/* the line under the recipes: what is missing (messages at the top of the screen are hidden behind this window) */
+const BOOK_HINT = 'Green means you have everything. ' + (IS_TOUCH ? 'Tap' : 'Click') + ' one to fill the grid.';
+function bookSay(msg) { const p = el('book-hint'); if (p) { p.textContent = msg || BOOK_HINT; p.classList.toggle('need', !!msg); const over = msg ? p.getBoundingClientRect().bottom + 14 - window.innerHeight : 0; if (over > 0) el('scr-inv').scrollTop += over; } }   // (on an iPad held upright the recipes are below the bag: scroll until the line can be seen)
 function invGrid(parent, arr, from, to, cols, opts) {
   const g = h('div', { class: 'grid', style: '--cols:' + cols });
   for (let i = from; i < to; i++) g.appendChild(slotEl(Object.assign({ arr, i, kind: 'normal' }, opts || {})));
@@ -377,7 +388,7 @@ function buildInv() {
     wrap.appendChild(g);
     wrap.addEventListener('pointerdown', e => { if (ui.cursor && e.target === wrap) { ui.cursor = null; moveCursorEl(); } });
     panel.appendChild(wrap);
-    panel.appendChild(h('p', { class: 'hint', text: 'Click an item to pick it up, then click a hotbar slot. Click the item list while holding something to throw it away.' }));
+    panel.appendChild(h('p', { class: 'hint', text: game.touchOn ? 'Tap an item to pick it up, then tap a hotbar slot. Tap the item list while holding something to throw it away.' : 'Click an item to pick it up, then click a hotbar slot. Click the item list while holding something to throw it away.' }));
     const pl = game.player, wear = h('div', { class: 'grid creative-wear', style: '--cols:9', role: 'group', 'aria-label': 'Armor and shield' });   // what you are wearing, and the shield slot
     for (let k = 0; k < 4; k++) wear.appendChild(slotEl({ arr: pl.inv, i: ARMOR_INV + k, kind: 'normal', accept: id => { const a = armorOf(id); return !!a && a.slot === k; }, label: ['Helmet', 'Chestplate', 'Leggings', 'Boots'][k] }, 'armor-slot sil' + k));
     wear.appendChild(slotEl({ arr: pl.inv, i: OFFHAND, kind: 'normal', accept: id => id === I.SHIELD, label: 'Shield' }, 'armor-slot sil4'));
@@ -444,7 +455,7 @@ function buildInv() {
     rs.sort((a, b) => canCraft(b, have) - canCraft(a, have));
     for (const r of rs) g.appendChild(slotEl({ kind: 'book', r }, canCraft(r, have) ? 'can' : 'ghost'));
     book.appendChild(g);
-    book.appendChild(h('p', { class: 'hint', text: 'Green means you have everything. Click one to fill the grid.' }));
+    book.appendChild(h('p', { class: 'hint', id: 'book-hint', role: 'status', text: BOOK_HINT }));
     root.appendChild(book);
   }
   refreshInv();
@@ -704,7 +715,7 @@ function buildHelp() {
     '<li>Stone needs a pickaxe. Iron needs a stone pickaxe. Diamonds and gold need iron.</li>' +
     '<li>Cook meat and smelt ore in a furnace.</li>' +
     '<li>Zombies burn in sunlight. Creepers hiss before they explode.</li>' +
-    '<li>Right-click TNT to light it, then run!</li>' +
+    '<li>Right-click TNT (on an iPad, tap it) to light it, then run!</li>' +
     '<li>Commands: /time set day, /weather rain (or snow, thunder, clear), /gamemode creative, /give diamond 5, /summon pig, /summon enderman, /summon boat, /locate village, /locate dungeon, /spawnpoint, /help.</li>' +
     '<li>Your world saves by itself in this browser.</li></ul></section>' +
     '<section><h3>The Nether</h3><ul>' +

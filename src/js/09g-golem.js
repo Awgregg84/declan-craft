@@ -109,3 +109,19 @@ function drawGolemRose(e, world, s, cam) {
   M4.scale(_eb, _eb, 0.42, 0.42, 0.42);
   drawMesh(itemMesh(B.POPPY), _eb);
 }
+
+/* Golems someone built are kept with the world (a village's own come back with its people). They have a list of their
+   own in the save: an older version of the game passes it by. */
+function saveGolems(game) {
+  return game.entities.filter(e => e.type === 'golem' && e.built && !e.removed && !e.dead && !e.proxy).slice(-100).map(e => ({ x: r2(e.x), y: r2(e.y), z: r2(e.z), yaw: r2(e.yaw), hp: r2(e.hp), home: e.home }));
+}
+function loadGolems(game, list) {
+  if (!Array.isArray(list)) return;
+  const num = n => typeof n === 'number' && isFinite(n);
+  for (const g of list.slice(0, 100)) {
+    if (!g || ![g.x, g.y, g.z].every(num)) continue;
+    const e = spawnMob(game, 'golem', g.x, g.y, g.z, { home: Array.isArray(g.home) && num(g.home[0]) && num(g.home[1]) ? [g.home[0], g.home[1]] : [g.x, g.z], built: true });
+    if (num(g.hp)) e.hp = clamp(g.hp, 1, MOB_DEFS.golem.hp);
+    e.yaw = e.bodyYaw = e.headYaw = num(g.yaw) ? g.yaw : 0;
+  }
+}

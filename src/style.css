@@ -23,7 +23,8 @@
   --stone-img: none;
   --dirt-img: none;
 }
-html { height: 100%; box-sizing: border-box; overflow: hidden; }
+html { height: 100%; box-sizing: border-box; overflow: hidden; touch-action: pan-x pan-y; }   /* (fingers may scroll lists, but never zoom the page: once zoomed there is no way back) */
+.planet-pick, .life-end, .dialog, .shop-list, .buddy-panel, .carn-prizes, textarea { touch-action: pan-y; }   /* (Safari asks every list that scrolls by itself) */
 body { height: 100%; margin: 0; overflow: hidden; background: var(--night); color: var(--ink); font-family: var(--font); }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -156,6 +157,8 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 #crosshair::after { top: 10px; left: 0; width: 22px; height: 2px; }
 #debug { position: absolute; left: 8px; top: max(8px, env(safe-area-inset-top, 0px)); margin: 0; font: inherit; font-size: 14px; line-height: 1.3; color: #fff; text-shadow: 2px 2px 0 #222; background: rgba(0, 0, 0, 0.35); padding: 6px 8px; white-space: pre; }
 #chat-log { position: absolute; left: 8px; bottom: calc(var(--hs) * 2.4 + 20px + env(safe-area-inset-bottom, 0px)); width: min(520px, 70vw); display: flex; flex-direction: column; gap: 2px; }
+/* (the row of small buttons is at the top right: counters go under it) */
+#hud.topbtns #hud-count, #hud.topbtns #myst-count { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px); }
 #hud.touch #chat-log { bottom: calc(var(--hs) * 2.3 + 190px + env(safe-area-inset-bottom, 0px)); width: min(360px, 60vw); }
 #chat-log div { background: rgba(0, 0, 0, 0.45); padding: 2px 6px; font-size: 15px; text-shadow: 2px 2px 0 #222; transition: opacity 1s; overflow-wrap: anywhere; }
 #chat-log.open div { opacity: 1 !important; }
@@ -164,9 +167,14 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 .falls-chars .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 136px; padding: 10px 6px; white-space: normal; }
 .falls-chars img { width: 56px; height: 56px; image-rendering: pixelated; }
 .falls-chars small { font-size: 12px; opacity: 0.85; line-height: 1.2; }
+#qscore { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 4px 12px; background: rgba(0, 0, 0, 0.55); color: #fff; font: 600 18px "Pixelify Sans", monospace; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+/* (with the row of small buttons at the top right there is no room beside it: the building plan and the score go under it, and on an iPad held upright under the quest too) */
+#hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 72px); }
+@media (max-width: 900px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 106px); } }
+@media (max-width: 520px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 142px); width: max-content; max-width: 94vw; white-space: normal; text-align: center; } }
 #plan-hud { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 4px 12px; background: rgba(10, 12, 24, 0.6); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; white-space: nowrap; }
 #plan-pic { width: 100%; height: auto; max-height: 34vh; background: #e8dfc4; border-radius: 6px; }
-#big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; white-space: nowrap; }
+#big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; width: max-content; max-width: 96vw; text-align: center; line-height: 1.1; }
 #big-text.pop { animation: bigpop 0.9s ease-out; }
 @keyframes bigpop { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0.2; } 30% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @media (max-width: 700px) { #big-text { font-size: 64px; } }
@@ -235,6 +243,7 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 .side-btns .btn { font-size: 15px; padding: 0.3em 0.7em; min-height: 40px; }
 .book { touch-action: pan-y; overscroll-behavior: contain; max-height: min(70vh, 520px); overflow-y: auto; max-width: calc(var(--s) * 5 + var(--s) * 0.56 + 12px); }
 .book .hint { max-width: calc(var(--s) * 5); }
+.book .hint.need { position: sticky; bottom: 0; z-index: 2; padding: 4px 0; box-shadow: 0 20px 0 var(--panel); background: var(--panel); color: #8a1f1f; font-weight: 600; }   /* (what is missing for the recipe you tapped: always in sight) */
 .book .grid { --cols: 5; }
 .search { font: inherit; font-size: 16px; padding: 6px 8px; border: 2px solid #000; background: #fff; color: #222; width: 100%; }
 .creative-grid { touch-action: pan-y; overscroll-behavior: contain; max-height: calc(var(--s) * 5.2); overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
@@ -278,7 +287,8 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .sign-board { display: flex; flex-direction: column; gap: 6px; width: min(420px, 100%); padding: 14px; background: #b8945a; border: 3px solid #5a3a1a;
   box-shadow: inset 0 0 0 3px #d8b47a; }
 .sign-line { font: inherit; font-size: 22px; text-align: center; padding: 6px 8px; min-height: 44px; color: #1e140a; background: rgba(255, 246, 220, 0.55); border: 2px solid #7a5a32; outline: none; }
-#effects { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 34px); display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+#hud-left { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 34px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }   /* (the quest, and the potion effects under it) */
+#effects { display: flex; flex-direction: column; gap: 4px; }
 .fx-row { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 4px; background: rgba(0, 0, 0, 0.45); font-size: 15px; text-shadow: 2px 2px 0 #222; }
 .fx-row img { width: 22px; height: 22px; image-rendering: pixelated; }
 .fx-row.bad { color: #ffb0b0; }
@@ -302,12 +312,14 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
   border: 2px solid rgba(255, 255, 255, 0.55); color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-shadow: 1px 1px 0 #000;
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; padding: 0;
 }
+#touch.few #joy, #touch.few .tb:not(#tb-inv):not(#tb-pause) { display: none; }
 #touch .tb.on { background: rgba(255, 255, 255, 0.4); }
 #touch .tb.small { position: static; width: 50px; height: 50px; font-size: 13px; }
 .tb-top { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: max(10px, env(safe-area-inset-top, 0px)); display: flex; gap: 8px; pointer-events: none; }
 @media (max-width: 520px) {   /* (a phone held upright: the row of small buttons must stay clear of the room code on the left) */
   #touch .tb.small { width: 44px; height: 44px; font-size: 11px; }
   .tb-top { gap: 4px; }
+  #hud.topbtns #hud-count, #hud.topbtns #myst-count { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); }
 }
 #tb-jump { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
 #tb-sneak { right: calc(max(18px, env(safe-area-inset-right, 0px)) + 80px); bottom: calc(var(--hs) * 2.3 + 30px + env(safe-area-inset-bottom, 0px)); }
@@ -378,7 +390,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 #net-wait { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); padding: 8px 14px; background: rgba(0, 0, 0, 0.6); font-size: 18px; text-shadow: 2px 2px 0 #222; pointer-events: none; }
 #nametags { position: absolute; top: 0; left: 0; right: 0; bottom: 0; inset: 0; pointer-events: none; overflow: hidden; }
 .nametag { position: absolute; left: 0; top: 0; padding: 1px 6px; font-size: 15px; background: rgba(0, 0, 0, 0.42); color: #fff; white-space: nowrap; text-shadow: 1px 1px 0 #222; will-change: transform; }
-.dialog { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 40; width: min(440px, calc(100% - 24px));
+.dialog { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 80; width: min(440px, calc(100% - 24px));
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; background: rgba(12, 14, 26, 0.94); border: 2px solid #000;
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.5); text-align: center; }
 .dialog img { width: 56px; height: 56px; image-rendering: pixelated; border: 2px solid #111; }
@@ -448,7 +460,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .race-info { margin: 0; font-size: 16px; }
 .race-info.no { color: #a02020; font-weight: bold; }
 .race-ai { display: flex; align-items: center; gap: 8px; font-size: 17px; }
-.race-n { min-width: 44px; min-height: 44px; font: inherit; font-size: 20px; font-weight: bold; cursor: pointer; background: #fff; border: 2px solid #000; border-radius: 6px; }
+.race-n { min-width: 44px; min-height: 44px; font: inherit; font-size: 20px; font-weight: bold; cursor: pointer; background: #fff; color: #111; border: 2px solid #000; border-radius: 6px; }
 .race-n.on { background: #ffd24a; border-color: #2d4ab8; }
 .race-go:disabled { opacity: 0.5; cursor: default; }
 .race-go { grid-template-columns: 1fr; text-align: center; font-size: 20px; font-weight: bold; }
@@ -464,7 +476,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .buddy-color { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #000; cursor: pointer; }
 .buddy-color.on { outline: 4px solid #2d4ab8; outline-offset: 2px; }
 /* quests: the one you are on (top left), and the marks over people's heads */
-#quest-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 40px); max-width: min(46vw, 420px); padding: 4px 10px; background: rgba(40, 30, 10, 0.7); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; color: #ffe9a0; pointer-events: none; }
+#quest-hud { margin-top: 6px; max-width: min(46vw, 420px); padding: 4px 10px; background: rgba(40, 30, 10, 0.7); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; color: #ffe9a0; pointer-events: none; }
 #quest-hud.done { background: rgba(20, 60, 30, 0.75); color: #b8ffb0; }
 #quest-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .quest-mark { position: absolute; left: 0; top: 0; font-size: 34px; font-weight: bold; color: #ffd92a; text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; will-change: transform; }
@@ -472,6 +484,9 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 
 /* the carnival: what is going on (top left, under a quest), the strength tester's bar, and the prize stall */
 #carn-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 78px); max-width: min(60vw, 520px); padding: 4px 10px; background: rgba(90, 20, 30, 0.75); color: #fff2c0; border-radius: 8px; font-size: 16px; pointer-events: none; }
+/* (on an iPad the chat reaches up to here: the strip goes to the right, under the small buttons) */
+#hud.topbtns #carn-hud { left: auto; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px); max-width: 48vw; }
+@media (min-width: 901px) { #hud.topbtns #plan-hud:not([hidden]) ~ #carn-hud { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 106px); } }   /* (under the line of a building plan, when there is one) */
 #carn-hud[hidden], #carn-meter[hidden] { display: none; }
 #carn-meter { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; width: 30px; height: min(46vh, 300px); transform: translateY(-50%); border: 3px solid #fff; border-radius: 8px; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
 #carn-meter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10%; background: rgba(255, 210, 60, 0.45); border-bottom: 2px dashed #ffd23a; }
@@ -479,4 +494,4 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 .carn-prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 46vh; overflow-y: auto; }
 .carn-prize { padding: 8px; min-height: 44px; font: inherit; font-size: 15px; cursor: pointer; border: 2px solid #8a5a2a; border-radius: 8px; background: #fff6dc; color: #222; }
 .carn-prize:disabled { opacity: 0.45; cursor: default; }
-@media (max-width: 520px) { #quest-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 62px); max-width: 70vw; } #carn-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 100px); max-width: 80vw; } }
+@media (max-width: 520px) { #quest-hud { margin-top: 28px; max-width: 70vw; } #hud.topbtns #quest-hud { margin-top: 62px; } #carn-hud { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 100px); max-width: 80vw; } }

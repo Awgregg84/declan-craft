@@ -5,8 +5,9 @@ function impulse(ctx, secs, decay) {
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
   return buf;
 }
+/* (Safari on an iPad also has the state 'interrupted', after a call or Siri) */
 function initAudio() {
-  if (AUDIO.ctx) { if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {}); return; }
+  if (AUDIO.ctx) { if (AUDIO.ctx.state !== 'running' && AUDIO.ctx.state !== 'closed') AUDIO.ctx.resume().catch(() => {}); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -15,7 +16,7 @@ function initAudio() {
   const ctx = AUDIO.ctx;
   AUDIO.master = ctx.createGain(); AUDIO.master.gain.value = AUDIO.volume; AUDIO.master.connect(ctx.destination);
   AUDIO.sfx = ctx.createGain(); AUDIO.sfx.gain.value = 0.9; AUDIO.sfx.connect(AUDIO.master);
-  AUDIO.music = ctx.createGain(); AUDIO.music.gain.value = 0.28;
+  AUDIO.music = ctx.createGain(); AUDIO.music.gain.value = AUDIO.musicOn ? 0.28 : 0;
   const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, 3, 2.4);
   const wet = ctx.createGain(); wet.gain.value = 0.55;
   AUDIO.music.connect(AUDIO.master); AUDIO.music.connect(wet); wet.connect(verb); verb.connect(AUDIO.master);
@@ -24,6 +25,7 @@ function initAudio() {
   AUDIO.noise = buf;
   scheduleMusic(6);
 }
+function setMusic(on) { AUDIO.musicOn = on; if (AUDIO.music) AUDIO.music.gain.setTargetAtTime(on ? 0.28 : 0, AUDIO.ctx.currentTime, 0.1); }   // (the notes already on their way go quiet too)
 function setVolume(v) { AUDIO.volume = v; if (AUDIO.master) AUDIO.master.gain.value = v; }
 function out(pan, dest) {
   const ctx = AUDIO.ctx;
@@ -32,7 +34,7 @@ function out(pan, dest) {
 }
 function nz(o) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + (o.when || 0), dur = o.dur || 0.12;
-  const src = ctx.createBufferSource(); src.buffer = AUDIO.noise;
+  const src = ctx.createBufferSource(); src.buffer = AUDIO.noise; src.loop = true;   // (the recording is one second long: a longer sound goes round again)
   const fl = ctx.createBiquadFilter(); fl.type = o.type || 'bandpass'; fl.Q.value = o.q || 1;
   fl.frequency.setValueAtTime(o.f || 1000, t);
   if (o.fEnd) fl.frequency.exponentialRampToValueAtTime(o.fEnd, t + dur);

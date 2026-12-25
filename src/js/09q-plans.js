@@ -6,15 +6,16 @@
 
 /* each plan is made of [x, y, z, block] from where it starts: x to the right, z away from you, y up */
 function planShape(make) {
-  const m = new Map();
+  const m = new Map(), room = [];
   const S = {
     put(x, y, z, id) { m.set(x + ',' + y + ',' + z, [x, y, z, id]); },
     box(x1, y1, z1, x2, y2, z2, id) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) S.put(x, y, z, id); },
     walls(x1, y1, z1, x2, y2, z2, id) { S.box(x1, y1, z1, x2, y2, z1, id); S.box(x1, y1, z2, x2, y2, z2, id); S.box(x1, y1, z1, x1, y2, z2, id); S.box(x2, y1, z1, x2, y2, z2, id); },
     clear(x1, y1, z1, x2, y2, z2) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) m.delete(x + ',' + y + ',' + z); },
+    room(x1, y1, z1, x2, y2, z2) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) room.push([x, y, z, B.AIR]); },   // the space inside: the ground (a hillside) has to be dug out of it
   };
   make(S);
-  return Array.from(m.values()).sort((a, b) => a[1] - b[1]);
+  return { blocks: Array.from(m.values()).sort((a, b) => a[1] - b[1]), room: room.filter(b => !m.has(b.slice(0, 3).join())) };
 }
 const PLANS = [
   { key: 'snowman', name: 'Snowman', make: S => { S.put(0, 0, 1, B.SNOW); S.put(0, 1, 1, B.SNOW); S.put(0, 2, 1, B.PUMPKIN); } },
@@ -51,6 +52,7 @@ const PLANS = [
       if (k === 3) S.box(-1, 7, -1, 1, 7, 7, B.BRICKS); else for (const z of [0, 6]) S.box(-3 + k, 4 + k, z, 3 - k, 4 + k, z, B.OAK_PLANKS);
     }
     S.put(0, 1, 3, B.CRAFTING_TABLE); S.put(-2, 1, 5, B.TORCH);
+    S.room(-2, 1, 1, 2, 3, 5); S.room(0, 1, 0, 0, 2, 0);
   } },
   { key: 'treehouse', name: 'Treehouse', make: S => {
     S.box(0, 0, 3, 0, 5, 3, B.OAK_LOG);
@@ -90,17 +92,17 @@ const PLANS = [
     S.clear(-1, 1, 0, 1, 3, 0);
   } },
   // (a Nether portal's frame: ten obsidian. When the last block goes in, it lights by itself)
-  { key: 'portal', name: 'Nether Portal', make: S => { S.box(0, 0, 1, 1, 0, 1, B.OBSIDIAN); S.box(0, 4, 1, 1, 4, 1, B.OBSIDIAN); S.box(-1, 1, 1, -1, 3, 1, B.OBSIDIAN); S.box(2, 1, 1, 2, 3, 1, B.OBSIDIAN); } },
+  { key: 'portal', name: 'Nether Portal', make: S => { S.box(0, 0, 1, 1, 0, 1, B.OBSIDIAN); S.box(0, 4, 1, 1, 4, 1, B.OBSIDIAN); S.box(-1, 1, 1, -1, 3, 1, B.OBSIDIAN); S.box(2, 1, 1, 2, 3, 1, B.OBSIDIAN); S.room(0, 1, 1, 1, 3, 1); } },
 ];
-for (const p of PLANS) p.blocks = planShape(p.make);
+for (const p of PLANS) Object.assign(p, planShape(p.make));
 
 /* the plan being built: { key, x, y, z, rot, dim } (rot: which way it faces, 0-3) */
 const PLAN = { cur: null, done: 0, total: 0, checkT: 0, list: null, mesh: null, dirty: false, ox: 0, oy: 0, oz: 0 };
-function planAt(p) {   // its blocks in the world: [x, y, z, id]
+function planAt(p, part) {   // its blocks (or the 'room' inside it) in the world: [x, y, z, id]
   const plan = PLANS.find(q => q.key === p.key);
   if (!plan) return [];
   const f = [[0, -1], [-1, 0], [0, 1], [1, 0]][p.rot & 3], r = [-f[1], f[0]];   // forward, and to the right
-  return plan.blocks.map(([x, y, z, id]) => [p.x + r[0] * x + f[0] * z, p.y + y, p.z + r[1] * x + f[1] * z, id]);
+  return plan[part || 'blocks'].map(([x, y, z, id]) => [p.x + r[0] * x + f[0] * z, p.y + y, p.z + r[1] * x + f[1] * z, id]);
 }
 /* has this spot got the right block? (any planks for planks, any wool for wool...) */
 function planOK(w, b) {
@@ -110,8 +112,17 @@ function planOK(w, b) {
   for (const k of ['planks', 'log']) if (TAGS[k].includes(want) && TAGS[k].includes(have)) return true;
   return want === B.GLOWSTONE && have === B.JACK_O_LANTERN;
 }
+/* is something in the way in the space inside? (in a house only the ground is: what you put in there yourself is
+   fine. A portal has to be empty, or it can't light) */
+const PLAN_GROUND = [B.STONE, B.SANDSTONE, B.NETHERRACK, B.MOON_ROCK, B.MARS_ROCK];
+function planBlocked(w, b) {
+  const have = w.getBlock(b[0], b[1], b[2]);
+  if (PLAN.cur.key === 'portal') return !REPLACEABLE[have] && have !== B.NETHER_PORTAL;
+  return PLAN_GROUND.includes(have) || BLOCKS[have].tool === 'shovel';
+}
 function setPlan(p) {
   PLAN.cur = p; PLAN.list = p ? planAt(p).filter(b => b[3] !== B.AIR) : null; PLAN.checkT = 0; PLAN.done = 0; PLAN.seen = false; PLAN.total = PLAN.list ? PLAN.list.length : 0;
+  PLAN.room = p ? planAt(p, 'room') : null;
   PLAN.dirty = true; PLAN.shown = false;
   el('plan-hud').hidden = !p;
 }
@@ -123,6 +134,10 @@ function planTick(game, dt) {
   if ((PLAN.checkT -= dt) > 0) return;
   PLAN.checkT = 0.5;
   const w = game.world;
+  if (PLAN.list.some(b => w.getBlock(b[0], b[1], b[2]) === B.UNLOADED)) {   // (you are too far away to see it: it stays as it was)
+    if (!PLAN.seen) el('plan-hud').textContent = PLANS.find(q => q.key === p.key).name;
+    return;
+  }
   let n = 0, bad = 0;
   for (const b of PLAN.list) {
     const ok = planOK(w, b), wrong = !ok && !REPLACEABLE[w.getBlock(b[0], b[1], b[2])];   // (wrong: something else is in the way)
@@ -132,12 +147,18 @@ function planTick(game, dt) {
     b.ok = ok; b.bad = wrong;
     if (b.bad) bad++;
   }
+  for (const b of PLAN.room) {
+    const wrong = planBlocked(w, b);
+    if (wrong !== !!b.bad) PLAN.dirty = true;
+    b.bad = wrong;
+    if (wrong) bad++;
+  }
   if (PLAN.dirty) { PLAN.dirty = false; planMesh(); }
   PLAN.seen = true;
   PLAN.done = n;
   const plan = PLANS.find(q => q.key === p.key);
   el('plan-hud').textContent = plan.name + ': ' + n + ' of ' + PLAN.total + ' blocks' + (bad ? ' (' + bad + ' in red to break)' : '');
-  if (n >= PLAN.total) {   // finished!
+  if (n >= PLAN.total && !bad) {   // finished!
     const c = PLAN.list.reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], [0, 0, 0]).map(v => v / PLAN.total);
     partyEffect(c[0], c[1] + 1, c[2]);
     sfx('levelUpBig');
@@ -147,6 +168,7 @@ function planTick(game, dt) {
     game.stats.plans = (game.stats.plans || 0) + 1;
     if (p.key === 'portal') {   // the portal lights up by itself (no flint and steel needed)
       const f = [[0, -1], [-1, 0], [0, 1], [1, 0]][p.rot & 3];
+      for (const b of PLAN.room) if (w.getBlock(b[0], b[1], b[2]) !== B.AIR && w.getBlock(b[0], b[1], b[2]) !== B.NETHER_PORTAL) w.setBlock(b[0], b[1], b[2], B.AIR, 0, true);   // (tall grass in the opening)
       if (lightPortalAt(game, p.x + f[0], p.y + 1, p.z + f[1])) { sfx('portalLight', p.x + f[0] + 0.5, p.y + 1.5, p.z + f[1] + 0.5); toast('The portal lights up! Stand in it for a moment to go to the Nether.', 5); }
     }
     setPlan(null);
@@ -180,6 +202,7 @@ function planMesh() {
     else if (isCubeItem(b[3])) planCube(b[1] === low ? mbs.low : mbs.rest, x, y, z, b[3], 7.84, 0, 15.68);
     else planCross(b[1] === low ? mbs.low : mbs.rest, x, y, z, b[3]);
   }
+  for (const b of PLAN.room) if (b.bad) planCube(mbs.bad, (b[0] - ox) * 16 + 8, (b[1] - oy) * 16, (b[2] - oz) * 16 + 8, B.GLASS, 8.32, -0.32, 16.32);
   const m = PLAN.mesh || (PLAN.mesh = {});
   for (const k in mbs) m[k] = mbs[k].build(m[k]);
   PLAN.ox = ox; PLAN.oy = oy; PLAN.oz = oz; PLAN.shown = true;
@@ -234,11 +257,13 @@ function planTurn(d) { PLANUI.page = clamp(PLANUI.page + d, 0, PLANS.length - 1)
 function planHere(all) {
   const pl = game.player, plan = PLANS[PLANUI.page], rot = ((Math.round(pl.yaw / (Math.PI / 2)) % 4) + 4) % 4, f = [[0, -1], [-1, 0], [0, 1], [1, 0]][rot];
   const p = { key: plan.key, x: Math.floor(pl.x) + f[0] * 2, y: Math.floor(pl.y + 0.01), z: Math.floor(pl.z) + f[1] * 2, rot, dim: game.dim };
+  if (planAt(p).some(b => b[3] !== B.AIR && b[1] >= WH)) { closePlans(); toast('It is too high up here for this one. Try lower down.', 4); return; }   // (its top would be above the top of the world)
   setPlan(p);
   closePlans();
   if (all) {   // (Creative) build the lot at once
     const w = game.world;
     for (const b of PLAN.list) if (!planOK(w, b)) w.setBlock(b[0], b[1], b[2], b[3], 0, true);
+    for (const b of PLAN.room) if (planBlocked(w, b) && !w.tiles.has(tileKey(b[0], b[1], b[2]))) w.setBlock(b[0], b[1], b[2], B.AIR, 0, true);
     sfx('place_stone');
   } else toast('Put blocks where the outline is: the bright layer first!', 4);
 }

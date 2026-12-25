@@ -60,6 +60,7 @@ function shopApply(pl, sell, it) {
 
 /* ---- the store screen ---- */
 function openShop(e) {
+  if (!game.player.alive) return;
   if (ui.inv) closeInv();
   game.releasePointer();
   ui.inv = { kind: 'shop', villager: e, tab: 0, els: [], grid: null, out: null, n: 0, book: false, search: '' };

@@ -12,7 +12,7 @@
     <pre id="debug" hidden></pre>
     <div id="nametags" aria-hidden="true"></div>
     <div id="room-badge" hidden></div>
-    <div id="effects" aria-live="polite"></div>
+    <div id="hud-left"><div id="effects" aria-live="polite"></div></div>
     <div id="net-wait" role="status" hidden></div>
     <div id="chat-log" aria-live="polite"></div>
     <div id="toast" role="status"></div>
@@ -101,6 +101,7 @@
 
   <section id="scr-pause" class="screen dim" aria-label="Game menu" hidden>
     <h2 class="scr-h">Game Menu</h2>
+    <p class="tip" id="pause-save" role="alert" style="color: #ffff55" hidden></p>
     <div class="menu">
       <button type="button" class="btn big" id="btn-resume">Back to Game</button>
       <button type="button" class="btn big" id="btn-mode">Game Mode: Survival</button>

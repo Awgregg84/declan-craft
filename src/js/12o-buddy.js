@@ -16,7 +16,7 @@ const BUDDY_SPARK = [5, 2, 4, 1, 3, 0];   // (which sparkle goes with each colou
 const BUDDY_LEVELS = [0, 60, 180, 400, 800];   // what it takes to be level 1, 2, 3, 4 and 5
 const BUDDY_POWERS = ['Lights up dark places, and keeps you company', 'Warns you when a monster is near, and knows the way home', 'Brings things lying on the ground over to you', 'Mends your hearts little by little, and catches you when you fall', 'Dazzles monsters that come too close'];
 const BUDDY_CHAT = ['What shall we build today, %?', 'I like it here.', 'You are doing really well, %!', 'Ooh, what is over there?', 'I am right beside you.', 'This is fun!', 'Have you had something to eat, %?', 'I wonder what is under that hill.'];
-const BUD = { x: 0, y: 0, z: 0, set: false, sayT: 50, warnT: 0, scanT: 0, healT: 0, zapT: 0, xpT: 0, saveT: 0, mined: -1, kills: -1, crafted: -1, hp: 20, hurtAt: -99, caught: false, dirty: false, level: 0 };
+const BUD = { x: 0, y: 0, z: 0, set: false, sayT: 50, warnT: 0, scanT: 0, healT: 0, zapT: 0, xpT: 0, saveT: 0, mined: -1, kills: -1, crafted: -1, hp: 20, hurtAt: -99, caught: false, safe: null, dirty: false, level: 0 };
 function buddy() {
   let b = PROFILE.buddy;
   if (!b || typeof b !== 'object') b = PROFILE.buddy = { on: 1, c: randInt(0, BUDDY_COLORS.length - 1), xp: 0, name: '' };
@@ -114,11 +114,28 @@ function buddyTick(game, dt) {
     if (!pl.onGround && pl.fallDist > 4.5 && !pl.flying && !pl.riding && !pl.chute && game.mode === 'survival') {
       pl.partyT = Math.max(pl.partyT || 0, 0.8); pl.vy = Math.max(pl.vy, -8);
       if (!BUD.caught) { BUD.caught = true; buddySay('Got you!', true); sfx('buddyChirp', BUD.x, BUD.y, BUD.z); }
-    } else if (pl.onGround) BUD.caught = false;
+      // out of the bottom of a world with nothing under it (a sky island): back to where you last stood on firm ground
+      if (pl.y < 0 && BUD.safe && BUD.safe.w === w) {
+        const s = BUD.safe, firm = solidGround(w.getBlock(Math.floor(s.x), Math.floor(s.y - 0.5), Math.floor(s.z)));
+        [pl.x, pl.y, pl.z] = firm ? [s.x, s.y + 0.05, s.z] : landNear(w, s.x, s.y, s.z, 0, [0, 1, 2, 3, 4, 6]) || game.spawnPos();
+        pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
+        toast(buddyName() + ' carried you back up!', 3);
+      }
+    } else if (pl.onGround) {
+      BUD.caught = false;
+      if (!pl.riding && !CARN.seat && solidGround(w.getBlock(Math.floor(pl.x), Math.floor(pl.y - 0.5), Math.floor(pl.z)))) BUD.safe = { w, x: pl.x, y: pl.y, z: pl.z };
+    }
   }
   // 3: things on the ground come over (things lying about are each player's own, so this is the same for a guest)
-  if (lvl >= 3) for (const e of game.entities) if (e.type === 'item' && !e.removed && e.pickup <= 0 && !(e.reel > 0) && Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) < 6) e.reel = 0.6;
+  // But not what you threw away on purpose, nor what has no room in your bag; and it gives up after a few tries on
+  // something it can't get to you (behind glass, say), until you have been away and come back.
+  if (lvl >= 3) for (const e of game.entities) {
+    if (e.type !== 'item' || e.removed || e.thrown || e.pickup > 0 || e.reel > 0) continue;
+    if (Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) >= 6) e.pulls = 0;
+    else if ((e.pulls | 0) < 5 && buddyFits(pl, e)) { e.pulls = (e.pulls | 0) + 1; e.reel = 0.6; }
+  }
 }
+const buddyFits = (pl, e) => (e.dmg || e.tag ? pl.inv.slice(0, 36).some(s => !s) : pl.room(e.id) > 0);
 function buddyDazzle(e) { e.frozen = Math.max(e.frozen || 0, 3); e.stun = 3; e.fuse = 0; }
 /* (the host) a guest's helper dazzled a monster */
 function buddyZapMsg(game, r, m) {
@@ -163,7 +180,8 @@ function openBuddyMenu() {
     const b = buddy(), lvl = buddyLevel(), next = BUDDY_LEVELS[lvl], pl = game.player;
     root.textContent = '';
     const box = h('div', { class: 'panel buddy-panel' });
-    box.appendChild(h('h3', { text: buddyName() + ', your helper' }));
+    const head = h('h3', { text: buddyName() + ', your helper' });
+    box.appendChild(head);
     box.appendChild(h('p', { class: 'race-info', id: 'buddy-level', text: 'Level ' + lvl + ' of 5' + (next ? ': ' + Math.floor(b.xp - BUDDY_LEVELS[lvl - 1]) + ' of ' + (next - BUDDY_LEVELS[lvl - 1]) + ' to the next level' : ': all grown up!') }));
     const bar = h('div', { class: 'buddy-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(next ? Math.round((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100) : 100) });
     bar.appendChild(h('i', { style: 'width:' + (next ? clamp((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100, 0, 100) : 100) + '%;background:' + buddyHex() }));
@@ -174,7 +192,7 @@ function openBuddyMenu() {
     const nameRow = h('label', { class: 'buddy-name' });
     nameRow.appendChild(h('span', { text: 'Its name:' }));
     const inp = h('input', { type: 'text', id: 'buddy-name', maxlength: '12', value: b.name, placeholder: 'Glim', autocomplete: 'off' });
-    inp.addEventListener('change', () => { b.name = cleanName(inp.value).slice(0, 12); saveProfile(); draw(); });
+    inp.addEventListener('change', () => { b.name = inp.value = cleanName(inp.value).slice(0, 12); saveProfile(); head.textContent = buddyName() + ', your helper'; });   // (the page is not drawn anew: the button being tapped would be gone before its click came)
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
     nameRow.appendChild(inp);
     box.appendChild(nameRow);

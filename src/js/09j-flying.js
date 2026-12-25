@@ -21,8 +21,8 @@ function groundUnder(w, x, y, z) {
   }
   return -1;
 }
-/* is this a flying car, a broom, a plane or a rocket up in the air? (saved, it is kept on the ground below, and its rider beside it) */
-const aloft = (w, v) => (isFlyer(v) || isPlane(v) || v.type === 'rocket') && !SOLID[w.getBlock(Math.floor(v.x), Math.floor(v.y + 0.01) - 1, Math.floor(v.z))];
+/* is this a flying car, a broom, a plane or a rocket up in the air? (saved, it is kept on the ground below, and its rider beside it. With only its middle past an edge it still stands there) */
+const aloft = (w, v) => (isFlyer(v) || isPlane(v) || v.type === 'rocket') && !SOLID[w.getBlock(Math.floor(v.x), Math.floor(v.y + 0.01) - 1, Math.floor(v.z))] && boxFree(w, v.x, v.y - 0.1, v.z, v.w - 0.01, 0.09);
 
 function flyStep(game, e, dt) {
   const w = game.world, pl = game.player, F = FLYERS[e.type], me = e.rider === 'me', broom = !!F.hover, saucer = e.type === 'saucer';   // (a broom and a saucer both hover)
@@ -43,9 +43,15 @@ function flyStep(game, e, dt) {
     if (!me) tvy = -2;   // nobody on board: it floats down
     else if (!sp && !up && !down) tvy = Math.sin(e.age * 2.2) * 0.25;   // hovering, bobbing a little
     if (e.y > WH + 48) tvy = Math.min(tvy, 0);   // (high enough)
+    const race = saucer && me && RACE && RACE.me.in && RACE.state === 'run' ? RACE : null;
+    // racing in the saucer: after a jump it sinks back to the track, unless you fly up yourself (or it would meet the hill above the tunnel)
+    if (race && !race.me.fin && !up && pitch < 0.15 && e.y > race.tr.pts[((Math.floor(race.me.d) % race.tr.N) + race.tr.N) % race.tr.N][2] + 2.5) tvy = Math.min(tvy, -4);
     e.vx += (-Math.sin(e.yaw) * cp * sp - e.vx) * k; e.vz += (-Math.cos(e.yaw) * cp * sp - e.vz) * k;
     e.vy += (tvy - e.vy) * Math.min(1, dt * 3);
+    const vx = e.vx, vz = e.vz, hv = Math.hypot(vx, vz);
     moveEntity(w, e, e.vx * dt, e.vy * dt, e.vz * dt);
+    // racing in the saucer: it hops up a one-block step (a ramp on the track), as the cars do
+    if (race && e.collidedH && sp > 0.5 && hv > 0.01 && boxFree(w, e.x + vx / hv * 0.35, e.y + 1.05, e.z + vz / hv * 0.35, e.w, e.h)) { const s = Math.max(hv, 2.5) / hv; e.vx = vx * s; e.vz = vz * s; e.vy = Math.max(e.vy, 5); e.onGround = false; }
     if (e.onGround && !up) { e.flying = false; e.vy = 0; sfx(saucer ? 'saucerHum' : broom ? 'broomWhoosh' : 'flycarLand', e.x, e.y, e.z, 0.6); }   // touched down
     e.onGround = false; e.fallDist = 0;
     e.slope = lerp(e.slope || 0, sp ? clamp(pitch * Math.sign(sp), -0.6, 0.6) : 0, Math.min(1, dt * 3));
@@ -78,7 +84,7 @@ function flySounds(e, sp) {
 /* the rider in the air can't just step out: Sneak takes it down instead (and gets out once it has landed) */
 function flyControls(game, pl, v, fx, fz, inp) {
   v.up = !!inp.jump; v.down = !!inp.sneak && !!v.flying;
-  if (inp.sneak && !pl.sneakHeld && !v.flying) { pl.sneakHeld = true; dismountVehicle(game); return; }
+  if (inp.sneak && !pl.sneakHeld && !v.flying) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
   pl.sneakHeld = !!inp.sneak;
   v.ctrlX = fx; v.ctrlZ = fz;
 }

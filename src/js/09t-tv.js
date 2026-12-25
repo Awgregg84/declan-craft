@@ -239,24 +239,29 @@ SPECIAL_DRAW[B.BOARD] = (w, x, y, z, data, s, t, cam) => {
   if (layer >= 0) drawDyn(layer, _bd, 0, 0, 1, 1, bright);
 };
 /* the coloring screen */
-const BOARDUI = { x: 0, y: 0, z: 0, open: false, px: null, pic: 0, color: 4, tool: 'brush', painting: false, newPic: 0 };
+const BOARDUI = { x: 0, y: 0, z: 0, open: false, px: null, pic: 0, color: 4, tool: 'brush', painting: false, newPic: 0, was: '', wasPic: 0 };
 function openBoard(x, y, z) {
   const w = game.world, t = boardTile(w, x, y, z);
   if (ui.inv) closeInv();
   game.releasePointer();
   Object.assign(BOARDUI, { x, y, z, open: true, px: (t ? t.px : BOARD_BLANK).split(''), pic: t ? t.pic : 1, newPic: 0 });
+  BOARDUI.was = BOARDUI.px.join(''); BOARDUI.wasPic = BOARDUI.pic;
   game.uiOpen = true;
   buildBoardUI();
   showScreen('scr-board');
 }
+/* only the squares that were changed (px, against was) go onto the board as it is now, so nobody's coloring is wiped */
+const boardMerge = (now, px, was) => Array.from(now, (c, i) => (px[i] !== was[i] ? px[i] : c)).join('');
 function closeBoard() {
   if (!BOARDUI.open) return;
   BOARDUI.open = false; BOARDUI.painting = false;
-  const { x, y, z } = BOARDUI, px = BOARDUI.px.join('');
-  if (game.world && game.world.getBlock(x, y, z) === B.BOARD) {
-    setBoard(game.world, x, y, z, px, BOARDUI.pic);
-    if (MP.role === 'guest') MP.send({ t: 'board', x, y, z, px, pic: BOARDUI.pic });
-    else if (MP.role === 'host') MP.broadcast({ t: 'board', x, y, z, px, pic: BOARDUI.pic, we: MP.we });
+  const { x, y, z, pic, was, wasPic } = BOARDUI, now = game.world && boardTile(game.world, x, y, z);
+  let px = BOARDUI.px.join(''), on;
+  if (game.world && game.world.getBlock(x, y, z) === B.BOARD && (!now || px !== was || pic !== wasPic)) {   // (only looked at it: leave it be, a friend may have colored it meanwhile)
+    if (wasPic === pic && (!now || now.pic === pic)) { on = now ? now.px : was; px = boardMerge(on, px, was); }
+    setBoard(game.world, x, y, z, px, pic);
+    if (MP.role === 'guest') MP.send({ t: 'board', x, y, z, px, pic, on });   // (on: the picture it was painted onto, so the host can tell which squares are ours)
+    else if (MP.role === 'host') MP.broadcast({ t: 'board', x, y, z, px, pic, we: MP.we });
   }
   game.uiOpen = false;
   showScreen(null);

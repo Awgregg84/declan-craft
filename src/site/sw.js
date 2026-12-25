@@ -16,19 +16,27 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-function networkFirst(req, key) {
+/* (the answer only counts once all of it is here: on weak internet the page may start to come and then hardly move,
+   or break off, and then the saved copy is the one to use) */
+function networkFirst(req, key, e) {
   return new Promise(resolve => {
     let settled = false;
     const done = r => { if (!settled) { settled = true; resolve(r); } };
     const saved = () => caches.match(key);
     const timer = setTimeout(() => saved().then(r => { if (r) done(r); }), 4000);
-    fetch(req).then(res => {
-      if (res.ok || res.type === 'opaqueredirect') {
-        clearTimeout(timer);
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
-        done(res);
-      } else saved().then(r => { clearTimeout(timer); done(r || res); });
+    const all = fetch(req).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        return res.clone().blob().then(() => {
+          clearTimeout(timer);
+          done(res);
+          return caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {});   // (also when the saved copy was used: the next start has the new one)
+        }, () => saved().then(r => { clearTimeout(timer); done(r || res); }));
+      }
+      if (res.type === 'opaqueredirect') { clearTimeout(timer); done(res); }
+      else return saved().then(r => { clearTimeout(timer); done(r || res); });
     }, () => saved().then(r => { clearTimeout(timer); done(r || Response.error()); }));
+    e.waitUntil(all);
   });
 }
 
@@ -44,6 +52,6 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (OTHERS.some(d => req.url.startsWith(d))) return;
-  if (url.origin === self.location.origin) e.respondWith(networkFirst(req, req.mode === 'navigate' ? './' : req));
+  if (url.origin === self.location.origin) e.respondWith(networkFirst(req, req.mode === 'navigate' ? './' : req, e));
   else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') e.respondWith(cacheFirst(req));
 });

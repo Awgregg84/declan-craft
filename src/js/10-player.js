@@ -104,8 +104,9 @@ class Player {
     const inp = game.input, world = game.world, creative = game.mode === 'creative';
     if (this.invuln > 0) this.invuln -= dt;
     if (this.jumpCd > 0) this.jumpCd -= dt;
-    let fx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + inp.joyX;
-    let fz = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0) + inp.joyY;
+    const stick = game.uiOpen || game.chatOpen || game.paused ? 0 : 1;   // (a thumb still on the stick does not walk you on behind an open window)
+    let fx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + inp.joyX * stick;
+    let fz = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0) + inp.joyY * stick;
     const len = Math.hypot(fx, fz);
     if (len > 1) { fx /= len; fz /= len; }
     this.sneaking = !!inp.sneak && !this.flying && !this.riding;
@@ -227,7 +228,7 @@ class Player {
       this.airT += dt;
       if (this.airT > 1.5 * (1 + enchLvl(this.inv[ARMOR_INV], 'respiration'))) { this.airT = 0; if (this.air > 0) this.air--; else this.damage(2, space ? 'space' : 'drown'); }
       if (this.air <= 3 && !space) snorkShareAir(game, this);   // (a Snork close by gives you some of its air)
-      if (space && !this.toldSpace) { this.toldSpace = true; toast('There is no air on the Moon! Put on your space helmet, or get back in the rocket.', 4); }
+      if (space && !this.toldSpace) { this.toldSpace = true; toast('There is no air on ' + (PLANETS[game.dim] || PLANETS.mars).name + '! Put on your space helmet, or get back in the rocket.', 4); }
     } else { this.airT = 0; if (this.air < 10) { this.regAirT = (this.regAirT || 0) + dt; if (this.regAirT > 0.2) { this.regAirT = 0; this.air++; } } }
     const diff = difficulty();
     const moving = Math.hypot(this.vx, this.vz) > 0.5;
@@ -268,13 +269,13 @@ class Player {
     if (this.breakCd > 0) this.breakCd -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.blockJolt > 0) this.blockJolt -= dt;
-    if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.blocking = false; this.blockT = 0; return; }
+    if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.drawT = 0; this.blocking = false; this.blockT = 0; return; }
     this.pickTarget();
     if (carnInteract(game, this, inp)) { this.mining = null; return; }   // (playing a game at the carnival: a tap throws, or bops)
     const held = this.held(), hid = held ? held.id : 0;
     // a raised shield: held in the hand, or in the off-hand slot while the hand has nothing else to do
     const shield = shieldHand(this), tgtUse = this.target && !this.sneaking && this.isInteractive(this.target.id);
-    const tEnt0 = this.targetEnt, entUse = tEnt0 && (tEnt0.type === 'villager' || tEnt0.type === 'snork' || (tEnt0.vehicle && !this.riding));
+    const tEnt0 = this.targetEnt, entUse = tEnt0 && (['villager', 'snork', 'martian', 'blip', 'robot'].includes(tEnt0.type) || (tEnt0.type === 'student' && questWants(tEnt0)) || (tEnt0.vehicle && !this.riding));
     if (inp.use && shield && !this.riding && !tgtUse && !entUse && (shield === 'main' || offhandFree(this, hid))) {
       this.blockT += dt;
       this.blocking = this.blockT >= 0.15;
@@ -415,6 +416,7 @@ class Player {
     // throw an ender pearl; a fire charge lights a portal frame, or flies off as a little fireball
     if ((hid === I.ENDER_PEARL || hid === I.FIRE_CHARGE || hid === I.XP_BOTTLE) && inp.use && inp.usePressed && this.useCd <= 0 && !interactive) {
       this.useCd = 0.6; inp.usePressed = false;
+      if (hid === I.ENDER_PEARL && (this.riding || CARN.seat)) { toast('Get out first, then throw the pearl!', 3); return; }   // (it can't take you out of a seat, so it isn't used up)
       const t = this.target;
       if (hid === I.FIRE_CHARGE && t && t.face >= 0 && lightPortalAt(game, t.x + DX[t.face], t.y + DY[t.face], t.z + DZ[t.face])) sfx('portalLight', t.x + 0.5, t.y + 1, t.z + 0.5);
       else if (hid === I.ENDER_PEARL || hid === I.XP_BOTTLE) { playerShoot(game, hid === I.ENDER_PEARL ? 'pearl' : 'xpb', hid === I.ENDER_PEARL ? 24 : 16, {}); sfx('pearlThrow', this.x, this.y + 1.5, this.z); if (MP.role === 'host') MP.sfx('pearlThrow', this.x, this.y + 1.5, this.z); }
@@ -472,7 +474,7 @@ class Player {
         }
       }
     } else this.eatT = 0;
-    if (inp.use && this.useCd <= 0 && !food) {
+    if (inp.use && this.useCd <= 0 && (!food || (interactive && inp.usePressed && !BLOCKS[this.target.id].tnt))) {   // (with food in your hand a tap still opens doors and chests; holding on to eat doesn't)
       if (this.useBlock(hid, creative)) { this.useCd = inp.usePressed ? 0.25 : 0.22; }
       else if (inp.usePressed) this.useCd = 0.1;
     }
@@ -658,7 +660,8 @@ class Player {
       if (BLOCKS[t.id].replaceable && !LIQUID[t.id]) { px = t.x; py = t.y; pz = t.z; }
       const cur = world.getBlock(px, py, pz);
       if (py < 0 || py >= WH || cur === B.UNLOADED || !(cur === B.AIR || BLOCKS[cur].replaceable)) return false;
-      const data = t.face === 2 ? Math.round(this.yaw / (Math.PI / 8)) & 15 : 16 + FRONT_FACE.indexOf(t.face);
+      const onTop = t.face === 2 || (BLOCKS[t.id].replaceable && !LIQUID[t.id]);   // (in place of tall grass, it stands)
+      const data = onTop ? Math.round(this.yaw / (Math.PI / 8)) & 15 : 16 + FRONT_FACE.indexOf(t.face);
       if (!world.canStay(px, py, pz, hid, data)) return false;
       world.setBlock(px, py, pz, hid, data, true);
       sfx('place_wood', px + 0.5, py + 0.5, pz + 0.5);
@@ -709,20 +712,23 @@ class Player {
   breakBlock(x, y, z, drops) {
     const world = game.world, id = world.getBlock(x, y, z);
     if (!id || id === B.UNLOADED) return;
-    if (MP.role === 'host' && (id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND)) {
+    if (MP.role === 'host' && isBoxBlock(id)) {
       const t = world.tiles.get(tileKey(x, y, z)), by = t && MP.tileUser(t, 'host');
-      if (by) { toast(by + ' is using this ' + (id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace') + '.', 2.5); return; }
+      if (by) { toast(by + ' is using this ' + boxName(id) + '.', 2.5); return; }
     }
     const hid = this.heldId();
     let repl = B.AIR;
     if (id === B.ICE && game.mode === 'survival' && SOLID[world.getBlock(x, y - 1, z)]) repl = B.WATER;
+    world.byHand = true;   // (what is in it, and what pops off it, falls for whoever dug it: see wireWorld)
     world.setBlock(x, y, z, repl, 0, true);
+    world.byHand = false;
     sfx('break_' + SOUND_OF(id), x + 0.5, y + 0.5, z + 0.5);
     blockParticles(x, y, z, id, 14, true);
     if (game.net) MP.localFx('break', x, y, z, id);
     if (drops) {
       const st = this.held(), got = blockDrops(id, hid, st);
-      for (const [did, n] of got) dropItem(game, x + 0.5, y + 0.4, z + 0.5, did, n);
+      if (MP.role === 'guest' && isBoxBlock(id)) MP.waitBox(x, y, z, id, got);   // (it drops once the host has let it go: someone may be using it)
+      else for (const [did, n] of got) dropItem(game, x + 0.5, y + 0.4, z + 0.5, did, n);
       const xp = BLOCKS[id].xp;   // ores give experience (not when Silk Touch keeps the ore whole), and so does breaking a monster spawner
       if (xp && (id === B.SPAWNER || (got.length && got[0][0] !== id))) dropXp(game, x + 0.5, y + 0.5, z + 0.5, randInt(xp[0], xp[1]));
       if (id === B.SPAWNER) toast('You broke the monster spawner: no more monsters from it!', 3);
@@ -774,7 +780,7 @@ class Player {
     const n = all ? s.count : 1;
     const [dx, dy, dz] = this.lookDir();
     const e = dropItem(game, this.x + dx * 0.3, this.y + this.eye - 0.3, this.z + dz * 0.3, s.id, n, true, s);
-    if (e) { e.vx = dx * 5; e.vy = dy * 5 + 2; e.vz = dz * 5; }
+    if (e) { e.vx = dx * 5; e.vy = dy * 5 + 2; e.vz = dz * 5; e.thrown = 1; }   // (thrown away on purpose: your helper lets it lie)
     s.count -= n;
     if (s.count <= 0) this.inv[this.sel] = null;
     this.swing();

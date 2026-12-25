@@ -178,13 +178,14 @@ function carnEnd() {
   else if (g.kind === 'gnomes') carnWin(Math.min(5, Math.floor(g.score / 3)), 'You bopped ' + g.score + (g.score === 1 ? ' gnome.' : ' gnomes.'));
   else if (g.kind === 'bell') carnWin(g.best >= 0.9 ? 5 : g.best >= 0.6 ? 2 : 1, g.best >= 0.9 ? 'You rang the bell!' : g.best >= 0.6 ? 'Nearly up to the bell!' : 'A good try.');
 }
+/* where you get off the wheel, or out of a bumper car */
+const carnOff = (c, kind) => { const [x, z] = kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6); return [x, c.y + 1.02, z]; };
 /* off the wheel, or out of a bumper car */
 function carnLeave(done) {
   const c = carnSite(), st = CARN.seat, pl = game.player;
   CARN.seat = null;
   if (!c || !st) return;
-  const [x, z] = st.kind === 'wheel' ? carnAt(c, 2.2, -8) : carnAt(c, 15.5, 3.6);
-  pl.x = x; pl.y = c.y + 1.02; pl.z = z; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
+  [pl.x, pl.y, pl.z] = carnOff(c, st.kind); pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
   if (st.kind === 'car') carnWin(Math.min(5, Math.floor(st.bumps / 2)), 'You made ' + st.bumps + (st.bumps === 1 ? ' bump.' : ' bumps.'));
   else toast(done ? 'What a view! Come and ride again.' : 'Off you hop.', 3);
 }
@@ -372,14 +373,9 @@ function carnKnock(cn, b) {
 
 /* ---- drawing: the wheel and its seats and lights, and the things in the games (with everything else that moves) ---- */
 const _km = M4.create();
-function drawCarnival(game, s, t, cam) {
-  const c = carnSite();
-  if (!c || !MODELS.carn_beam) return;
-  const P = PROG.entity, g = wheelGeo(c), d = Math.hypot(g.x - cam.x, g.z - cam.z);
-  if (d > R.fogEnd + 40) return;
-  const lit = clamp((0.45 - s.day) / 0.2, 0, 1), day = Math.max(brightAt(game.world, g.x, g.y, g.z + c.s * 2, s), 0.25), a = wheelAngle(), WHITE = [1, 1, 1];
-  gl.uniform4fv(P.u.uTint, [0, 0, 0, 0]);
-  gl.uniform1f(P.u.uBright, Math.max(day, lit * 0.9));
+/* the Ferris wheel: its girders, seats and bulbs */
+function drawWheel(s, t, cam, g, a, d, lit) {
+  const P = PROG.entity, WHITE = [1, 1, 1];
   // a girder from one spot to another, in the wheel's plane
   const beam = (x1, y1, x2, y2, z, th, col) => {
     const len = Math.hypot(x2 - x1, y2 - y1);
@@ -411,9 +407,21 @@ function drawCarnival(game, s, t, cam) {
     drawModel(MODELS.carn_bulb, _km, null, CARN_COLORS[(k / 2 + step) % 6 | 0]);
   }
   if (lit > 0 && d < 90 && Math.random() < 0.5 && PARTICLES.length < 1400) { const p = rim[randInt(0, N - 1)]; PARTICLES.push({ x: p[0], y: p[1], z: g.z + randRange(-0.5, 0.5), vx: 0, vy: -0.4, vz: 0, life: 0.7, tile: TILE['laser_' + randInt(0, 5)], u: 0, v: 0, us: 16, size: 0.05, grav: 0, bright: 1 }); }
+}
+function drawCarnival(game, s, t, cam) {
+  const c = carnSite();
+  if (!c || !MODELS.carn_beam) return;
+  const P = PROG.entity, g = wheelGeo(c), d = Math.hypot(g.x - cam.x, g.z - cam.z);
+  if (d > R.fogEnd + 40) return;
+  const lit = clamp((0.45 - s.day) / 0.2, 0, 1), day = Math.max(brightAt(game.world, g.x, g.y, g.z + c.s * 2, s), 0.25), a = wheelAngle(), WHITE = [1, 1, 1];
+  gl.uniform4fv(P.u.uTint, [0, 0, 0, 0]);
+  gl.uniform1f(P.u.uBright, Math.max(day, lit * 0.9));
+  const seen = (x0, y0, z0, x1, y1, z1) => boxInFrustum(R.planes, x0 - cam.x, y0 - cam.y, z0 - cam.z, x1 - cam.x, y1 - cam.y, z1 - cam.z);
+  if (seen(g.x - 11, g.y - 13, g.z - 2, g.x + 11, g.y + 12, g.z + 2)) drawWheel(s, t, cam, g, a, d, lit);   // (nearly 200 pieces: not while it is off screen)
   if (d > 90) return;
   // the games
   carnProps(c);
+  if (!seen(c.bbox[0] - 1, c.y - 2, c.bbox[1] - 1, c.bbox[2] + 2, c.y + 30, c.bbox[3] + 2)) return;
   const at = (x, y, z, sc, yaw) => { M4.identity(_km); M4.translate(_km, _km, x - cam.x, y - cam.y, z - cam.z); if (yaw) M4.rotY(_km, _km, yaw); M4.scale(_km, _km, sc, sc, sc); };
   const front = c.s > 0 ? 0 : Math.PI, L = c.L;
   let p = carnAt(c, L.cans[0], -6);

@@ -99,6 +99,11 @@ function robotSteer(game, e, dt) {
       return [dx / dist, dz / dist, 1];
     }
   }
+  if (e.mode === 'collect' && e.wantT > game.t) {   // something lying on its owner's iPad: go there (that iPad picks it up)
+    const dx = e.want[0] - e.x, dz = e.want[2] - e.z, dist = Math.hypot(dx, dz) || 0.01;
+    e.yaw = Math.atan2(-dx, -dz);
+    return dist < 0.7 ? [0, 0, 0] : [dx / dist, dz / dist, 1];
+  }
   if (od > 3.2) { e.yaw = Math.atan2(-ox, -oz); return [ox / od, oz / od, od > 8 ? 1.3 : 1]; }   // follow you
   e.yaw = Math.atan2(-ox, -oz);   // (and look at you)
   return [0, 0, 0];
@@ -155,11 +160,25 @@ function zapBeam(x0, y0, z0, x1, y1, z1) {
 function robotItem(game, e, own) {
   let best = null, bd = 12;
   for (const it of game.entities) {
-    if (it.type !== 'item' || it.removed || it.age < 2 || it.reel > 0) continue;
+    if (it.type !== 'item' || it.removed || it.age < 2 || it.reel > 0 || (own === game.player && !buddyFits(own, it))) continue;   // (nothing there is no room for in the bag)
     const d = Math.hypot(it.x - e.x, it.z - e.z);
     if (d < bd && Math.abs(it.y - e.y) < 4 && Math.hypot(it.x - own.x, it.z - own.z) < 20) { bd = d; best = it; }
   }
   return best;
+}
+/* on a guest's iPad: things lying here are only known here, so tell the host where our robot should go, and take them when it is there */
+function guestRobots(game, dt) {
+  const pl = game.player;
+  if (!pl.alive || game.state !== 'playing') return;
+  for (const e of MP.proxies.values()) {
+    if (e.type !== 'robot' || e.removed || e.mode !== 'collect' || e.owner !== myPid()) continue;
+    if ((e.scanT = (e.scanT || 0) - dt) <= 0) {
+      e.scanT = 0.5; e.item = robotItem(game, e, pl);
+      if (e.item) MP.send({ t: 'robot', e: e.nid, at: [r2(e.item.x), r2(e.item.y), r2(e.item.z)] });
+    }
+    const it = e.item;
+    if (it && !it.removed && Math.hypot(it.x - e.x, it.z - e.z) < 1.3 && Math.abs(it.y - e.y) < 1.5) { robotTake(game, e, it, pl); e.item = null; }
+  }
 }
 /* it picks a thing up and puts it straight into its owner's bag */
 function robotTake(game, e, it, own) {

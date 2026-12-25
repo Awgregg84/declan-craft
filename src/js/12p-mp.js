@@ -168,6 +168,8 @@ function cleanGuestSave(d) {
     xp: num(d.xp, 0, 1e7, 0), enchSeed: num(d.enchSeed, 0, 2147483647, 0) | 0, kit: d.kit ? 1 : 0,
     fc: num(d.fc | 0, 0, FALLS_CHARS.length, 0), myst: num(d.myst | 0, 0, 63, 0), seen: num(d.seen | 0, 0, 255, 0),   // (Declan Falls: who they are, the mysteries and creatures they have found)
     gh: num(d.gh | 0, 0, 1e6, 0), gk: d.gk ? 1 : 0, lb: num(d.lb | 0, 0, 1e7, 0), ls: num(d.ls | 0, 0, 99, 0), rb: Array.isArray(d.rb) ? d.rb.slice(0, 8).map(v => num(v, 0, 9999, 0)) : [], ru: num(d.ru | 0, 0, 31, 0), q: typeof d.q === 'string' && d.q.length < 600 ? d.q : '', qn: num(d.qn | 0, 0, 1e6, 0), tk: num(d.tk | 0, 0, 1e6, 0),   // (their quest, and how many they have done)   // (Life Cycle: the day they were born, and the last birthday they were told about)   // (Ghostbusters: how many ghosts they have caught, and whether they have had their equipment)
+    ws: okXYZ(d.ws) ? [num(d.ws[0], -1e6, 1e6, 0), num(d.ws[1], -60, 300, 90), num(d.ws[2], -1e6, 1e6, 0)] : undefined,   // (their own spawn point, set with /spawnpoint)
+    hs: num(d.hs | 0, 0, HOUSES.length, 0), mt: num(d.mt | 0, 0, 1e6, 0), eg: d.eg ? 1 : 0,   // (their Hogwarts house plus one, the Martians they have made friends with, and whether they have had a Blip's egg)
     effects: d.effects && typeof d.effects === 'object' ? Object.fromEntries(EFFECTS.filter(k => +d.effects[k] > 0).map(k => [k, Math.min(600, +d.effects[k])])) : {},
   };
 }
@@ -198,10 +200,14 @@ const GUEST_SFX = new Set(['leverClick', 'buttonClick', 'honk', 'sonar', 'tvOn',
 const LINK_FAIL = "Found the game, but the two iPads couldn't connect to each other. Put both on the same Wi-Fi, then try again.";
 const STALE_T = new Set(['st', 'set', 'open', 'tile', 'close', 'tnt', 'egg', 'portal', 'shoot', 'mount', 'veh', 'dismount', 'veh+', 'sign', 'board', 'rocket', 'launch', 'snitch', 'robot+', 'robot', 'pet+', 'pet', 'quaffle', 'laser', 'shop', 'proton', 'trap']);
 
+/* the blocks with things inside that only one player at a time can use */
+const isBoxBlock = id => id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND;
+const boxName = id => id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace';
+const tileName = kind => (kind === 'brew' ? 'brewing stand' : kind);
 const MP = {
   role: null, code: '', token: '', sig: null, roomOpen: false, hostLink: null, hostName: '', we: 0,
   links: new Map(), newLinks: new Set(), pending: [], remotes: new Map(), proxies: new Map(), guestSaves: {},
-  outBlocks: [], outFx: [], snapT: 0, timeT: 0, tileT: 0, saveT: 0, applying: false, welcomed: false,
+  boxes: [], outBlocks: [], outFx: [], snapT: 0, timeT: 0, tileT: 0, saveT: 0, applying: false, welcomed: false,
   joinTimer: null, reopenT: null, tries: 0, hostSleep: 0,
 
   send(m) { if (this.role === 'guest' && this.hostLink) { m.we = this.we; this.hostLink.send(m); } },
@@ -282,8 +288,9 @@ const MP = {
       case 'out': markOut(r); break;   // (they died in Hardcore)
       case 'portal': {   // a guest stepped through: everyone travels
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
-        if (game.state !== 'playing' || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 3) break;
-        if (w.getBlock(x, y, z) !== B.NETHER_PORTAL && w.getBlock(x, y + 1, z) !== B.NETHER_PORTAL) break;
+        if (Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 3) break;
+        if (game.state === 'dead') { this.tell(r, playerName() + " can't come just now. Step out of the portal and try again in a moment!", '#ffd24a'); break; }   // (the host is reading the death screen)
+        if (game.state !== 'playing' || (w.getBlock(x, y, z) !== B.NETHER_PORTAL && w.getBlock(x, y + 1, z) !== B.NETHER_PORTAL)) break;
         game.travel(x, w.getBlock(x, y, z) === B.NETHER_PORTAL ? y : y + 1, z, r.name);
         break;
       }
@@ -302,7 +309,9 @@ const MP = {
             if (t.slots) this.sendDrops(r, t.slots.filter(Boolean).map(s => dropEntry(s.id, s.count, s)), x + 0.5, y + 0.5, z + 0.5);
             if (ui.inv && ui.inv.tile === t) game.closeUI();
           }
+          w.byHand = r;   // (what pops off falls for them)
           w.applyRemote(x, y, z, id, d & 255);
+          w.byHand = false;
           if (old === B.UNLOADED) this.outBlocks.push(x, y, z, id, d & 255);   // not loaded here, so pass it on by hand
           if (id === B.PUMPKIN || id === B.JACK_O_LANTERN) golemBuildCheck(game, x, y, z);   // they built an iron golem
         }
@@ -349,9 +358,9 @@ const MP = {
         break;
       }
       case 'proton': protonMsg(game, r, m); break;   // a guest's proton stream
-      case 'trap': {   // a guest threw a trap: it catches the ghost if someone is holding it in a proton stream
+      case 'trap': {   // a guest threw a trap: it catches the ghost if someone is holding it in a proton stream (or this guest was a moment ago: switching to the trap takes a second, see throwTrap)
         const e = game.entities.find(q => q.nid === m.e);
-        if (isGhost(e) && e.heldT > 0 && Math.hypot(e.x - r.tx, e.z - r.tz) < TRAP_RANGE + 3) catchGhost(game, e, r.id);
+        if (isGhost(e) && (e.heldT > 0 || (e.heldBy === r.id && game.t - e.heldAt < 2.5)) && Math.hypot(e.x - r.tx, e.z - r.tz) < TRAP_RANGE + 3) catchGhost(game, e, r.id);
         else if (r.link) r.link.send({ t: 'chat', m: 'The trap snapped shut on nothing! Hold the ghost in a proton stream first, then throw the trap.', c: '#9aff8a' });
         break;
       }   // a guest wants to buy or sell at a store   // a guest fired a laser
@@ -365,7 +374,7 @@ const MP = {
       case 'rocket': {   // a guest's rocket has gone up out of sight: everyone goes
         const v = game.entities.find(q => q.nid === m.e && q.type === 'rocket' && q.rider === r.id && !q.removed);
         if (!v || game.dim === 'nether' || game.arrival) break;
-        if (game.state !== 'playing') { if (r.link) r.link.send({ t: 'chat', m: playerName() + " can't come just now. Try again in a moment!", c: '#ffd24a' }); break; }   // (the host is reading the death screen: the rocket comes back down)
+        if (game.state !== 'playing') { if (r.link) r.link.send({ t: 'chat', m: playerName() + " can't come just now. Try again in a moment!", c: '#ffd24a', rk: 1 }); break; }   // (the host is reading the death screen: the rocket comes back down)
         game.rocketTravel(r.name, v, isSpace(m.to) ? m.to : 'moon');
         break;
       }
@@ -406,22 +415,25 @@ const MP = {
       case 'robot': {   // a guest gave their robot a new job
         const e = game.entities.find(q => q.nid === m.e && q.type === 'robot' && !q.removed);
         if (e && e.owner === r.id && ROBOT_MODES.includes(m.m)) e.mode = m.m;
+        if (e && e.owner === r.id && okXYZ(m.at) && Math.hypot(m.at[0] - r.tx, m.at[2] - r.tz) < 24) { e.want = m.at; e.wantT = game.t + 1.2; }   // (something lying on their iPad, to collect)
         break;
       }
       case 'trade': { const e = game.entities.find(q => q.nid === m.e && q.type === 'villager'); if (e) e.tradeT = m.end ? 0 : 20; break; }
       case 'sign': {   // a guest wrote on a sign: keep it, and show everyone else
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!Array.isArray(m.l) || w.knownBlock(x, y, z) !== B.SIGN || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
-        setSignText(w, x, y, z, m.l);
-        this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we }, r.id);
+        setSignText(w, x, y, z, Array.isArray(m.on) ? signMerge(signLines(w, x, y, z), m.l, m.on) : m.l);
+        this.flush();   // (a sign just put up goes round before its words)
+        this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we });   // (them too: two who write at once end up with the same words)
         break;
       }
       case 'board': {   // a guest colored in a board
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!cleanBoardPx(m.px) || w.knownBlock(x, y, z) !== B.BOARD || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
-        setBoard(w, x, y, z, m.px, m.pic);
+        const now = boardTile(w, x, y, z);
+        setBoard(w, x, y, z, now && now.pic === m.pic && cleanBoardPx(m.on) ? boardMerge(now.px, m.px, m.on) : m.px, m.pic);
         const t = boardTile(w, x, y, z);
-        this.broadcast({ t: 'board', x, y, z, px: t.px, pic: t.pic, we: this.we }, r.id);
+        this.broadcast({ t: 'board', x, y, z, px: t.px, pic: t.pic, we: this.we });   // (them too: two who color at once end up with the same picture)
         break;
       }
       case 'open': {
@@ -483,7 +495,7 @@ const MP = {
     r.link = l; l.player = r;
     this.links.set(hi.pid, l); this.remotes.set(hi.pid, r);
     const saved = this.guestSaves[hi.pid] || null, here = saved && (saved.dim || 'over') === game.dim;
-    const at = here ? [saved.x, saved.y, saved.z] : (pl.alive ? [r2(pl.x), r2(pl.y + 0.05), r2(pl.z)] : game.spawnPos());
+    const gy = pl.alive && pl.flying && !pl.riding ? groundUnder(w, pl.x, pl.y, pl.z) : -1, by = !pl.alive ? game.spawnPos() : gy >= 0 ? [Math.floor(pl.x) + 0.5, gy, Math.floor(pl.z) + 0.5] : restPos(pl), at = here ? [saved.x, saved.y, saved.z] : [r2(by[0]), r2(by[1] + 0.05), r2(by[2])];   // (beside the host, or on the ground below while they fly)
     const you = saved ? Object.assign({}, saved, { x: at[0], y: at[1], z: at[2] }) : null;
     r.x = r.tx = at[0]; r.y = r.ty = at[1]; r.z = r.tz = at[2]; r.has = true;
     const players = [{ id: 'host', name: playerName(), skin: PROFILE.skin, look: myLook() }];
@@ -569,7 +581,7 @@ const MP = {
   useTile(x, y, z, kind) {
     if (this.role === 'guest') return this.openTile(x, y, z, kind);
     const t = game.world.getTile(x, y, z, kind), by = this.role === 'host' ? this.tileUser(t, 'host') : null;
-    if (by) { toast(by + ' is using this ' + kind + '.', 2.5); return null; }
+    if (by) { toast(by + ' is using this ' + tileName(kind) + '.', 2.5); return null; }
     return t;
   },
   /* someone clicked a slot in an open chest or furnace screen on this iPad */
@@ -708,10 +720,18 @@ const MP = {
     this.reset(true);
     setTimeout(() => { if (l) l.close('bye'); }, 400);
   },
+  /* a guest's bag as it is saved: with what is on their finger, in the crafting squares or on the enchanting table put back in it */
+  bagToSave() {
+    const pl = game.player, u = ui.inv, loose = u ? [ui.cursor].concat(u.grid || [], u.ench ? u.ench.slots : []).filter(Boolean) : [];
+    if (!loose.length) return pl.inv;
+    const bag = { inv: pl.inv.map(s => cloneStack(s)) };
+    for (const s of loose) pl.give.call(bag, s.id, s.count, s);
+    return bag.inv;
+  },
   sendSave() {
     if (this.role !== 'guest' || !this.welcomed) return;
     const pl = game.player, at = pl.alive ? restPos(pl) : game.spawnPos();
-    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: game.stats.quest ? JSON.stringify(game.stats.quest) : '', qn: game.stats.quests | 0, tk: game.stats.tickets | 0 } });
+    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: this.bagToSave(), sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: questSaved(), qn: game.stats.quests | 0, tk: game.stats.tickets | 0, hs: game.stats.house >= 0 ? (game.stats.house | 0) + 1 : 0, mt: game.stats.martians | 0, eg: game.stats.eggGift ? 1 : 0, ws: game.stats.ownSpawn } });
   },
   guestMsg(m) {
     if (this.role !== 'guest') return;
@@ -767,7 +787,7 @@ const MP = {
       }
       case 'tele': {   // our ender pearl landed: off we go
         const pl = game.player;
-        if (game.state !== 'playing' || !pl.alive || !okXYZ(m.at) || pl.riding) break;
+        if (game.state !== 'playing' || !pl.alive || !okXYZ(m.at) || pl.riding || CARN.seat) break;
         [pl.x, pl.y, pl.z] = m.at; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
         pl.damage(3, 'fall');
         break;
@@ -785,7 +805,7 @@ const MP = {
       }
       case 'xp': if (game.state === 'playing' || game.state === 'dead') addXp(game.player, clamp(m.n | 0, 0, 1000)); break;
       case 'eff': if (game.state === 'playing' && POTIONS[m.k | 0]) potionOnPlayer(game.player, m.k | 0, clamp(+m.s || 0, 0, 1)); break;   // splashed by a potion
-      case 'sign': if ((m.we | 0) === this.we && game.world && Array.isArray(m.l) && game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0) === B.SIGN) setSignText(game.world, m.x | 0, m.y | 0, m.z | 0, m.l); break;
+      case 'sign': if ((m.we | 0) === this.we && game.world && Array.isArray(m.l) && [B.SIGN, B.UNLOADED].includes(game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0))) setSignText(game.world, m.x | 0, m.y | 0, m.z | 0, m.l); break;   // (B.UNLOADED: a store's sign far away, there when we get there)
       case 'board': if ((m.we | 0) === this.we && game.world && cleanBoardPx(m.px) && game.world.knownBlock(m.x | 0, m.y | 0, m.z | 0) === B.BOARD) setBoard(game.world, m.x | 0, m.y | 0, m.z | 0, m.px, m.pic); break;
       case 'shopok': shopReply(m); break;
       case 'ghostc': if (GHOST_TYPES[m.k | 0]) ghostCaught(game, GHOST_TYPES[m.k | 0]); break;   // we caught a ghost!
@@ -810,15 +830,20 @@ const MP = {
         if (!t || !t.remote || t.x !== m.x || t.y !== m.y || t.z !== m.z) break;
         t.loading = false; t.gone = true;
         game.closeUI();
-        toast(m.by ? cleanName(m.by) + ' is using this ' + t.type + '.' : 'Try that again in a moment.', 2.5);
+        toast(m.by ? cleanName(m.by) + ' is using this ' + tileName(t.type) + '.' : 'Try that again in a moment.', 2.5);
         break;
       }
-      case 'chat': chat(String(m.m || '').slice(0, 160), typeof m.c === 'string' ? m.c : undefined); break;
+      case 'chat': {
+        chat(String(m.m || '').slice(0, 160), typeof m.c === 'string' ? m.c : undefined);
+        const v = game.player && game.player.riding;
+        if (m.rk && v && v.type === 'rocket' && v.gone) v.launchT = ROCKET_UP + 10;   // (the host can't come: our rocket turns round now)
+        break;
+      }
       case 'race': if ((m.we | 0) === this.we) raceGuestMsg(game, m); break;
       case 'meteor': if ((m.we | 0) === this.we && atMars()) meteorMsg(game, m); break;   // a meteor shower, or a meteorite landing   // a race on Mars: the start, the places, a dust cloud, the end
       case 'closing': {
         const who = this.hostName || 'The host', l = this.hostLink;
-        if (ui.inv && ui.inv.tile && ui.inv.tile.remote) this.closeTile(ui.inv.tile);
+        game.closeWriting(); closeInv();   // (a book being written, and what is on their finger, go back in the bag first)
         this.sendSave();   // the host writes this last one into its world
         this.reset(true);
         setTimeout(() => { if (l) l.close('bye'); }, 1000);
@@ -857,6 +882,7 @@ const MP = {
       if (id >= 0 && id < 255 && BLOCKS[id]) w.applyRemote(b[i] | 0, b[i + 1] | 0, b[i + 2] | 0, id, b[i + 4] & 255);
     }
     this.applying = false;
+    if (this.boxes.length) for (let i = 0; i + 4 < b.length; i += 5) for (const q of this.boxes) if (q.x === b[i] && q.y === b[i + 1] && q.z === b[i + 2]) { if (isBoxBlock(b[i + 3] | 0)) q.back = 0.001; else q.ok = true; }
     const t = ui.inv && ui.inv.tile;
     if (t && t.remote) {   // it was broken: shut its screen
       const id = w.getBlock(t.x, t.y, t.z), same = t.type === 'chest' ? id === B.CHEST : t.type === 'dispenser' ? id === B.DISPENSER : t.type === 'brew' ? id === B.BREWING_STAND : id === B.FURNACE || id === B.FURNACE_LIT;
@@ -906,7 +932,7 @@ const MP = {
         e.fuse = +a[10] || 0;
         const x = a[11] | 0;
         if (e.type === 'sheep' && e.wool !== x) { e.wool = clamp(x, 0, 15); e.color = hexRGB(WOOL_COLORS[e.wool]).map(v => v / 255); }
-        if (e.type === 'villager') { e.prof = VILLAGER_PROFS[Math.floor(x / 100000)] || 'farmer'; e.vseed = x % 100000; }
+        if (e.type === 'villager') { e.prof = VILLAGER_PROFS[Math.floor(x / 100000)] || 'farmer'; e.vseed = x % 100000; e.caretaker = atLife() && (e.vseed === 7 || e.vseed === 8); }   // (the two grown-ups at home in Life Cycle)
         if (e.type === 'magma') { e.size = clamp(x, 1, 2); e.w = 0.3 * e.size; e.h = 0.6 * e.size; }
         if (e.type === 'piglin') e.angry = x === 1;
         if (e.type === 'enderman') { e.carry = itemDef(x & 1023) ? x & 1023 : 0; e.angry = !!(x & 1024); }
@@ -944,6 +970,23 @@ const MP = {
     this.send({ t: 'open', x, y, z });
     return t;
   },
+  /* a guest broke a chest, furnace, dispenser or brewing stand: the block itself drops when the host has let it go.
+     If someone is using it the host puts it back, and then there is nothing to pick up */
+  waitBox(x, y, z, id, got) { this.boxes = this.boxes.filter(q => q.ok || !q.back || q.x !== x || q.y !== y || q.z !== z); this.boxes.push({ w: game.world, x, y, z, id, got, t: 0, back: 0, ok: false }); },
+  tickBoxes(dt) {
+    this.boxes = this.boxes.filter(q => {
+      if (q.w !== game.world) return false;
+      q.t += dt; if (q.back) q.back += dt;
+      if (q.back > 1 && !q.ok && isBoxBlock(q.w.getBlock(q.x, q.y, q.z))) {   // (a moment later, as an older change may still have been on its way)
+        const [r, more] = this.remotes.values();
+        toast((r && !more ? r.name : 'Someone') + ' is using this ' + boxName(q.id) + '.', 2.5);
+        return false;
+      }
+      if (!q.ok && q.t < 4) return true;
+      for (const [id, n] of q.got) dropItem(game, q.x + 0.5, q.y + 0.4, q.z + 0.5, id, n);
+      return false;
+    });
+  },
   sendHit(e, dmg, fx, fz, o) { this.send({ t: 'hit', e: e.nid, d: dmg, x: r2(fx), z: r2(fz), o }); },
   giveXp(r, n) { if (r && r.link) r.link.send({ t: 'xp', n }); },
 
@@ -977,7 +1020,7 @@ const MP = {
       else if (k === 'door') sfx(DOOR_SFX[id | 0] || 'door', x + 0.5, y + 0.5, z + 0.5);
       else if (k === 'sfx') { if (SFX_NET[id]) sfx(SFX_NET[id], x, y, z); }
       else if (k === 'party') partyEffect(x, y, z);
-      else if (k === 'spell') { spellBurst(x, y, z, (SPELLS[id] || SPELLS[0]).tile, 16); sfx('spellHit', x, y, z); }
+      else if (k === 'spell') { if (this.role === 'guest' && SPELLS[id] && SPELLS[id].key === 'accio') accioMine(game, x, y, z); spellBurst(x, y, z, (SPELLS[id] || SPELLS[0]).tile, 16); sfx('spellHit', x, y, z); }
       else if (k === 'zap') { const r = game.entities.find(q => q.nid === id && q.type === 'robot'); if (r) zapBeam(r.x, r.y + 1.05, r.z, x, y, z); sfx('robotZap', x, y, z); }
       else if (k === 'proton') protonFx(x, y, z, f[5]);
       else if (k === 'trap') trapFx(x, y, z, id === 1);
@@ -1043,6 +1086,8 @@ const MP = {
         this.send({ t: 'set', b: this.outBlocks, fx: this.outFx });   // (send adds the world epoch)
         this.outBlocks = []; this.outFx = [];
       }
+      if (this.boxes.length) this.tickBoxes(dt);
+      guestRobots(game, dt);
       this.snapT += dt;
       if (this.snapT >= 0.1) {
         this.snapT = 0;
@@ -1110,7 +1155,7 @@ const MP = {
     this.remotes.clear(); this.links.clear(); this.newLinks.clear(); this.pending = [];
     for (const e of this.proxies.values()) e.removed = true;
     this.proxies.clear();
-    this.outBlocks = []; this.outFx = []; this.applying = false;
+    this.boxes = []; this.outBlocks = []; this.outFx = []; this.applying = false;
     if (game.world) { game.world.onChange = null; game.world.extraCenters = []; }
     el('join-prompt').hidden = true; el('net-wait').hidden = true;
     if (sig) sig.close();
@@ -1118,10 +1163,11 @@ const MP = {
     if (hl) hl.close('bye');
     this.updateUI();
   },
-  /* host: send block changes still waiting (before the world changes under them) */
+  /* send block changes still waiting (before the world changes under them, or before the words of a new sign) */
   flush() {
-    if (this.role !== 'host' || !(this.outBlocks.length || this.outFx.length)) return;
-    this.broadcast({ t: 'b', b: this.outBlocks, fx: this.outFx, we: this.we });
+    if (!(this.role === 'host' || (this.role === 'guest' && this.welcomed)) || !(this.outBlocks.length || this.outFx.length)) return;
+    if (this.role === 'host') this.broadcast({ t: 'b', b: this.outBlocks, fx: this.outFx, we: this.we });
+    else this.send({ t: 'set', b: this.outBlocks, fx: this.outFx });
     this.outBlocks = []; this.outFx = [];
   },
   /* host: we went through a portal; everyone else comes too */
@@ -1148,9 +1194,9 @@ const MP = {
     let i = 0;
     for (const l of this.links.values()) {
       const a = Math.PI * 0.6 + i * 0.9, sx = x + Math.cos(a) * 2.8, sz = z + Math.sin(a) * 2.8, top = w.topSolid(Math.floor(sx), Math.floor(sz));
-      const at = [r2(sx), top >= 0 ? top + 1 : y, r2(sz)];
+      const at = (landNear(w, x, y, z, a, [2.8, 2.2, 3.6, 5]) || (top >= 0 ? [sx, top + 1, sz] : [x, y, z])).map(r2);   // (never over nothing, beside a sky island)
       if (l.player) { const r = l.player; r.tx = r.x = at[0]; r.ty = r.y = at[1]; r.tz = r.z = at[2]; }
-      l.send({ t: 'tp', we: this.we, at, yaw: r2(Math.atan2(sx - x, sz - z)) });   // (facing the rocket)
+      l.send({ t: 'tp', we: this.we, at, yaw: r2(Math.atan2(at[0] - x, at[2] - z)) });   // (facing the rocket)
       i++;
     }
   },

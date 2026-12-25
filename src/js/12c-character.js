@@ -22,7 +22,7 @@ function buildCharScreen() {
   for (const skin of PLAYER_SKINS) {
     const b = h('button', { type: 'button', class: 'btn char-card', 'aria-pressed': PROFILE.skin === skin ? 'true' : 'false' },
       h('img', { src: faceIcon(skin, 96), alt: '' }), h('span', { text: SKIN_LABELS[skin] }));
-    b.addEventListener('click', () => { PROFILE.skin = skin; saveProfile(); sfx('click'); buildCharScreen(); updateCharButtons(); });
+    b.addEventListener('click', () => { ownNameBack(); PROFILE.skin = skin; saveProfile(); sfx('click'); buildCharScreen(); updateCharButtons(); });
     wrap.appendChild(b);
   }
   // the characters you made: tap one to play as it, or Change to make it look different
@@ -41,10 +41,13 @@ function buildCharScreen() {
   }
   el('char-name').value = PROFILE.name;
 }
+/* going back from a character you made to a ready-made look: your own name comes back */
+function ownNameBack() { if (PROFILE.skin === 'custom_me' && typeof PROFILE.ownName === 'string') PROFILE.name = PROFILE.ownName; }
 /* play as a character you made (it brings its name with it) */
 function pickChar(i) {
   const c = PROFILE.chars[i];
   if (!c) return;
+  if (PROFILE.skin !== 'custom_me') PROFILE.ownName = PROFILE.name;
   PROFILE.skin = 'custom_me'; PROFILE.cur = i;
   if (c.name) PROFILE.name = c.name;
   saveProfile(); applyMyLook();
@@ -68,7 +71,7 @@ function showCharScreen(back, note, then) {
 }
 function setupCharScreen() {
   const inp = el('char-name');
-  inp.addEventListener('input', () => { PROFILE.name = cleanName(inp.value); saveProfile(); });
+  inp.addEventListener('input', () => { PROFILE.name = PROFILE.ownName = cleanName(inp.value); saveProfile(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el('btn-char-done').click(); } e.stopPropagation(); });
   el('btn-char-done').addEventListener('click', () => {
     initAudio(); sfx('click');

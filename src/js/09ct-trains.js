@@ -106,14 +106,15 @@ function trainStep(game, e, dt) {
   const cell = x + ',' + ry + ',' + z;
   if (cell !== e.cell) {
     e.cell = cell;
-    const st = Math.abs(v) > 0.5 && !(e.waitT > 0) ? stationBeside(w, x, ry, z) : null;
+    const beside = stationBeside(w, x, ry, z), st = Math.abs(v) > 0.5 && !(e.waitT > 0) ? beside : null;
+    e.away = beside ? 0 : (e.away || 0) + 1;   // (rails since the last platform)
     if (st && !(e.lastStop && Math.hypot(e.lastStop[0] - st[0], e.lastStop[2] - st[2]) < 9)) {
       e.lastStop = st; e.waitT = STATION_WAIT;
       sfx('trainBell', e.x, e.y + 2, e.z);
       if (MP.role === 'host') MP.sfx('trainBell', e.x, e.y + 2, e.z);
       const me = game.player;
       if (me.riding === e) toast(stationName(w, st) + '! All aboard!', 3);
-    } else if (!st && e.lastStop && Math.hypot(e.lastStop[0] - x, e.lastStop[2] - z) > 12) e.lastStop = null;
+    } else if (e.away >= 4) e.lastStop = null;   // (well past it: the next time round, stop there again)
   }
   // chuff chuff, and a puff of smoke from the chimney
   e.chugT = (e.chugT || 0) - dt * Math.max(0.3, Math.abs(v) / 3);
@@ -141,6 +142,7 @@ function stationPlaced(game, x, y, z) {
   w.setBlock(x, y + 1, z, B.SIGN, Math.round(Math.atan2(rail[0], rail[1]) / (Math.PI / 8)) & 15, true);   // (standing, facing the track)
   const lines = ['Train Station', name, '', ''];
   setSignText(w, x, y + 1, z, lines);
+  MP.flush();   // (the sign itself goes to the others first, or its words would find no sign there)
   if (MP.role === 'guest') MP.send({ t: 'sign', x, y: y + 1, z, l: lines });
   else if (MP.role === 'host') MP.broadcast({ t: 'sign', x, y: y + 1, z, l: lines, we: MP.we });
   toast('This is ' + name + '! Trains stop here.', 3);

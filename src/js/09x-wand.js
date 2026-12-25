@@ -36,7 +36,7 @@ function wandHeld(pl, id) {
   el('tb-spell').hidden = id !== I.WAND && id !== I.LASER;
   if (id === I.WAND) showSpell(pl, false);
   if (id === I.LASER) showLaserColor(pl, false);
-  else if (pl.lumos) { pl.lumos = false; sfx('lumosOff', pl.x, pl.y + 1.5, pl.z); }
+  if (id !== I.WAND && pl.lumos) { pl.lumos = false; sfx('lumosOff', pl.x, pl.y + 1.5, pl.z); }
 }
 /* tap with the wand: cast the spell (returns how long until the next one) */
 function castSpell(game, pl) {
@@ -57,6 +57,7 @@ function castSpell(game, pl) {
     return 1;
   }
   showItemName(sp.name + '!');
+  if (sp.key === 'accio') pl.accioAt = game.t;
   playerShoot(game, 'spell', 32, { pk: pl.spell | 0, snd: 'spellCast' });
   sfx('spellCast', pl.x, pl.y + 1.5, pl.z);
   return 0.45;
@@ -102,6 +103,11 @@ function spellHit(game, e, x, y, z, nx, ny, nz, ent, blk) {
       else { MP.sendDrops(who.r, [dropEntry(it.id, it.count, it)], who.x, who.y + 0.5, who.z, true); it.removed = true; }   // (into their bag, on their iPad)
     }
   }
+}
+/* a guest's Accio landed: things lying on this iPad are only known here, so they are called from here */
+function accioMine(game, x, y, z) {
+  if (!(game.t - game.player.accioAt < 6)) return;   // (not our spell)
+  for (const it of game.entities) if (it.type === 'item' && !it.removed && Math.hypot(it.x - x, it.y - y, it.z - z) < 1.8) { it.reel = 2; it.pickup = 0; }
 }
 /* the blocks a spell can lift or bring: plain solid ones, not containers, special blocks or bedrock */
 const spellMovable = id => id && id !== B.UNLOADED && BLOCKS[id] && RENDER[id] === R_CUBE && SOLID[id] && !SPECIAL[id] && BLOCKS[id].hardness >= 0 && BLOCKS[id].blast < 1e9 &&

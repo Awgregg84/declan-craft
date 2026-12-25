@@ -39,7 +39,7 @@ function lifeCan(what, quiet) {
 /* ---- arriving: your birthday, and the family car ---- */
 function lifeWelcome(game) {
   if (!game.stats.born) { game.stats.born = game.day | 0; game.stats.lifeSeen = 0; game.stats.placedAt = game.stats.placed | 0; game.stats.minedAt = game.stats.mined | 0; }
-  if (!game.stats.lifeHi) { game.stats.lifeHi = 1; chat('Welcome to Life Cycle! You are a brand new baby. Every day you grow up a little. What will your life be like?', '#ffd8f0'); }
+  if (!game.stats.lifeHi && !game.stats.lifeSeen) { game.stats.lifeHi = 1; chat('Welcome to Life Cycle! You are a brand new baby. Every day you grow up a little. What will your life be like?', '#ffd8f0'); }
   if (MP.role === 'guest') MP.sendSave();
 }
 function lifeSpawnTick(game) {
@@ -86,7 +86,8 @@ function lifeTick(game, dt) {
   // babies and toddlers stay inside the garden fence
   if (!lifeCan('leave', true) && !pl.riding) {
     const dx = pl.x - (L.home.x + 0.5), dz = pl.z - (L.home.z + 0.5), r = L.home.r - 0.8, dd = Math.max(Math.abs(dx), Math.abs(dz));
-    if (dd > r) { pl.x = L.home.x + 0.5 + clamp(dx, -r, r); pl.z = L.home.z + 0.5 + clamp(dz, -r, r); pl.vx = pl.vz = 0; lifeCan('leave'); }
+    if (dd > r + 3) { [pl.x, pl.y, pl.z] = L.spawn; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0; lifeCan('leave'); }   // (well outside, say out of a portal in a mine: home to the garden path, not into the ground under it)
+    else if (dd > r) { pl.x = L.home.x + 0.5 + clamp(dx, -r, r); pl.z = L.home.z + 0.5 + clamp(dz, -r, r); pl.vx = pl.vz = 0; lifeCan('leave'); }
   }
   // the grown-ups keep a baby or toddler fed
   if (lifeStageIx() <= 1 && pl.food < 14 && game.mode === 'survival') { pl.food = 20; ui.food = -2; toast('A grown-up gives you a bottle of milk. Yum!', 2.5); sfx('eat', pl.x, pl.y + 1, pl.z); }
@@ -94,6 +95,8 @@ function lifeTick(game, dt) {
 /* the ending: a few things you did, then a new life */
 function lifeEnd(game) {
   const s = game.stats, built = Math.max(0, (s.placed | 0) - (s.placedAt | 0)), dug = Math.max(0, (s.mined | 0) - (s.minedAt | 0));
+  game.closeTalks(); game.closeWriting();   // (whatever was open is closed first: from the Bag, what is on your finger goes back in it)
+  if (ui.inv) { closeInv(); showScreen(null); }
   game.releasePointer();
   game.uiOpen = true;
   const box = h('div', { id: 'life-end', class: 'life-end', role: 'dialog', 'aria-label': 'The End' });
@@ -119,8 +122,8 @@ function lifeAgain(game) {
   // playing together: you are born again here, as a baby at home (the world goes on for everyone else)
   const s = game.stats, L = game.gen.life, pl = game.player;
   s.born = game.day | 0; s.lifeSeen = 0; s.placedAt = s.placed | 0; s.minedAt = s.mined | 0;
+  if (pl.riding) dismountVehicle(game);   // (first out of the car, which puts you beside it; then home)
   Object.assign(pl, { x: L.spawn[0], y: L.spawn[1], z: L.spawn[2], vx: 0, vy: 0, vz: 0, fallDist: 0 });
-  if (pl.riding) dismountVehicle(game);
   toast('A new life begins!', 3);
   if (!game.touchOn && !game.dragLook) game.requestPointer();
   if (MP.role === 'guest') MP.sendSave(); else game.save();

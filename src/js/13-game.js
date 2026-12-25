@@ -6,6 +6,9 @@ const DEFAULT_SETTINGS = {
 };
 function loadSettings() { try { return JSON.parse(store.get(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
 const saveKey = map => 'declancraft:v1:world:' + map;
+const damagedKey = map => 'declancraft:v1:damaged:' + map;   // (a saved world that could not be read, put aside)
+const NO_STORE = "This browser won't let the game save, so your world will reset when you leave.";
+const NO_ROOM = "There is no room left to save! What you do now will be gone when you leave. To make room, quit and start a new world in place of one you don't need.";
 /* chunks where a saved player stands, sleeps or starts (a new village must not appear on top of them) */
 function savedSpots(data) {
   const p = data.player || {}, xz = [[p.x, p.z], p.spawn && [p.spawn[0], p.spawn[2]], data.worldSpawn && [data.worldSpawn[0], data.worldSpawn[2]]];
@@ -16,6 +19,7 @@ function loadSaveMeta(map) {
   if (!s) return null;
   try { const d = JSON.parse(s); return { mode: d.mode, day: d.day, seed: d.seed, nether: d.dim === 'nether', moon: d.dim === 'moon', space: isSpace(d.dim) ? d.dim : null }; } catch (e) { return null; }
 }
+const touchTip = s => (game.touchOn ? s.replace('Press E to', 'Tap Bag to').replace('Press V to', 'Tap View to') : s);   // (an iPad has no keys)
 const LOAD_TIPS = ['Punch a tree to collect wood.', 'Press E to open your inventory and turn logs into planks.', 'A crafting table lets you make tools.',
   'Torches keep monsters away at night.', 'Sleep in a bed to skip the night.', 'Creepers hiss before they explode. Run!', 'Cook food in a furnace to fill up more hunger.',
   'Sneak to stop yourself falling off edges.', 'In Creative, double-tap jump to fly.', 'Press V to see yourself from behind.', 'Diamonds hide deep underground near lava.',
@@ -57,22 +61,25 @@ const game = {
   input: { fwd: false, back: false, left: false, right: false, jump: false, sneak: false, sprint: false, mine: false, use: false, minePressed: false, usePressed: false, useOnce: false, joyX: 0, joyY: 0, joySprint: false, lookX: 0, lookY: 0 },
   view: 0, uiOpen: false, paused: false, pool: null, sky: null, t: 0, lastT: 0, hurtFlash: 0, hurtTilt: 0, shake: 0, stats: {}, day: 1,
   ui, gen: null, locked: false, dragLook: false, hideHud: false, debug: false, saveT: 0, spawnT: 0, debugT: 0, loadT: 0, sleeping: 0,
-  lastJumpT: 0, lastFwdT: 0, touchOn: false, fov: 70, warnedSave: false, titleYaw: 0, menuSpawn: [0, 80, 0], net: null, hostAfterLoad: false,
+  lastJumpT: 0, lastFwdT: 0, touchOn: false, fov: 70, saveBad: '', saveWarnT: -1e9, titleYaw: 0, menuSpawn: [0, 80, 0], net: null, hostAfterLoad: false,
   // dimensions: the live world is this.dim ('over', 'nether' or 'moon'); the others wait here, saved as block changes
   dim: 'over', dims: { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null }, portals: [], netherSpawn: null, arrival: null, overVB: [],
   moonSpawn: null, pSpawn: {}, rocketPad: null, prevDim: 'over', viewBefore: undefined,   // where you landed on the Moon, and where you took off from at home
-  carry: [], awaitTp: 0,   // things that didn't fit in the inventory on the way through a portal; a guest waiting for the host's way out
+  carry: [], guestItems: {}, awaitTp: 0,   // things that didn't fit in the inventory on the way through a portal; a guest waiting for the host's way out
 
   giveItem(id, n, ex) { return this.player.give(id, n, ex); },
   applySettings() {
     const S = this.settings;
     store.set(SETTINGS_KEY, JSON.stringify(S));
     setVolume(S.volume / 100);
-    AUDIO.musicOn = S.music;
+    setMusic(S.music);
     R.scale = S.quality ? 2 : 1;
     this.touchOn = S.touch === 1 || (S.touch === 0 && (IS_TOUCH || this.sawTouch));
-    el('touch').hidden = !this.touchOn;
+    const few = !this.touchOn && (IS_TOUCH || !!this.sawTouch);   // (switched off, but there may be no keyboard: Bag and Pause stay, or there would be no way back to Settings)
+    el('touch').hidden = !this.touchOn && !few;
+    el('touch').classList.toggle('few', few);
     el('hud').classList.toggle('touch', this.touchOn);
+    el('hud').classList.toggle('topbtns', this.touchOn || few);   // (there are buttons at the top right)
     if (this.touchOn) el('click-hint').hidden = true;
   },
   setMode(m) {
@@ -98,7 +105,7 @@ const game = {
   useDragLook() {
     if (this.dragLook) return;
     this.dragLook = true;
-    el('click-hint').hidden = true;
+    el('click-hint').hidden = true; setTimeout(() => { el('click-hint').hidden = true; }, 0);   // (whoever asked for the mouse puts the hint up right after this)
     toast('Drag with the mouse to look around. Click without dragging to break, right-click to place.', 5);
   },
   releasePointer() { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); },
@@ -123,12 +130,13 @@ const game = {
     if (this.uiOpen) { if (ui.screen === 'scr-book') closeBook(null); else if (ui.screen === 'scr-sign') closeSign(); else if (ui.screen === 'scr-board') closeBoard(); else if (ui.screen !== 'scr-plans' && ui.screen !== 'scr-falls') closeInv(); }
     this.uiOpen = false;
     this.paused = true;
-    this.releaseKeys();
+    this.releaseKeys(); this.player.drawT = 0;   // (a half-drawn bow is let down: it must not fire by itself afterwards)
     this.releasePointer();
     el('click-hint').hidden = true;
     const s = this.stats;
     el('pause-stats').textContent = 'Day ' + this.day + ' - blocks mined ' + (s.mined || 0) + ', placed ' + (s.placed || 0) + ', crafted ' + (s.crafted || 0);
     showScreen('scr-pause');
+    el('pause-save').hidden = true;
     this.save();
   },
   resume() {
@@ -166,6 +174,11 @@ const game = {
     let data = null;
     const raw = store.get(saveKey(slot));
     if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
+    if (raw && !(data && typeof data === 'object' && data.player)) {   // it can't be read: a new world starts, but the old one is moved aside and not written over
+      data = null;
+      store.del(saveKey(slot));
+      store.set(damagedKey(slot), raw);
+    }
     this.slot = slot; this.hardcore = !!S.hardcore; this.hcOver = false;
     this.hcOut = data && Array.isArray(data.out) ? data.out.filter(s => typeof s === 'string').slice(0, 50) : [];
     this.mapId = mapId;
@@ -208,6 +221,7 @@ const game = {
       pl.inv = (p.inv || []).slice(0, INV_SIZE);
       while (pl.inv.length < INV_SIZE) pl.inv.push(null);
       this.worldSpawn = data.worldSpawn || this.gen.spawnPoint(mapId, this.seed);
+      if (mapId === 'life' && this.worldSpawn[0] === 0.5 && this.worldSpawn[2] === -0.5 && this.worldSpawn[1] > 70) this.worldSpawn = this.gen.spawnPoint(mapId, this.seed);   // (worlds made earlier began on the roof of the house)
       this.fresh = false;
     } else {
       this.worldSpawn = this.gen.spawnPoint(mapId, this.seed);
@@ -223,11 +237,13 @@ const game = {
     if (this.world) this.world.destroy();
     this.pool.cancelAll();
     this.entities = []; PARTICLES.length = 0;
+    CARN.key = CARN.seat = CARN.game = null;   // (nor does a ride or a game at the carnival go on: you were put down beside it)
+    this.qm = null;   // (a Quidditch match stays behind with its players: the next one starts fresh)
     const w = this.world = new World(this.dim === 'over' ? this.mapId : this.dim, this.seed);
     w.remote = !!remote;
     if (this.dim === 'over') w.villageBlock = this.overVB;
     w.load(this.dims[this.dim]);
-    if (!remote && this.dims[this.dim]) { loadVehicles(this, this.dims[this.dim].vehicles); loadRobots(this, this.dims[this.dim].robots); }
+    if (!remote && this.dims[this.dim]) { loadVehicles(this, this.dims[this.dim].vehicles); loadRobots(this, this.dims[this.dim].robots); loadGolems(this, this.dims[this.dim].golems); loadItems(this, this.dims[this.dim].items); }
     this.dims[this.dim] = null;   // the live world holds them now
     wxNewWorld();
     this.wireWorld();
@@ -241,6 +257,7 @@ const game = {
   /* leaving this world: close any open screen first (a chest sends its last changes here), and
      whatever doesn't fit back in the inventory comes along instead of being left on the ground */
   closeForTravel() {
+    this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
     if (this.player.bobber) { this.player.bobber.removed = true; this.player.bobber = null; }   // (a fishing line doesn't come along)
@@ -286,7 +303,7 @@ const game = {
     const time = this.world.time, clock = this.world.clock;
     this.robotsAlong = takeRobots(this);
     this.dims[from] = this.world.serialize();
-    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this);
+    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this); this.dims[from].items = saveItems(this);
     this.prevDim = from; this.dim = to;
     this.makeWorld();
     this.world.time = time; this.world.clock = clock;
@@ -321,7 +338,7 @@ const game = {
     const time = this.world.time, clock = this.world.clock;
     this.robotsAlong = takeRobots(this);
     this.dims[from] = this.world.serialize();
-    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this);
+    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this); this.dims[from].items = saveItems(this);
     this.prevDim = from; this.dim = to;
     this.makeWorld();
     this.world.time = time; this.world.clock = clock;
@@ -338,7 +355,7 @@ const game = {
     if (a.rocket) {   // the rocket comes down out of the sky (with you in it, if you were) and everyone else waits beside the landing spot
       const top = w.topSolid(a.tx, a.tz), gy = (top >= 0 ? top : 60) + 1, r = spawnVehicle(this, 'rocket', a.tx + 0.5, gy + 24, a.tz + 0.5, pl.yaw);
       r.landing = true; r.vy = -14;
-      const st = w.topSolid(a.tx + 2, a.tz), spot = [a.tx + 2.5, (st >= 0 ? st + 1 : gy), a.tz + 0.5];
+      const st = w.topSolid(a.tx + 2, a.tz), spot = landNear(w, a.tx + 0.5, gy, a.tz + 0.5, 0, [2, 2.8, 3.6, 5]) || (st >= 0 ? [a.tx + 2.5, st + 1, a.tz + 0.5] : [a.tx + 0.5, gy, a.tz + 0.5]);
       if (a.ride) { this.viewBefore = this.viewBefore === undefined ? 0 : this.viewBefore; boardVehicle(this, r); this.view = 1; }
       else { [pl.x, pl.y, pl.z] = spot; pl.yaw = pl.bodyYaw = Math.PI / 2; pl.pitch = 0.3; }
       if (isSpace(this.dim)) this.setSpaceSpawn(this.dim, spot.slice());
@@ -374,7 +391,7 @@ const game = {
     this.dim = okDim(m.dim);
     this.dims = { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null };
     this.dims[this.dim] = { edits: m.edits, tiles: m.td };
-    this.portals = []; this.arrival = null; this.carry = []; this.robotsAlong = null;
+    this.guestItems = {}; this.portals = []; this.arrival = null; this.carry = []; this.robotsAlong = null;
     this.moonSpawn = null; this.pSpawn = {}; if (isSpace(this.dim) && okXYZ(m.ms)) this.setSpaceSpawn(this.dim, m.ms.slice()); this.rocketPad = null; this.prevDim = 'over'; this.viewBefore = undefined;
     this.awaitTp = m.tpWait ? performance.now() : 0;   // the host is on the way through a portal: wait to be shown where to come out
     this.netherSpawn = m.ns;
@@ -384,8 +401,10 @@ const game = {
     const pl = this.player = new Player();
     this.stats = {}; this.day = m.day; this.hostAfterLoad = false;
     if (m.you && m.you.kit) this.stats.hogKit = 1;   // (already given a wand and a broom at Hogwarts here)
-    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questClean(JSON.parse(m.you.q || 'null')); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
+    if (m.you) { this.stats.fc = m.you.fc | 0; this.stats.myst = m.you.myst | 0; this.stats.seen = m.you.seen | 0; this.stats.ghosts = m.you.gh | 0; this.stats.ghKit = m.you.gk | 0; if (m.you.lb) { this.stats.born = m.you.lb; this.stats.lifeSeen = m.you.ls | 0; } this.stats.ruins = m.you.ru | 0; this.stats.quests = m.you.qn | 0; this.stats.tickets = m.you.tk | 0; try { this.stats.quest = questBack(m.you.q); } catch (e) { this.stats.quest = null; } if (Array.isArray(m.you.rb)) { this.stats.raceBest = {}; m.you.rb.forEach((v, i) => { if (v > 0) this.stats.raceBest[i] = v; }); } }   // (in Declan Falls: who you are, and what you have found)
+    if (m.you) { if (m.you.hs) this.stats.house = m.you.hs - 1; this.stats.martians = m.you.mt | 0; this.stats.eggGift = m.you.eg | 0; }   // (their Hogwarts house, and presents from Martians)
     this.worldSpawn = m.spawn && m.spawn.length === 3 ? m.spawn.slice() : this.gen.spawnPoint(this.mapId, this.seed);
+    if (m.you && m.you.ws) { this.worldSpawn = m.you.ws.slice(); this.stats.ownSpawn = m.you.ws; }
     const you = m.you;
     this.setMode(you ? you.mode : m.mode);
     if (you) {
@@ -406,7 +425,9 @@ const game = {
     this.dims[this.dim] = { edits: m.edits, tiles: m.td };
     const time = this.world.time;
     this.closeForTravel();
+    this.guestItems[this.prevDim] = saveItems(this);   // (what lies on the ground here is only known here: it waits until we are back)
     this.makeWorld(true);
+    loadItems(this, this.guestItems[this.dim]); this.guestItems[this.dim] = null;
     MP.hookWorld();   // this device's changes in the new world go to the host
     this.world.time = isFinite(+m.time) ? +m.time : time; this.world.clock = +m.clock || 0;
     const pl = this.player;
@@ -429,15 +450,16 @@ const game = {
     el('btn-load-back').hidden = true;
     el('fx-portal').style.opacity = 0;
     el('load-title').textContent = title;
-    el('load-tip').textContent = 'Tip: ' + LOAD_TIPS[randInt(0, LOAD_TIPS.length - 1)];
+    el('load-tip').textContent = 'Tip: ' + touchTip(LOAD_TIPS[randInt(0, LOAD_TIPS.length - 1)]);
     showScreen('scr-loading');
     el('hud').hidden = true;
   },
   wireWorld() {
     const w = this.world;
-    w.onBreak = (x, y, z, id) => { if (this.mode === 'survival') for (const [d, n] of blockDrops(id, 0)) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n); blockParticles(x, y, z, id, 6, true); };
+    // (w.byHand: true while this player is digging, or the guest whose digging is being done here: things fall for them)
+    w.onBreak = (x, y, z, id) => { const by = w.byHand; if (!by || (by === true ? this : by).mode === 'survival') for (const [d, n] of blockDrops(id, 0)) { if (by === true) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n); else if (by) MP.sendDrops(by, [dropEntry(d, n)], x + 0.5, y + 0.3, z + 0.5); else dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n, null, true); } blockParticles(x, y, z, id, 6, true); };
     w.onFall = (x, y, z, id) => { const e = new Entity('falling', x + 0.5, y, z + 0.5); e.id = id; e.w = 0.49; e.h = 0.98; this.entities.push(e); };
-    w.onDrop = (x, y, z, st) => dropItem(this, x, y, z, st.id, st.count, true, st);
+    w.onDrop = (x, y, z, st) => { if (w.byHand === true) dropItem(this, x, y, z, st.id, st.count, true, st); else if (w.byHand) MP.sendDrops(w.byHand, [dropEntry(st.id, st.count, st)], x, y, z); else dropForNearest(this, x, y, z, st.id, st.count, st); };
     w.onSound = (n, x, y, z) => sfx(n, x, y, z);
     w.onTileGone = t => { if (ui.inv && ui.inv.tile === t) this.closeUI(); };   // its things just fell out: shut its screen
   },
@@ -478,7 +500,7 @@ const game = {
       pl.bodyYaw = pl.yaw;
       if (this.mapId === 'hogwarts' || this.mapId === 'falls' || this.mapId === 'ghost' || this.mapId === 'life' || this.mapId === 'marsworld') { /* (the welcome comes below) */ }
       else if (this.mode === 'survival') chat('Welcome to ' + MAPS[this.mapId].name + '! Punch a tree to get started.', '#ffff55');
-      else chat('Creative mode: every block is in your inventory (E). Double-tap jump to fly.', '#ffff55');
+      else chat('Creative mode: every block is in your inventory (' + (this.touchOn ? 'tap Bag' : 'E') + '). Double-tap jump to fly.', '#ffff55');
       if (vyaw !== null) {
         const rel = ((vyaw - pl.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;   // turning left makes yaw bigger
         const where = Math.abs(rel) < 0.8 ? 'ahead' : Math.abs(rel) > 2.3 ? 'behind you' : rel > 0 ? 'to your left' : 'to your right';
@@ -506,8 +528,11 @@ const game = {
   },
   /* disconnected: the connection code already cleaned up; just go back to the title */
   quitToTitle(disconnected) {
+    let lost = false;
     if (MP.role === 'guest') MP.leave();
-    else if (!disconnected) { this.save(); if (MP.role) MP.stop(); }
+    else if (!disconnected) { lost = this.save() === false; if (MP.role) MP.stop(); }
+    this.closeTalks();
+    this.sleeping = 0; el('fx-fade').style.opacity = 0;   // (leaving just after getting into bed: the title is not dark)
     if (this.uiOpen) closeInv();
     if (this.chatOpen) this.hideChat();
     this.paused = false; this.uiOpen = false;
@@ -516,7 +541,9 @@ const game = {
     this.startMenuWorld();
     el('splash').textContent = SPLASHES[randInt(0, SPLASHES.length - 1)];
     showScreen('scr-title');
+    if (lost) showMsg('Your world was not saved', this.saveBad === NO_ROOM ? "There is no room left for saved worlds, so what you did since the last save is gone. To make room, choose a world you don't need any more and start a new one in its place." : "This browser won't let the game save, so this world could not be kept.");
   },
+  /* true: saved. false: it could not be (the player is told, again and again until it works) */
   save() {
     if (!this.world || this.world.remote) { if (MP.role === 'guest') MP.sendSave(); return; }
     if (this.state === 'title' || this.state === 'boot' || this.state === 'loading' || !this.mapId || !this.slot || this.hcOver) return;   // (a Hardcore world that is over is gone)
@@ -530,14 +557,21 @@ const game = {
     };
     if (this.hardcore) { data.hardcore = true; data.out = this.hcOut; }
     const cur = this.world.serialize();
-    cur.vehicles = saveVehicles(this); cur.robots = saveRobots(this);
+    cur.vehicles = saveVehicles(this); cur.robots = saveRobots(this); cur.golems = saveGolems(this);
+    cur.items = saveItems(this).concat(this.carry.map(c => Object.assign(cloneStack(c), { x: r2(at[0]), y: r2(at[1] + 0.5), z: r2(at[2]) })));   // (and what is being carried through a portal)
     const all = Object.assign({}, this.dims, { [this.dim]: cur });   // (the live world, and the others as they were left)
     data.world = all.over || { edits: {}, tiles: {} };
     if (all.nether) data.nether = all.nether;
     for (const d of SPACE_DIMS) if (all[d]) data[d] = all[d];
     if (!pl.alive) { const sp = this.spawnPos(); data.player.x = sp[0]; data.player.y = sp[1]; data.player.z = sp[2]; }
-    const ok = store.set(saveKey(this.slot), JSON.stringify(data));
-    if (!ok && !this.warnedSave) { this.warnedSave = true; toast("This browser won't let the game save, so your world will reset when you leave.", 6); }
+    const text = JSON.stringify(data);
+    let ok = store.set(saveKey(this.slot), text);
+    if (!ok) { for (const s of Object.keys(SLOTS)) store.del(damagedKey(s)); ok = store.set(saveKey(this.slot), text); }   // (full: worlds put aside because they can't be read make room)
+    this.saveBad = ok ? '' : Object.keys(SLOTS).some(s => store.get(saveKey(s))) ? NO_ROOM : NO_STORE;   // (worlds are kept here, so saving does work: it is full)
+    el('pause-save').textContent = this.saveBad; el('pause-save').hidden = ok;
+    if (ok) this.saveWarnT = -1e9;
+    else if (!this.paused && nowS() - this.saveWarnT > 100) { this.saveWarnT = nowS(); toast(this.saveBad, 8); }   // (behind the pause menu it could not be read: the menu says it)
+    return ok;
   },
   spawnPos() {
     const pl = this.player;
@@ -552,9 +586,18 @@ const game = {
     if (SIGNUI.open) closeSign();
     if (BOARDUI.open) closeBoard();
   },
+  /* the boxes that lie over everything (a quest, the helper's page, a race, the carnival, the planets, The End) go away
+     when you travel, faint or leave (The End comes back by itself once you are home) */
+  closeTalks() {
+    document.querySelectorAll('.planet-pick').forEach(b => { b.hidden = true; });
+    const end = el('life-end');
+    if (end) end.remove();
+  },
   onDeath(cause) {
+    this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
+    CARN.seat = null;   // (off the Ferris wheel, or out of the bumper car: you must not be put back in it once you are home)
     this.state = 'dead';
     this.paused = false;   // in a shared world the game keeps going behind the menu, so you can die with it open
     el('fx-portal').style.opacity = 0; this.player.portalT = 0;
@@ -592,7 +635,8 @@ const game = {
   respawn() {
     const pl = this.player, w = this.world;
     let [x, y, z] = this.spawnPos();
-    if (this.dim === 'over' && pl.spawn && w.getBlock(pl.spawn[0], pl.spawn[1], pl.spawn[2]) !== B.BED) { pl.spawn = null; chat('Your bed was missing, so you woke up at the world spawn.'); [x, y, z] = this.worldSpawn; }
+    const bed = this.dim === 'over' && pl.spawn ? w.knownBlock(pl.spawn[0], pl.spawn[1], pl.spawn[2]) : B.UNLOADED;   // (not known: it is far away, in a part of the world that isn't loaded here)
+    if (bed !== B.UNLOADED && bed !== B.BED) { pl.spawn = null; chat('Your bed was missing, so you woke up at the world spawn.'); [x, y, z] = this.worldSpawn; }
     Object.assign(pl, { x, y, z, vx: 0, vy: 0, vz: 0, health: 20, food: 20, air: 10, alive: true, fallDist: 0, invuln: 2, portalT: 0, portalLock: true, effects: {} });   // the Nether spawn is inside a portal
     this.state = 'playing'; this.paused = false;
     showScreen(null);
@@ -609,7 +653,7 @@ const game = {
     pl.spawn = [x, y, z];
     const night = t > 0.53 && t < 0.97;
     if (!night) { chat('Respawn point set. You can only sleep at night.'); return; }
-    for (const e of this.entities) if (e.mob && MOB_DEFS[e.type].hostile && !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 8) { chat('You may not rest now, there are monsters nearby.'); return; }
+    for (const e of this.entities) if (e.mob && MOB_DEFS[e.type].hostile && !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 8 && Math.abs(e.y - pl.y) < 5) { chat('You may not rest now, there are monsters nearby.'); return; }
     this.sleeping = 2.2;
     el('fx-fade').style.opacity = 1;
     sfx('sleep');
@@ -664,6 +708,7 @@ const game = {
         this.setMode(m); say('Game mode set to ' + m); break;
       }
       case 'give': {
+        if (!a[1]) { say('Try /give torch or /give diamond 5'); break; }
         const cnt = parseInt(a[a.length - 1], 10), hasCnt = a.length > 2 && !isNaN(cnt);
         const id = this.findItem(a.slice(1, hasCnt ? -1 : undefined).join(' '));
         if (!id) { say('No item called ' + a.slice(1).join(' ')); break; }
@@ -674,7 +719,8 @@ const game = {
       case 'tp': case 'teleport': {
         const x = num(a[1], pl.x), y = num(a[2], pl.y), z = num(a[3], pl.z);
         if ([x, y, z].some(isNaN)) { say('Try /tp 0 100 0 (use ~ for your position)'); break; }
-        Object.assign(pl, { x, y: clamp(y, -10, 250), z, vx: 0, vy: 0, vz: 0, fallDist: 0 }); say('Teleported'); break;
+        if (pl.riding) dismountVehicle(this);   // (or the seat would take them straight back)
+        Object.assign(pl, { x, y: clamp(y, -10, 250), z, chute: false, vx: 0, vy: 0, vz: 0, fallDist: 0 }); say('Teleported'); break;
       }
       case 'summon': {
         const t = (a[1] || '').toLowerCase();
@@ -727,21 +773,22 @@ const game = {
       case 'spawnpoint': case 'setspawn':
         if (this.dim === 'nether') { this.netherSpawn = [pl.x, pl.y, pl.z]; say('Nether spawn point set here'); break; }   // the Overworld one stays as it was
         if (isSpace(this.dim)) { this.setSpaceSpawn(this.dim, [pl.x, pl.y, pl.z]); say(PLANETS[this.dim].title + ' spawn point set here'); break; }
-        this.worldSpawn = [pl.x, pl.y, pl.z]; pl.spawn = null; say('Spawn point set here'); break;
+        this.worldSpawn = [pl.x, pl.y, pl.z]; pl.spawn = null; if (MP.role === 'guest') { this.stats.ownSpawn = this.worldSpawn.map(r2); MP.sendSave(); } say('Spawn point set here'); break;
       case 'seed': say('Seed: ' + this.seed); break;
       case 'kill': pl.invuln = 0; if (this.mode === 'creative') say('You cannot be hurt in Creative'); else pl.damage(1000, 'void'); break;
       case 'clear': pl.inv.fill(null); ui.dirty = true; say('Inventory cleared'); break;
       case 'difficulty': {
         const v = ['peaceful', 'easy', 'normal'].indexOf((a[1] || '').toLowerCase());
         if (v < 0) { say('Try /difficulty peaceful, easy or normal'); break; }
-        this.settings.difficulty = v; this.applySettings(); say('Difficulty set to ' + a[1]); break;
+        this.settings.difficulty = v; this.applySettings(); say(MP.role === 'guest' ? 'Difficulty set to ' + a[1] + ' for your own hunger and healing. The monsters here follow the setting on ' + (MP.hostName || 'the host') + "'s iPad." : 'Difficulty set to ' + a[1]); break;
       }
       case 'weather': {
         const v = (a[1] || '').toLowerCase();
         const k = ['clear', 'sun', 'sunny'].includes(v) ? 'clear' : v === 'rain' ? 'rain' : ['thunder', 'storm'].includes(v) ? 'thunder' : v === 'snow' ? 'snow' : null;
         if (!k) { say('Try /weather clear, rain, thunder or snow'); break; }
+        if (atMars()) { say('No rain or snow on Mars: only dust storms!'); break; }
         wxSet(k);
-        say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : this.dim === 'moon' ? ' (Not on the Moon, though: back home.)' : ''));
+        say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : isSpace(this.dim) ? ' (Not on ' + PLANETS[this.dim].name + ', though: back home.)' : ''));
         break;
       }
       case 'heal': pl.health = 20; pl.food = 20; say('Healed'); break;
@@ -1191,7 +1238,7 @@ function wireButtons() {
   el('click-hint').addEventListener('click', () => { initAudio(); game.requestPointer(); });
   el('scr-inv').addEventListener('pointerdown', e => {
     if (e.target !== el('scr-inv') && e.target !== el('inv-root')) return;
-    if (ui.cursor && game.mode === 'survival') { const pl = game.player, st = ui.cursor; dropItem(game, pl.x, pl.y + pl.eye - 0.3, pl.z, st.id, st.count, true, st); ui.cursor = null; moveCursorEl(); }
+    if (ui.cursor && game.mode === 'survival') { const pl = game.player, st = ui.cursor; const e2 = dropItem(game, pl.x, pl.y + pl.eye - 0.3, pl.z, st.id, st.count, true, st); if (e2) e2.thrown = 1; ui.cursor = null; moveCursorEl(); }
     else if (ui.cursor) { ui.cursor = null; moveCursorEl(); }
     else game.closeUI();
   });

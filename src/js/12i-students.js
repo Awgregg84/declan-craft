@@ -174,7 +174,17 @@ function updateQuaffle(game, e, dt) {
     else if (p && p.alive) { const [x, y, z] = playerPos(p), yaw = p === game.player ? p.yaw : p.yaw || 0; e.x = x - Math.sin(yaw) * 0.5; e.y = y + 1.1; e.z = z - Math.cos(yaw) * 0.5; }
     else e.holder = '';   // (they've gone: it drops)
     e.vx = e.vy = e.vz = 0;
+    // a player who flies through a hoop with it scores too (the same hoop their cheer is for: see quidditchTick)
+    const at = p && p.alive && e.holder ? playerPos(p) : null, was = e.heldAt;
+    e.heldAt = at ? [at[0], at[1], at[2], e.holder] : null;
+    if (at && was && was[3] === e.holder && at[0] !== was[0] && Math.abs(at[0] - was[0]) < 8) for (const [hx, hy, hz] of qHoops(0)) {
+      const mx = hx + 0.5, t = (mx - was[0]) / (at[0] - was[0]);
+      if (t < 0 || t > 1 || Math.hypot(was[1] + (at[1] - was[1]) * t + 0.9 - (hy + 0.5), was[2] + (at[2] - was[2]) * t - (hz + 0.5)) > 2.3) continue;
+      qGoal(game, 0, p === game.player ? 'me' : p.id, mx, hy + 0.5, hz + 0.5);
+      return;
+    }
   } else {
+    e.heldAt = null;
     const px = e.x;
     e.vy -= QUAFFLE_G * dt;
     moveEntity(w, e, e.vx * dt, e.vy * dt, e.vz * dt);
@@ -251,7 +261,7 @@ function quaffleReach(game) {
 function qmatchHud(game) {
   const b = game.entities.find(e => e.type === 'quaffle' && !e.removed), pl = game.player;
   let d = el('qscore');
-  if (!d) { d = document.createElement('div'); d.id = 'qscore'; d.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);padding:4px 12px;background:rgba(0,0,0,0.55);color:#fff;font:600 18px "Pixelify Sans",monospace;border-radius:6px;pointer-events:none;z-index:5;display:none;white-space:nowrap'; document.body.appendChild(d); }
+  if (!d) { d = document.createElement('div'); d.id = 'qscore'; d.style.display = 'none'; el('hud').appendChild(d); }
   const show = !!b && onPitch(pl.x, pl.y, pl.z, 1.8);
   if (!show) { if (d.style.display !== 'none') d.style.display = 'none'; game.qPrev = null; return; }
   const info = MP.role === 'guest' ? qDecode(b.qx | 0) : { home: game.qm.home, away: game.qm.away, s: game.qm.score.slice() };

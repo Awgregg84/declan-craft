@@ -122,11 +122,12 @@ function dispense(game, x, y, z, t) {
   take(); sfx('dispense', fx, fy, fz); MP.sfx('dispense', fx, fy, fz);
 }
 /* playing together, things only exist on one iPad: something that comes out of a machine goes to whoever is
-   nearest (a guest gets it on their screen, right there) */
-function dropForNearest(game, x, y, z, id, n, ex) {
-  const pl = game.player;
-  let best = null, bd = pl.alive ? Math.hypot(pl.x - x, pl.y - y, pl.z - z) : 1e9;
-  if (MP.role === 'host') for (const r of MP.remotes.values()) { if (!r.alive || !r.lastState) continue; const d = Math.hypot(r.tx - x, r.ty - y, r.tz - z); if (d < bd) { bd = d; best = r; } }
+   nearest (a guest gets it on their screen, right there). surv: only if that player is in Survival */
+function dropForNearest(game, x, y, z, id, n, ex, surv) {
+  const pl = game.player, may = m => !surv || m === 'survival';   // (someone playing in Creative is passed over: it falls for the nearest one in Survival)
+  let best = null, bd = pl.alive && may(game.mode) ? Math.hypot(pl.x - x, pl.y - y, pl.z - z) : surv ? 48 : 1e9;
+  if (MP.role === 'host') for (const r of MP.remotes.values()) { if (!r.alive || !r.lastState || !may(r.mode)) continue; const d = Math.hypot(r.tx - x, r.ty - y, r.tz - z); if (d < bd) { bd = d; best = r; } }
+  if (!may(best ? best.mode : game.mode)) return null;
   if (best) { MP.sendDrops(best, [dropEntry(id, n, ex)], x, y, z); return null; }
   return dropItem(game, x, y, z, id, n, true, ex);
 }

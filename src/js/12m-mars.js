@@ -39,7 +39,18 @@ function marsSpawnTick(game) {
     const [gx, gz] = tr.garage;
     once(4 << i, gx, gz, () => { for (const dx of [-3, 0, 3]) cars.push(spawnVehicle(game, 'buggy', gx + dx + 0.5, Y, gz + 0.5, garageYaw(i))); });
     // a garage never stays empty: when its buggies have all been driven away, another one is wheeled out
-    if (loaded(gx, gz) && !RACE && !cars.some(e => e.type === 'buggy' && Math.hypot(e.x - gx, e.z - gz) < 7) && cars.filter(e => e.type === 'buggy').length < 14) cars.push(spawnVehicle(game, 'buggy', gx + 0.5, Y, gz + 0.5, garageYaw(i)));
+    // (with 14 about already, the one left farthest from everybody, and not in a garage, is brought back)
+    if (loaded(gx, gz) && !RACE && !cars.some(e => e.type === 'buggy' && Math.hypot(e.x - gx, e.z - gz) < 7)) {
+      const all = cars.filter(e => e.type === 'buggy');
+      if (all.length < 14) { cars.push(spawnVehicle(game, 'buggy', gx + 0.5, Y, gz + 0.5, garageYaw(i))); return; }
+      let best = null, bd = 40;
+      for (const e of all) {
+        if (e.rider || M.tracks.some(t => Math.hypot(e.x - t.garage[0], e.z - t.garage[1]) < 7)) continue;
+        const d = Math.min(...livePlayers(game).map(p => { const [x, , z] = playerPos(p); return Math.hypot(e.x - x, e.z - z); }));
+        if (d > bd && d < Infinity) { bd = d; best = e; }
+      }
+      if (best) Object.assign(best, { x: gx + 0.5, y: Y, z: gz + 0.5, yaw: garageYaw(i), vx: 0, vy: 0, vz: 0 });
+    }
   });
   if (!cars.some(e => e.type === 'saucer') && loaded(M.saucer[0], M.saucer[1])) spawnVehicle(game, 'saucer', M.saucer[0] + 0.5, Y, M.saucer[1] + 0.5, 0);   // (and there is always a saucer)
   if (!livePlayers(game).length) return;
@@ -196,7 +207,7 @@ function raceBegin(game, m) {
     const g = gridSlot(tr, slot);
     RACE.me.slot = g; RACE.me.d = -g[4];
     Object.assign(v, { x: g[0], y: g[1], z: g[2], yaw: g[3], lastYaw: g[3], vx: 0, vy: 0, vz: 0, flying: false, boostT: 0, slowT: 0 });
-    pl.yaw = g[3]; pl.pitch = -0.28;   // (looking down the track a little, from above and behind)
+    pl.yaw = g[3]; pl.pitch = v.type === 'saucer' ? 0 : -0.28;   // (looking down the track a little, from above and behind; a saucer flies where you look, so level)
     if (game.view === 0) { RACE.viewBefore = 0; game.view = 1; }   // (watch your buggy from behind while you race)
     chat(tr.name + ': ' + tr.laps + ' laps. Get ready...', '#ffd24a');
   } else chat('A race is starting on ' + tr.name + '!', '#ffd24a');

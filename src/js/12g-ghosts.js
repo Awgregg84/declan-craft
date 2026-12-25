@@ -33,6 +33,11 @@ function ghostWelcome(game) {
     for (const id of [I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR]) if (!pl.inv.some(s => s && s.id === id)) { const left = pl.give(id, 1); if (left > 0) dropItem(game, pl.x, pl.y + 1, pl.z, id, 1); }
     ui.dirty = true;
     if (MP.role === 'guest') MP.sendSave();
+  } else if (game.mode === 'survival') {   // (lost one since? there is no making them, so there is a new one waiting whenever you come back)
+    const pl = game.player;
+    let got = 0;
+    for (const id of [I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR]) if (!pl.inv.some(s => s && s.id === id) && !game.entities.some(e => e.type === 'item' && !e.removed && e.id === id) && pl.give(id, 1) === 0) got++;
+    if (got) { ui.dirty = true; if (MP.role === 'guest') MP.sendSave(); }
   }
 }
 
@@ -174,7 +179,7 @@ function protonMsg(game, r, m) {
   const l = Math.hypot(m.d[0], m.d[1], m.d[2]);
   if (l < 0.5 || l > 1.5) return;
   const g = protonTarget(game, m.p[0], m.p[1], m.p[2], m.d[0] / l, m.d[1] / l, m.d[2] / l);
-  if (g) { g.heldT = 0.45; g.heldBy = r.id; }
+  if (g) { g.heldT = 0.45; g.heldBy = r.id; g.heldAt = game.t; }
   const end = g ? [g.x, g.y + g.h * 0.5, g.z] : [m.p[0] + m.d[0] / l * 12, m.p[1] + m.d[1] / l * 12, m.p[2] + m.d[2] / l * 12];
   MP.outFx.push(['proton', r2(end[0]), r2(end[1]), r2(end[2]), 0, r.id]);
   protonBeam(m.p[0], m.p[1] - 0.35, m.p[2], end[0], end[1], end[2], game.t);

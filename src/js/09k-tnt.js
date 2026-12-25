@@ -134,7 +134,7 @@ function tickDiggers(game, dt) {
       if (tntKindOf(id)) { igniteTNT(game, bx, by, bz, randRange(0.5, 1.2)); continue; }
       w.setBlock(bx, by, bz, B.AIR, 0, true);
       if (Math.random() < 0.35) blockParticles(bx, by, bz, id, 4, true);
-      if (game.mode === 'survival' && (/ ore$/i.test(BLOCKS[id].name) || Math.random() < 0.2)) for (const [did, n] of blockDrops(id, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, did, n);   // ores always
+      if (/ ore$/i.test(BLOCKS[id].name) || Math.random() < 0.2) for (const [did, n] of blockDrops(id, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, did, n, null, true);   // ores always
     }
     w.endBlast();
     if (d.step % 2 === 0) { sfx('digBoom', cx + 0.5, cy + 0.5, cz + 0.5); smokeParticles(cx + 0.5, cy + 0.5, cz + 0.5, 4, 0.8, true); if (MP.role === 'host') MP.fx('smoke', cx + 0.5, cy + 0.5, cz + 0.5); }

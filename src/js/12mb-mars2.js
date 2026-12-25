@@ -31,6 +31,12 @@ function inAirBubble(p) {
   if (inMartianDome(p.x, p.y, p.z)) return true;
   return airMakersNear(w, p.x, p.z).some(m => Math.hypot(m.x + 0.5 - p.x, m.y + 0.5 - (p.y + 1), m.z + 0.5 - p.z) <= AIR_R);
 }
+/* how many flowers and tufts of grass there are close by (a lawn stays a lawn: it does not grow over altogether) */
+function plantsNear(w, x, y, z) {
+  let n = 0;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 1; dy++) if ([B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER].includes(w.getBlock(x + dx, y + dy, z + dz))) n++;
+  return n;
+}
 function airTick(game, dt) {
   const pl = game.player, w = game.world;
   if (!w || game.state !== 'playing') return;
@@ -69,7 +75,7 @@ function airTick(game, dt) {
           if (b === B.AIR) continue;
           const above = w.getBlock(x, y + 1, z);
           if (b === B.MARS_DUST && above === B.AIR) w.setBlock(x, y, z, B.GRASS, 0);
-          else if (b === B.GRASS && above === B.AIR && Math.random() < 0.06) w.setBlock(x, y + 1, z, [B.TALL_GRASS, B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER][randInt(0, 4)], 0);
+          else if (b === B.GRASS && above === B.AIR && Math.random() < 0.06 && plantsNear(w, x, y + 1, z) < 3) w.setBlock(x, y + 1, z, [B.TALL_GRASS, B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER][randInt(0, 4)], 0);
           break;
         }
       }
@@ -142,9 +148,11 @@ function petTap(game, pl, e, hid, creative) {
   if (!robotMine(e)) { toast("That's someone else's Blip.", 2); sfx('blipSay', e.x, e.y + 0.5, e.z); return; }
   const food = MARS_FOOD().includes(hid);
   if (food && !creative) pl.consumeHeld(1);
+  const was = e.stage;
   if (e.proxy) MP.send({ t: 'pet', e: e.nid, a: food ? 'feed' : 'sit' });
   else petDo(game, e, food ? 'feed' : 'sit');
-  if (food) toast(e.stage === 1 ? 'Yum! Your Blip is growing (' + Math.min(3, (e.fed | 0) + (e.proxy ? 1 : 0)) + ' of 3 meals).' : 'Yum! Your Blip is happy.', 2.5);
+  if (e.stage !== was) { /* (it grew up: petDo has said so, and that is the news) */ }
+  else if (food) toast(e.stage === 1 ? 'Yum! Your Blip is growing (' + Math.min(3, (e.fed | 0) + (e.proxy ? 1 : 0)) + ' of 3 meals).' : 'Yum! Your Blip is happy.', 2.5);
   else toast((e.proxy ? !e.sit : e.sit) ? 'Your Blip sits down to wait.' : 'Your Blip follows you again!', 2);
   ui.dirty = true;
 }
@@ -168,7 +176,7 @@ function petSteer(game, e, dt) {
   if (od > 26 || Math.abs(own.y - e.y) > 12) { robotHop(game, e, own); return [0, 0, 0]; }   // (left far behind: it pops up beside you)
   if (e.stage === 2 && (e.digT -= dt) <= 0) {   // a grown Blip digs up a crystal now and then
     e.digT = randRange(150, 260); e.happy = 2;
-    dropItem(game, e.x, e.y + 0.4, e.z, I.MARS_CRYSTAL, 1);
+    if (own === game.player) dropItem(game, e.x, e.y + 0.4, e.z, I.MARS_CRYSTAL, 1); else MP.sendDrops(own, [dropEntry(I.MARS_CRYSTAL, 1)], e.x, e.y + 0.4, e.z);   // (on its owner's iPad)
     blockParticles(e.x - 0.5, e.y - 0.5, e.z - 0.5, B.MARS_DUST, 8, true);
     sfx('blipHappy', e.x, e.y + 0.5, e.z); MP.sfx('blipHappy', e.x, e.y + 0.5, e.z);
     petTell(game, e, 'Your Blip dug up a Mars Crystal!');
