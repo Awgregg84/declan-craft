@@ -777,7 +777,9 @@
      Every program for the picture comes in two sorts: the ordinary one, and one for a dragon that is taking on the colours behind it (h = 1). So the others pay nothing for it */
   /* light of its own, for everybody. uWarm: the glow of its fire on itself: where (seen from the camera), how strong. uFlash: how brightly a SeaWing's stripes shine at the nose, a third and two thirds of the way down, and at the tip of the tail */
   const GLOW = `
-uniform vec4 uWarm; uniform vec3 uWarmCol; uniform vec4 uFlash;
+uniform vec4 uWarm; uniform vec3 uWarmCol; uniform vec4 uFlash; uniform float uSelf;   // uSelf: a thin cool edge of light, only for one's own dragon and the friend's
+vec3 ownRim(vec3 N, vec3 V) { float w = 1.0 - clamp(abs(dot(N, V)), 0.0, 1.0); return vec3(0.138, 0.180, 0.250) * (w * w * w * uSelf); }
+
 vec3 warmth(vec3 rp, vec3 n, float wrap) { vec3 d = uWarm.xyz - rp; float q = dot(d, d); return uWarmCol * (uWarm.w * max(dot(n, d) * inversesqrt(q + 0.05) * (1.0 - wrap) + wrap, 0.0) / (1.0 + q * 0.13)); }
 float lamps(float y) { y = clamp(y, 0.0, 1.0) * 3.0; float t = fract(min(y, 2.999)); t = t * t * (3.0 - 2.0 * t); return y < 1.0 ? mix(uFlash.x, uFlash.y, t) : y < 2.0 ? mix(uFlash.y, uFlash.z, t) : mix(uFlash.z, uFlash.w, t); }
 uniform vec3 uBlaze;   // the light of its stripes (below 0: all the colours of the rainbow, one after the other down the body)
@@ -906,6 +908,7 @@ ${pt ? `  if (uScl.x > 0.5 && uScl.x < 1.5) {   // gold: it shows the sky and th
     vec3 r = reflect(-V, n), e = mix(uGnd * 1.6 + 0.012, skyCol(normalize(vec3(r.x, max(r.y, 0.02), r.z))), smoothstep(-0.30, 0.25, r.y)), tint = alb * 1.25 + vec3(0.035, 0.016, 0.0); e = mix(e, vec3(dot(e, vec3(0.3, 0.5, 0.2))), 0.70) * (0.40 + 0.90 * smoothstep(-0.2, 0.6, r.y)); float w = 1.0 - max(dot(N, V), 0.0), h = max(dot(n, normalize(uSun + V + 0.00001)), 0.0), tw = step(0.86, rnd) * near * smoothstep(0.86, 1.0, sin(rnd * 90.0 + dot(V, vec3(31.0, 17.0, 23.0)) + uTime * 1.6)); h *= h; h *= h; h *= h; h *= h;
     c = c * 0.40 + (tint * (e * (0.80 + 1.1 * w * w) + uSunCol * sh * (h * 0.75 + h * h * h * 2.4) + uHor * 0.10) * ao * (1.0 - groove * 0.45) + vec3(1.0, 0.86, 0.52) * tw * (0.10 + 0.55 * dot(uHor, vec3(0.333)) + 0.16 * uSunCol.r * sh)) * (1.0 - mouth); }
 ` : ''}  c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * ao * uHor;   // light that soaks into the skin keeps its colour in the shade
+  c += ownRim(N, V);
   { float e = 1.0 - max(dot(N, V), 0.0), dk = 1.0 - smoothstep(0.7, 2.6, uSunCol.r + uSunCol.g); c += alb * alb * uSunCol * 0.10 * sh * e * e + (uHor + uZen) * dk * (alb * 0.60 + (alb * 2.4 + 0.08) * e * e * (0.9 + 0.7 * N.y)); }
   c *= dim; if (uWarm.w > 0.0) c += alb * warmth(vRp, n, 0.15) * (0.35 + 0.65 * ao);
   c = mix(c, vec3(0.30, 0.035, 0.025) * (0.25 + dot(c, vec3(0.9))), mouth * 0.75);
@@ -947,7 +950,7 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   if (uScl.x > 2.5 && sort < 3.5) { float q = clamp(far / 3.7, 0.0, 1.0), wv = 0.5 + 0.5 * sin(far * 2.4 - uTime * 2.5 + (w1 - 0.5) * 2.0); wv *= wv; vec3 k = mix(vec3(1.0, 0.72, 0.16), vec3(1.0, 0.30, 0.56), smoothstep(0.03, 0.46, q)); k = mix(k, vec3(0.16, 0.60, 1.0), smoothstep(0.40, 0.90, q)); alb = mix(alb, k * k * 0.34 + 0.01, min(1.6 * uScl.y, 0.94)); lit2 += (k * k * (0.20 + 0.36 * mot) * (0.40 + 0.95 * wv) * (0.55 + 0.45 * mid) + mix(k * k, vec3(1.0, 0.80, 0.50), 0.45) * ve * (0.30 + 0.70 * wv) + k * k * 0.42 * edge * edge * edge) * uScl.y; }
   ` : ''}vec3 thin = alb; alb *= 1.0 - 0.42 * ve;
   float sd = dot(vN, uSun) > 0.0 ? 1.0 : -1.0, sh = mix(0.38, 1.0, shadowAt(vRp, normalize(vN) * sd));   // (a wing's own shadow is thin: some light comes through the skin above)
-  vec3 c = lit(alb, N, V, vRp, 0.93, 0.010, vA.w, sh * step(0.0, dot(N, uSun)));
+  vec3 c = lit(alb, N, V, vRp, 0.93, 0.010, vA.w, sh * step(0.0, dot(N, uSun))); c += ownRim(N, V) * 0.6;
   /* light coming through from the other side, like stained glass */
   float thru = max(dot(-N, uSun), 0.0), fwd = pow(max(dot(-V, uSun), 0.0), 5.0); vec3 glass = thin * (0.45 + 0.55 * thin / (max(max(thin.r, thin.g), thin.b) + 0.001));
   c += glass * uSunCol * sh * (thru * 1.25 + fwd * 0.30) * (1.0 - 0.60 * ve) * mix(0.40, 1.0, smoothstep(0.0, 0.30, mid)) * mix(1.0, vA.w, 0.6) + glass * (uHor * 0.22 + uZen * 0.10) * vA.w;
@@ -1142,7 +1145,9 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   const SUITS = { gold: { body: C('#d8921a'), second: C('#8a4a0a'), belly: C('#f2cc6a'), wing: C('#e2a02a'), horn: C('#7a4210'), pattern: 0 }, night: { body: C('#232a78'), second: C('#5a3ab8'), belly: C('#5b4f9e'), wing: C('#1c1f66'), horn: C('#8f93d8'), pattern: 0 } }, SCALES = { gold: 1, night: 2, light: 3 };
   function suited(d, o) { const S = SUITS[d.scales]; if (!S) return d.look; const L = o.suit && o.suit.of === d.scales ? o.suit : (o.suit = Object.assign({ of: d.scales }, S)); L.pattern = d.scales === 'gold' && d.look ? d.look.pattern : 0; return L; }
   /* its colours, and the light of its own fire and stripes */
+  const selfish = d => { const K = SPK.kit, m = K && K.mate; if (d !== SPK.me && !(m && m.d === d)) return 0; const k = SPK.place !== 'bay' || (SPK.fly && SPK.fly.wet) ? 1 : clamp((SPK.sky && SPK.sky.dark) || 0, 0, 1); return (0.3 + 0.7 * k) * (1 - clamp(+d.hide || 0, 0, 1)); };
   function look(P, o, d, sheet) {
+    gl.uniform1f(P.u('uSelf'), selfish(d));
     const L = suited(d, o), own = L ? dress(o, L) : null, T = own ? own.T : o.G.T, w = clamp(+d.warm || 0, 0, 1); gl.uniform4f(P.u('uFeat'), T.stripes || 0, T.stars || 0, T.shift || 0, o.baby ? 1 : 0); c3(P, 'uAcc', T.accent); if (T.stripes) { gl.uniform4fv(P.u('uFlash'), o.lamp.q); c3(P, 'uBlaze', SPK.gear ? SPK.gear.blaze(d) : SEALIGHT); } else gl.uniform4f(P.u('uFlash'), 0, 0, 0, 0);
     if (w > 0) { spot(d, d.warmAt || 'mouth', here); const k = d.warmAt ? .3 : 1.3, c = SPK.cam; gl.uniform4f(P.u('uWarm'), here.p[0] + here.f[0] * k - c[0], here.p[1] + here.f[1] * k - c[1], here.p[2] + here.f[2] * k - c[2], w * 9); c3(P, 'uWarmCol', d.warmColor || FIRE); } else gl.uniform4f(P.u('uWarm'), 0, 0, 0, 0);
     if (P.pat) { const n = own ? own.n : 0, z = SCALES[d.scales] || 0; gl.uniform4f(P.u('uScl'), z, z && SPK.gear ? SPK.gear.shine(d) : 0, 0, 0); if (n) { const a = sheet ? own.wpat : own.pat; gl.uniform4f(P.u('uPat'), a[0], a[1], a[2], n); c3(P, 'uPat2', sheet ? own.wpat2 : own.pat2); } else gl.uniform4f(P.u('uPat'), 0, 0, 0, 0); if (own && L.second) c3(P, 'uFin', T.accent); else gl.uniform3f(P.u('uFin'), -1, -1, -1); }
