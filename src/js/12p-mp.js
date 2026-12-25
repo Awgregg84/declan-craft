@@ -715,10 +715,18 @@ const MP = {
     this.reset(true);
     setTimeout(() => { if (l) l.close('bye'); }, 400);
   },
+  /* a guest's bag as it is saved: with what is on their finger, in the crafting squares or on the enchanting table put back in it */
+  bagToSave() {
+    const pl = game.player, u = ui.inv, loose = u ? [ui.cursor].concat(u.grid || [], u.ench ? u.ench.slots : []).filter(Boolean) : [];
+    if (!loose.length) return pl.inv;
+    const bag = { inv: pl.inv.map(s => cloneStack(s)) };
+    for (const s of loose) pl.give.call(bag, s.id, s.count, s);
+    return bag.inv;
+  },
   sendSave() {
     if (this.role !== 'guest' || !this.welcomed) return;
     const pl = game.player, at = pl.alive ? restPos(pl) : game.spawnPos();
-    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: pl.inv, sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: questSaved(), qn: game.stats.quests | 0, tk: game.stats.tickets | 0, hs: game.stats.house >= 0 ? (game.stats.house | 0) + 1 : 0, mt: game.stats.martians | 0, eg: game.stats.eggGift ? 1 : 0 } });
+    this.send({ t: 'save', d: { x: r2(at[0]), y: r2(at[1]), z: r2(at[2]), yaw: r2(pl.yaw), pitch: r2(pl.pitch), health: pl.alive ? pl.health : 20, food: pl.alive ? pl.food : 20, air: pl.air, inv: this.bagToSave(), sel: pl.sel, spawn: pl.spawn, mode: game.mode, flying: pl.flying, dim: game.dim, xp: pl.xp, enchSeed: pl.enchSeed, effects: pl.alive ? saveEffects(pl) : {}, kit: game.stats.hogKit ? 1 : 0, fc: game.stats.fc | 0, myst: game.stats.myst | 0, seen: game.stats.seen | 0, gh: game.stats.ghosts | 0, gk: game.stats.ghKit ? 1 : 0, lb: game.stats.born | 0, ls: game.stats.lifeSeen | 0, rb: raceBests(), ru: game.stats.ruins | 0, q: questSaved(), qn: game.stats.quests | 0, tk: game.stats.tickets | 0, hs: game.stats.house >= 0 ? (game.stats.house | 0) + 1 : 0, mt: game.stats.martians | 0, eg: game.stats.eggGift ? 1 : 0 } });
   },
   guestMsg(m) {
     if (this.role !== 'guest') return;
@@ -830,7 +838,7 @@ const MP = {
       case 'meteor': if ((m.we | 0) === this.we && atMars()) meteorMsg(game, m); break;   // a meteor shower, or a meteorite landing   // a race on Mars: the start, the places, a dust cloud, the end
       case 'closing': {
         const who = this.hostName || 'The host', l = this.hostLink;
-        if (ui.inv && ui.inv.tile && ui.inv.tile.remote) this.closeTile(ui.inv.tile);
+        game.closeWriting(); closeInv();   // (a book being written, and what is on their finger, go back in the bag first)
         this.sendSave();   // the host writes this last one into its world
         this.reset(true);
         setTimeout(() => { if (l) l.close('bye'); }, 1000);
