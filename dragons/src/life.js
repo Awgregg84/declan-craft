@@ -753,5 +753,5 @@
     gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); life.stats.draws += n;
   };
   life.clean = function () { life.quiet = 0; for (const g of guests.slice()) leave_(g); };
-  life.seats = HOUSES; life.guests = guests; life.dolphins = dolphins; life.beasts = beasts; life.gulls = gulls; life.toy = toy; life.wakeData = WD; life.herd = HERD; life.pod = pod; life.mum = mum; life.flocks = flocks; life.falls = FALLS; life.tracks = tracks;
+  life.seats = HOUSES; life.guests = guests; life.dolphins = dolphins; life.beasts = beasts; life.gulls = gulls; life.toy = toy; life.wakeData = WD; life.herd = HERD; life.pod = pod; life.mum = mum; life.calf = calf; life.flocks = flocks; life.falls = FALLS; life.tracks = tracks;
 })();
