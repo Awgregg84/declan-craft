@@ -280,7 +280,8 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
     e.dead = 0.001;
     const killer = by ? MP.remotes.get(by) : null;
     if (cause === 'player' || (e.playerHitT !== undefined && e.age - e.playerHitT < 5)) dropXp(game, e.x, e.y + 0.4, e.z, mobXp(e));   // defeated by a player: experience
-    if ((killer ? killer.mode : game.mode) === 'survival' || cause === 'explosion') {
+    const mine = cause === 'player' && !by;   // (defeated by this player; with nobody to thank, it falls for whoever is nearest)
+    if (!(killer || mine) || (killer ? killer.mode : game.mode) === 'survival') {
       const loot = [], looting = (o && o.loot) || 0;
       for (const [id, a, b] of d.drops) {
         const n = randInt(a, b + (b > 0 ? randInt(0, looting) : 0));
@@ -288,7 +289,8 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
       }
       if (e.carry) loot.push([e.carry, 1]);   // what an enderman was carrying
       if (killer) MP.sendDrops(killer, loot, e.x, e.y + 0.5, e.z);
-      else for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
+      else if (mine) for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
+      else for (const [id, n] of loot) dropForNearest(game, e.x, e.y + 0.5, e.z, id, n, null, cause !== 'explosion');
     }
     if (game.stats && !killer) game.stats.kills = (game.stats.kills || 0) + 1;
   }
@@ -306,7 +308,7 @@ function explode(game, x, y, z, power) {
     if (!b || b === B.UNLOADED || LIQUID[b] || BLOCKS[b].blast >= 1e9) continue;
     if (BLOCKS[b].tnt) { igniteTNT(game, bx, by, bz, randRange(0.4, 1.2)); continue; }
     world.setBlock(bx, by, bz, B.AIR, 0, true);
-    if (game.mode === 'survival' && Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, id, n);
+    if (Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, id, n, null, true);
   }
   world.endBlast();
   const reach = r * 2;
@@ -370,7 +372,7 @@ function updateEntities(game, dt) {
         e.removed = true;
         const bx = Math.floor(e.x), by = Math.floor(e.y + 0.2), bz = Math.floor(e.z), cur = world.getBlock(bx, by, bz);
         if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) { if (cur !== B.AIR && !LIQUID[cur] && world.onBreak) world.onBreak(bx, by, bz, cur); world.setBlock(bx, by, bz, e.id, 0, true); }   // (a torch, a rail or a sign it lands on pops off)
-        else dropItem(game, e.x, e.y + 0.5, e.z, e.id, 1);
+        else dropForNearest(game, e.x, e.y + 0.5, e.z, e.id, 1);
       }
       if (e.y < -40) e.removed = true;
       continue;

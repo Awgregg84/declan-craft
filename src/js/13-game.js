@@ -435,7 +435,7 @@ const game = {
   },
   wireWorld() {
     const w = this.world;
-    w.onBreak = (x, y, z, id) => { if (this.mode === 'survival') for (const [d, n] of blockDrops(id, 0)) dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n); blockParticles(x, y, z, id, 6, true); };
+    w.onBreak = (x, y, z, id) => { for (const [d, n] of blockDrops(id, 0)) dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n, null, true); blockParticles(x, y, z, id, 6, true); };
     w.onFall = (x, y, z, id) => { const e = new Entity('falling', x + 0.5, y, z + 0.5); e.id = id; e.w = 0.49; e.h = 0.98; this.entities.push(e); };
     w.onDrop = (x, y, z, st) => dropForNearest(this, x, y, z, st.id, st.count, st);
     w.onSound = (n, x, y, z) => sfx(n, x, y, z);
