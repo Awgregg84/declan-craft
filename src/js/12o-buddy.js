@@ -170,7 +170,8 @@ function openBuddyMenu() {
     const b = buddy(), lvl = buddyLevel(), next = BUDDY_LEVELS[lvl], pl = game.player;
     root.textContent = '';
     const box = h('div', { class: 'panel buddy-panel' });
-    box.appendChild(h('h3', { text: buddyName() + ', your helper' }));
+    const head = h('h3', { text: buddyName() + ', your helper' });
+    box.appendChild(head);
     box.appendChild(h('p', { class: 'race-info', id: 'buddy-level', text: 'Level ' + lvl + ' of 5' + (next ? ': ' + Math.floor(b.xp - BUDDY_LEVELS[lvl - 1]) + ' of ' + (next - BUDDY_LEVELS[lvl - 1]) + ' to the next level' : ': all grown up!') }));
     const bar = h('div', { class: 'buddy-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(next ? Math.round((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100) : 100) });
     bar.appendChild(h('i', { style: 'width:' + (next ? clamp((b.xp - BUDDY_LEVELS[lvl - 1]) / (next - BUDDY_LEVELS[lvl - 1]) * 100, 0, 100) : 100) + '%;background:' + buddyHex() }));
@@ -181,7 +182,7 @@ function openBuddyMenu() {
     const nameRow = h('label', { class: 'buddy-name' });
     nameRow.appendChild(h('span', { text: 'Its name:' }));
     const inp = h('input', { type: 'text', id: 'buddy-name', maxlength: '12', value: b.name, placeholder: 'Glim', autocomplete: 'off' });
-    inp.addEventListener('change', () => { b.name = cleanName(inp.value).slice(0, 12); saveProfile(); draw(); });
+    inp.addEventListener('change', () => { b.name = inp.value = cleanName(inp.value).slice(0, 12); saveProfile(); head.textContent = buddyName() + ', your helper'; });   // (the page is not drawn anew: the button being tapped would be gone before its click came)
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
     nameRow.appendChild(inp);
     box.appendChild(nameRow);
