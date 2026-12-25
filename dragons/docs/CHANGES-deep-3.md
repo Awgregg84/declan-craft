@@ -1,0 +1,8 @@
+# Changes outside the files of chapter 3 (a3.js, m3.js, deep.js)
+
+1. `dragons/tools/pic.mjs` (only a tool): two settings from the environment, to photograph the later acts and the brave way.
+   old: `FLYTEST.toFly(+m);`
+   new: `if (process.env.FROM) SPK.acts.next = +process.env.FROM; if (process.env.BRAVE) SPK.book.box.brave = 1; FLYTEST.toFly(+m);`
+2. `dragons/test/brave3.mjs` is new: chapter 3 on both ways, from every place to go on from, with children who play in their own way.
+   `node dragons/test/brave3.mjs sky,sea 0,1 0,1,2,3,4,5 [passive|up|down|flat|nopress|flap|random|slow|wild]`
+3. `acts.js`, `fly.js`, `story.js`, `start.js`, `build.mjs` are not changed: a3.js is already in the list of parts.
