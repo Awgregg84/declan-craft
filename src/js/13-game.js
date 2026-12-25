@@ -707,7 +707,8 @@ const game = {
       case 'tp': case 'teleport': {
         const x = num(a[1], pl.x), y = num(a[2], pl.y), z = num(a[3], pl.z);
         if ([x, y, z].some(isNaN)) { say('Try /tp 0 100 0 (use ~ for your position)'); break; }
-        Object.assign(pl, { x, y: clamp(y, -10, 250), z, vx: 0, vy: 0, vz: 0, fallDist: 0 }); say('Teleported'); break;
+        if (pl.riding) dismountVehicle(this);   // (or the seat would take them straight back)
+        Object.assign(pl, { x, y: clamp(y, -10, 250), z, chute: false, vx: 0, vy: 0, vz: 0, fallDist: 0 }); say('Teleported'); break;
       }
       case 'summon': {
         const t = (a[1] || '').toLowerCase();
