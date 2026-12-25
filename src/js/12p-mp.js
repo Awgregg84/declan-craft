@@ -288,8 +288,9 @@ const MP = {
       case 'out': markOut(r); break;   // (they died in Hardcore)
       case 'portal': {   // a guest stepped through: everyone travels
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
-        if (game.state !== 'playing' || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 3) break;
-        if (w.getBlock(x, y, z) !== B.NETHER_PORTAL && w.getBlock(x, y + 1, z) !== B.NETHER_PORTAL) break;
+        if (Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 3) break;
+        if (game.state === 'dead') { this.tell(r, playerName() + " can't come just now. Step out of the portal and try again in a moment!", '#ffd24a'); break; }   // (the host is reading the death screen)
+        if (game.state !== 'playing' || (w.getBlock(x, y, z) !== B.NETHER_PORTAL && w.getBlock(x, y + 1, z) !== B.NETHER_PORTAL)) break;
         game.travel(x, w.getBlock(x, y, z) === B.NETHER_PORTAL ? y : y + 1, z, r.name);
         break;
       }
