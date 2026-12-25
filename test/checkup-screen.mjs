@@ -82,14 +82,14 @@ if (on('counters')) {
   await p.setViewportSize({ width: 1180, height: 820 }); await sleep(300);
 }
 if (on('lists')) {
-  await E(() => { const pl = game.player; pl.inv.fill(null); pl.inv[0] = { id: B.OAK_LOG, count: 20 }; pl.inv[1] = { id: B.OAK_PLANKS, count: 30 }; ui.dirty = true; openInv('craft'); ui.inv.book = true; buildInv(); });
+  await E(() => { const pl = game.player; pl.inv.fill(null); pl.inv[0] = { id: B.OAK_LOG, count: 20 }; pl.inv[1] = { id: B.OAK_PLANKS, count: 30 }; ui.dirty = true; openInv('craft'); ui.inv.book = true; ui.inv.grid[4] = { id: B.DIRT, count: 1 }; buildInv(); });
   await sleep(300);
   const b = await E(() => { const r = document.querySelector('.book').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }), y0 = b[1] + b[3] - 90;
   await swipe(b[0] + b[2] / 2 - 10, y0, -180);
   const s1 = await E(() => ({ top: document.querySelector('.book').scrollTop, grid: ui.inv.grid.filter(Boolean).length, logs: T.count(B.OAK_LOG), planks: T.count(B.OAK_PLANKS) }));
   await swipe(b[0] + b[2] / 2 - 10, y0 - 150, 180);
   const s2 = await E(() => ui.inv.grid.filter(Boolean).length);
-  check('scrolling the recipes with a finger does not start a recipe', s1.top > 50 && !s1.grid && !s2 && s1.logs === 20 && s1.planks === 30, { s1, s2 });
+  check('scrolling the recipes with a finger does not start a recipe', s1.top > 50 && s1.grid === 1 && s2 === 1 && s1.logs === 20 && s1.planks === 30, { s1, s2 });
   await E(() => { document.querySelector('.book').scrollTop = 0; }); await sleep(100);
   const c = await mid('.book .slot.can'); await tap(c[0], c[1]);
   check('a tap on a green recipe still fills the grid', await E(() => ui.inv.grid.some(Boolean) && !!ui.inv.out));

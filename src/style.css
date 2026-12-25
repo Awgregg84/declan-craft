@@ -171,7 +171,7 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 /* (with the row of small buttons at the top right there is no room beside it: the building plan and the score go under it, and on an iPad held upright under the quest too) */
 #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 72px); }
 @media (max-width: 900px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 106px); } }
-@media (max-width: 520px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 136px); width: max-content; max-width: 94vw; white-space: normal; text-align: center; } }
+@media (max-width: 520px) { #hud.topbtns #plan-hud, #hud.topbtns #qscore { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 142px); width: max-content; max-width: 94vw; white-space: normal; text-align: center; } }
 #plan-hud { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 4px 12px; background: rgba(10, 12, 24, 0.6); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; white-space: nowrap; }
 #plan-pic { width: 100%; height: auto; max-height: 34vh; background: #e8dfc4; border-radius: 6px; }
 #big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; width: max-content; max-width: 96vw; text-align: center; line-height: 1.1; }
