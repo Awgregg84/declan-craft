@@ -196,7 +196,7 @@ function raceBegin(game, m) {
     const g = gridSlot(tr, slot);
     RACE.me.slot = g; RACE.me.d = -g[4];
     Object.assign(v, { x: g[0], y: g[1], z: g[2], yaw: g[3], lastYaw: g[3], vx: 0, vy: 0, vz: 0, flying: false, boostT: 0, slowT: 0 });
-    pl.yaw = g[3]; pl.pitch = -0.28;   // (looking down the track a little, from above and behind)
+    pl.yaw = g[3]; pl.pitch = v.type === 'saucer' ? 0 : -0.28;   // (looking down the track a little, from above and behind; a saucer flies where you look, so level)
     if (game.view === 0) { RACE.viewBefore = 0; game.view = 1; }   // (watch your buggy from behind while you race)
     chat(tr.name + ': ' + tr.laps + ' laps. Get ready...', '#ffd24a');
   } else chat('A race is starting on ' + tr.name + '!', '#ffd24a');

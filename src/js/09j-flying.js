@@ -45,7 +45,10 @@ function flyStep(game, e, dt) {
     if (e.y > WH + 48) tvy = Math.min(tvy, 0);   // (high enough)
     e.vx += (-Math.sin(e.yaw) * cp * sp - e.vx) * k; e.vz += (-Math.cos(e.yaw) * cp * sp - e.vz) * k;
     e.vy += (tvy - e.vy) * Math.min(1, dt * 3);
+    const vx = e.vx, vz = e.vz, hv = Math.hypot(vx, vz);
     moveEntity(w, e, e.vx * dt, e.vy * dt, e.vz * dt);
+    // racing in the saucer: it hops up a one-block step (a ramp on the track), as the cars do
+    if (saucer && me && e.collidedH && sp > 0.5 && RACE && RACE.me.in && hv > 0.01 && boxFree(w, e.x + vx / hv * 0.35, e.y + 1.05, e.z + vz / hv * 0.35, e.w, e.h)) { const s = Math.max(hv, 2.5) / hv; e.vx = vx * s; e.vz = vz * s; e.vy = Math.max(e.vy, 5); e.onGround = false; }
     if (e.onGround && !up) { e.flying = false; e.vy = 0; sfx(saucer ? 'saucerHum' : broom ? 'broomWhoosh' : 'flycarLand', e.x, e.y, e.z, 0.6); }   // touched down
     e.onGround = false; e.fallDist = 0;
     e.slope = lerp(e.slope || 0, sp ? clamp(pitch * Math.sign(sp), -0.6, 0.6) : 0, Math.min(1, dt * 3));
