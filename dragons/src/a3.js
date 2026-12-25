@@ -439,7 +439,7 @@
       if (film) { conduct(dt, -1); return; } if (brave && CR.p === 1) crabHall(dt);
       if (SG.state === 'show' || SG.state === 'good' || SG.state === 'wow') watch(HALL[0], SH.at[1] + 5, HALL[2], 0.78); else if (SG.state === 'play') watch(HALL[0], SH.at[1] + 5, HALL[2], 0.6);
       /* a crystal sings when you come to it, or when you breathe on it */
-      let sung = -1; M3.press(dt); const pressed = S.breath > 0 && !SG.was; SG.was = S.breath > 0; if (flying) { if (hit >= 0 && !GEMS[hit].in_ && (SG.state === 'play' && hit !== SG.seq[SG.pos] ? GEMS[hit].dw > 1.1 : best < 9)) { GEMS[hit].in_ = true; sung = hit; } else if (blow >= 0 && pressed && SG.slow <= 0) { sung = blow; SG.slow = 0.9; } } SG.slow -= dt; if (blow >= 0 && SG.state === 'play') { S.aim = tip(blow); S.near = false; } else S.aim = null;
+      let sung = -1; M3.press(dt); const pressed = S.breath > 0 && !SG.was; SG.was = S.breath > 0; if (flying) { if (hit >= 0 && !GEMS[hit].in_ && (SG.state === 'play' && hit !== SG.seq[SG.pos] ? GEMS[hit].dw > 2.1 : best < 9)) { GEMS[hit].in_ = true; sung = hit; } else if (blow >= 0 && pressed && SG.slow <= 0) { sung = blow; SG.slow = 0.9; } } SG.slow -= dt; if (blow >= 0 && SG.state === 'play') { S.aim = tip(blow); S.near = false; } else S.aim = null;
       if (SG.state === 'wow') { conduct(dt, -1); kit.ui.arrow(null); set(goal3, HALL[0], SH.at[1] + 7, HALL[2]); if (t < 2.4 && flying) S.speed = Math.min(S.speed, 8); if (t > 0.6 && t - dt <= 0.6) say('', 'Oh! A garden of crystals!', true); if (sung >= 0) ring_(sung, true, 0.8); if (t > 3.6) round_(0); return; }
       if (SG.state === 'show') { show3(dt); if (sung >= 0 && SG.demo < 0.4) ring_(sung, false, 0.4); return; }
       if (SG.state === 'play') {
