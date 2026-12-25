@@ -137,7 +137,7 @@ function slotEl(ref, cls) {
   s._ref = ref;
   const list = ref.kind === 'creative' || ref.kind === 'book';   // (these lists are scrolled with a finger: a finger that scrolls sends no click, so only a real tap counts)
   let tapped = false;
-  s.addEventListener('click', e => { if (!tapped) return; tapped = false; clickSlot(ref, 0, e.shiftKey); });
+  s.addEventListener('click', e => { if (!tapped) return; tapped = false; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, 0, e.shiftKey); moveCursorEl(); });
   s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapped = list && e.pointerType === 'touch'; if (tapped) return; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, e.button === 2 ? 1 : 0, e.shiftKey); moveCursorEl(); });
   s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickSlot(ref, 0, e.shiftKey); } });
   s.addEventListener('pointerenter', e => { ui.hoverRef = ref; if (e.pointerType === 'mouse') showTip(ref, e.clientX, e.clientY); });

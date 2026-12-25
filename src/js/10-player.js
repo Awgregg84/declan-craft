@@ -719,7 +719,9 @@ class Player {
     const hid = this.heldId();
     let repl = B.AIR;
     if (id === B.ICE && game.mode === 'survival' && SOLID[world.getBlock(x, y - 1, z)]) repl = B.WATER;
+    world.byHand = true;   // (what is in it, and what pops off it, falls for whoever dug it: see wireWorld)
     world.setBlock(x, y, z, repl, 0, true);
+    world.byHand = false;
     sfx('break_' + SOUND_OF(id), x + 0.5, y + 0.5, z + 0.5);
     blockParticles(x, y, z, id, 14, true);
     if (game.net) MP.localFx('break', x, y, z, id);

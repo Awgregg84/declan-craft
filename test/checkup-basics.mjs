@@ -38,9 +38,10 @@ if (on('animals')) {
   const a = await E(() => { const pl = game.player, w = game.world; game.mode = 'creative'; game.entities.length = 0;
     for (let i = 0; i < 36; i++) { const m = spawnMob(game, 'pig', pl.x + 900 + i, 90, pl.z); m.wild = true; m.hp = 1e9; }
     const egg = spawnMob(game, 'cow', pl.x + 950, 90, pl.z);
+    const pen = spawnMob(game, 'chicken', pl.x + 2000, 90, pl.z); pen.wild = true; pen.hp = 1e9; w.edits.set(chunkKey(Math.floor(pen.x) >> 4, Math.floor(pen.z) >> 4), new Map([[5, 1]]));
     w.spawnQueue.length = 0; const [bx, by, bz] = T.floor(6); w.spawnQueue.push(['sheep', bx + 3, by + 1, bz + 3, 3]); spawnTick(game);
-    const r = { sheep: T.ents('sheep').length, all: T.ents('pig').length + T.ents('sheep').length + T.ents('cow').length, egg: !egg.removed }; game.entities.length = 0; game.mode = 'survival'; return r; });
-  check('animals still turn up in new places after a long walk', a.sheep >= 1 && a.all <= 39 && a.egg, a);
+    const r = { sheep: T.ents('sheep').length, all: T.ents('pig').length + T.ents('sheep').length + T.ents('cow').length, egg: !egg.removed, pen: !pen.removed }; game.entities.length = 0; game.mode = 'survival'; return r; });
+  check('animals still turn up in new places after a long walk', a.sheep >= 1 && a.all <= 39 && a.egg && a.pen, a);
 }
 if (on('sand')) {
   const s = await E(() => { const [bx, by, bz] = T.floor(6), w = game.world; game.entities.length = 0; T.put(bx + 0.5, by + 1, bz + 0.5); w.setBlock(bx + 4, by + 1, bz, B.TORCH, 0);

@@ -640,7 +640,11 @@ function updateMob(game, e, dt) {
    world brings animals again when someone comes back; animals from spawn eggs stay) */
 function dropFarAnimal(game) {
   let far = null, fd = 0;
-  for (const e of game.entities) if (e.wild && !e.removed && !e.dead && !game.world.getChunk(Math.floor(e.x) >> 4, Math.floor(e.z) >> 4)) { const d = nearestPlayerDist(game, e); if (d > fd) { fd = d; far = e; } }
+  for (const e of game.entities) if (e.wild && !e.removed && !e.dead) {
+    const cx = Math.floor(e.x) >> 4, cz = Math.floor(e.z) >> 4;
+    if (game.world.getChunk(cx, cz) || game.world.edits.has(chunkKey(cx, cz))) continue;   // (where something was built it may be someone's own, in a pen)
+    const d = nearestPlayerDist(game, e); if (d > fd) { fd = d; far = e; }
+  }
   if (far) far.removed = true;
   return !!far;
 }

@@ -15,4 +15,10 @@ if (on('drops')) {
   const d = await waitFor(G, () => T.ents('item').filter(e => e.id === I.DIAMOND).reduce((n, e) => n + e.count, 0) + T.count(I.DIAMOND) === 5, 6000);
   check('a chest blown up beside the guest drops its things for the guest', d, await H.evaluate(() => T.ents('item').filter(e => e.id === I.DIAMOND).length));
 }
+if (on('byhand')) {
+  // the host breaks a chest and digs under a torch with the guest standing nearer to it: the things are the host's
+  const r = await H.evaluate(([x, y, z]) => { game.entities = game.entities.filter(e => e.type !== 'item'); const w = game.world, X = x + 16; w.setBlock(X, y + 1, z + 4, B.CHEST, 0); w.getTile(X, y + 1, z + 4, 'chest').slots[0] = { id: I.EMERALD, count: 6 }; w.setBlock(X, y + 1, z + 6, B.DIRT, 0); w.setBlock(X, y + 2, z + 6, B.TORCH, 0);
+    T.put(X - 3.5, y + 1, z + 4.5); game.player.breakBlock(X, y + 1, z + 4, true); game.player.breakBlock(X, y + 1, z + 6, true); const n = id => T.count(id) + T.ents('item').filter(e => e.id === id).reduce((a, e) => a + e.count, 0); return { em: n(I.EMERALD), chest: n(B.CHEST), torch: n(B.TORCH) }; }, at);
+  check('the host breaks a chest beside the guest: its things fall for the host', r.em === 6 && r.chest === 1 && r.torch === 1, r);
+}
 await done(H, G);
