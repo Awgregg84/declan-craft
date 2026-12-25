@@ -120,13 +120,13 @@ void main() { vec3 n = normalize(vN), v = normalize(-vRp); if (!gl_FrontFacing) 
   const later = []; function say(wait, f) { later.push({ t: wait, f }); } function stepLater(dt) { for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { const f = later[i].f; later.splice(i, 1); f(); } }
 
   /* ================================================= drawing ================================================= */
-  const TINTS = [[0.9, 0.5, 0.1], [1.0, 0.42, 0.06], [0.62, 0.84, 1.0], [0.10, 0.80, 0.74], [-1, 0, 0]], DUSK = { sunCol: [2.75, 1.22, 0.48], zen: [0.042, 0.075, 0.225], hor: [0.40, 0.225, 0.255], gnd: [0.062, 0.045, 0.050], expo: 1.02 }; let dusk = 0, many = 0, near = false; const PL = new Float32Array(24);
-  function light(dt) {   // the evening of chapter 2, over the hour as sky.js has worked it out for this picture
-    const want = story.which === 2 ? 1 : 0; if (dt > 0) dusk = Math.abs(want - dusk) < 0.004 ? want : ease(dusk, want, 1.1, dt); if (dusk <= 0) return; const E = SPK.E; for (let i = 0; i < 3; i++) { E.sunCol[i] += (DUSK.sunCol[i] - E.sunCol[i]) * dusk; E.zen[i] += (DUSK.zen[i] - E.zen[i]) * dusk; E.hor[i] += (DUSK.hor[i] - E.hor[i]) * dusk; E.gnd[i] += (DUSK.gnd[i] - E.gnd[i]) * dusk; } E.expo += (DUSK.expo - E.expo) * dusk;
+  const TINTS = [[0.9, 0.5, 0.1], [1.0, 0.42, 0.06], [0.62, 0.84, 1.0], [0.10, 0.80, 0.74], [-1, 0, 0]], DUSK = { sunCol: [2.75, 1.46, 0.58], zen: [0.032, 0.090, 0.270], hor: [0.37, 0.265, 0.245], gnd: [0.055, 0.048, 0.048], expo: 1.02 }; let dusk = 0, duskT = 0, many = 0, near = false; const PL = new Float32Array(24);
+  function light() {   // the evening of chapter 2, over the hour as sky.js has worked it out for this picture
+    const want = story.which === 2 ? 1 : 0, dt = clamp(SPK.time - duskT, 0, 3); duskT = SPK.time; if (want && story.clock < 0.3 && story.phase === 'go') dusk = 1; dusk = Math.abs(want - dusk) < 0.004 ? want : ease(dusk, want, 1.1, dt); if (dusk <= 0) return; const E = SPK.E; for (let i = 0; i < 3; i++) { E.sunCol[i] += (DUSK.sunCol[i] - E.sunCol[i]) * dusk; E.zen[i] += (DUSK.zen[i] - E.zen[i]) * dusk; E.hor[i] += (DUSK.hor[i] - E.hor[i]) * dusk; E.gnd[i] += (DUSK.gnd[i] - E.gnd[i]) * dusk; } E.expo += (DUSK.expo - E.expo) * dusk;
   }
   let flap = false; function ready(dt) {
     if (story.which === 2) flap = true; else if (flap) { flap = false; kit.ui.pulse('flap', false); }   // (whoever leaves in the middle takes no blinking button along)
-    light(dt); many = 0; if (!on || !built) return; frustumPlanes(SPK.vp, PL); const c = SPK.cam; for (const t of T) { t.seen = t.on && !(t.wait > 0) && boxInFrustum(PL, t.x - 7 - c[0], t.y - 2 - c[1], t.z - 7 - c[2] + Math.min(0, t.lz), t.x + 7 - c[0], t.y + 16 + t.up + t.load + t.drop * 22 - c[1], t.z + 7 + Math.max(0, t.lz) - c[2]); if (t.seen) many++; }
+    light(); many = 0; if (!on || !built) return; frustumPlanes(SPK.vp, PL); const c = SPK.cam; for (const t of T) { t.seen = t.on && !(t.wait > 0) && boxInFrustum(PL, t.x - 7 - c[0], t.y - 2 - c[1], t.z - 7 - c[2] + Math.min(0, t.lz), t.x + 7 - c[0], t.y + 16 + t.up + t.load + t.drop * 22 - c[1], t.z + 7 + Math.max(0, t.lz) - c[2]); if (t.seen) many++; }
     near = Math.hypot(S.x - MIDDLE[0], S.z - MIDDLE[1]) < SPK.reach + 14; const m = T[1]; if (m.on || T[0].on || T[2].on) SPK.light(set(M2, MIDDLE[0], floor() + 3, MIDDLE[1] - 3.6), 15, WARM, 0.55);
   }
   const YAW = [0, 0, 0, 0]; function rigid(P, name, x, y, z, size, yaw, pitch, roll) { const r = RANGE[name]; gl.uniform4f(P.u('uAt'), x, y, z, size); gl.uniform4f(P.u('uTurn'), Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)); gl.uniform2f(P.u('uSpin'), Math.cos(roll), Math.sin(roll)); gl.drawElements(gl.TRIANGLES, r[1], gl.UNSIGNED_SHORT, r[0] * 2); }
@@ -142,10 +142,10 @@ void main() { vec3 n = normalize(vN), v = normalize(-vRp); if (!gl_FrontFacing) 
     if (r.on && r.open < 0 && !r.drop && tailK > 0.01) rigid(P, 'tail', r.x - 0.6, r.y + 0.05, r.z - WIDE * 0.92 + 0.9 * (1 - tailK), 1, 0.35 * Math.sin(S.t * 3.1) + 0.2, 0, 0.12 * Math.sin(S.t * 4.3));
     gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
   }
-  SPK.extras.push({ id: 'tents', ready, draw(wet) { if (many && !wet) paint(false); }, cast() { if (on && built && near) paint(true); } });
+  SPK.extras.push({ id: 'tents', step(dt) { if (on && acts.now !== Act) stepTents(dt); }, ready, draw(wet) { if (many && !wet) paint(false); }, cast() { if (on && built && near) paint(true); } });
 
   /* ================================================= the act ================================================= */
-  const HANG = { at: [MIDDLE[0], 0, MIDDLE[1]], r: 27, up: 4.5 }, AIM = [0, 0, 0], GOAL = [0, 0, 0], GOLD = kit.GOLD, tint = [0.5, 0.75, 1.0]; let ph = '', c = 0, mix = [], sel = -1, flipT = 0, held = 0, fired = 0, idle = 0, wrong = 0, squeak = 2, found = false, done = false, host = 0, arr = 0, hard = false, wait = 0;
+  const HANG = { at: [MIDDLE[0], 0, MIDDLE[1]], r: 19.5, up: -3.2 }, AIM = [0, 0, 0], GOAL = [0, 0, 0], GOLD = kit.GOLD, tint = [0.5, 0.75, 1.0]; let ph = '', c = 0, mix = [], sel = -1, flipT = 0, held = 0, fired = 0, idle = 0, wrong = 0, squeak = 2, found = false, done = false, host = 0, arr = 0, hard = false, wait = 0;
   const go = p => { ph = p; c = 0; }, open_ = () => T.reduce((b, t, k) => b | (t.open >= 0 ? 1 << k : 0), 0), closed = k => k >= 0 && T[k].on && T[k].open < 0, at = (t, dt) => c > t && c - dt <= t;
   /* which two change places, one pair after the other. (On the easy way Crumb goes once, so that there is something to follow; and the slots are drawn by lot by whoever opened the room) */
   function shuffle() { const l = [], any = n => Math.floor(Math.random() * n); let p = 1, b = any(2) * 2, was = -1; for (let i = 0; i < (hard ? 5 : 2); i++) { let a = p; if (hard && i && any(3) === 0) { a = (p + 1) % 3; b = (p + 2) % 3; } else { b = i ? (p + 1 + any(2)) % 3 : b; if (b === was && any(4)) b = 3 - p - b; } l.push([a, b]); if (a === p) { was = p; p = b; } } return l; }   // (p: where Crumb is; seldom straight back again)
@@ -156,26 +156,26 @@ void main() { vec3 n = normalize(vN), v = normalize(-vRp); if (!gl_FrontFacing) 
   const order = () => { let best = -1; for (let k = 0; k < 3; k++) if (closed(k) && (best < 0)) best = k; return best; };   // (whoever does not choose gets the jokes first)
   function pull(k, mine) {   // tent k is opened
     if (!T[k].on || T[k].open >= 0) return; if (k !== CRUMB) { unveil(k, 3.0); wrong++; for (const g of hand.guards) g.glee = 2.2; sel = -1; wait = 2.4; if (hard && mine) again = 2.6; return; }
-    found = true; const t = T[k]; unveil(k, 99); t.to = 1; t.x0 = t.x; hand.net.shown = true; hand.crumb.d.shown = true; sound.play('squeak', { n: 3, at: set(M1, t.x, t.y + 1.5, t.z) }); sound.play('chime', { n: 4 }); fx.burst('heart', set(M1, t.x, t.y + 3, t.z), { size: 1, n: 5 }); for (const g of hand.guards) { g.glee = 0; g.jaw = 1; g.gasp = 3; } sel = -1; go('home');
+    found = true; const t = T[k]; unveil(k, 99); t.to = 1; t.x0 = t.x; hand.net.shown = true; hand.nest.shown = true; hand.crumb.d.shown = true; sound.play('squeak', { n: 3, at: set(M1, t.x, t.y + 1.5, t.z) }); sound.play('chime', { n: 4 }); fx.burst('heart', set(M1, t.x, t.y + 3, t.z), { size: 1, n: 5 }); for (const g of hand.guards) { g.glee = 0; g.jaw = 1; g.gasp = 3; } sel = -1; go('home');
   } let again = 0;
 
   const Act = {
     id: 'tents',
     start() {
-      hard = kit.brave && (!kit.mate || kit.braveMate); host = !kit.mate || two.host; clearAll(); for (let k = 0; k < 3; k++) if (!T[k].on) { cover(k, [0, 2, 1][k], 0); T[k].drop = 0; } HANG.at[1] = floor(); mix = host ? shuffle() : []; hand.net.shown = false; hand.crumb.d.shown = false; go('come'); kit.ui.marks(null); kit.ui.eyes(null); fly.gift = 'none';
+      hard = kit.brave && (!kit.mate || kit.braveMate); host = !kit.mate || two.host; clearAll(); for (let k = 0; k < 3; k++) if (!T[k].on) { cover(k, [0, 2, 1][k], 0); T[k].drop = 0; } HANG.at[1] = floor(); mix = host ? shuffle() : []; hand.net.shown = false; hand.nest.shown = false; hand.crumb.d.shown = false; go('come'); kit.ui.marks(null); kit.ui.eyes(null); fly.gift = 'none';
     },
     step(dt) {
       c += dt; stepLater(dt); stepTents(dt); for (const g of hand.guards) hand.guard(g, dt); if (hand.friend) hand.pal(dt); hand.baby(dt); where(); S.near = S.cover = false; S.aim = null; fly.stage = null;
       const flying = S.mode === 'fly', d = Math.hypot(S.x - MIDDLE[0], S.z - (MIDDLE[1] - HANG.r)); squeak -= dt; tailK = ease(tailK, hard && ph !== 'come' && ph !== 'look' ? 0 : T[CRUMB].hop ? 0.4 : 1, 5, dt);
       if (squeak < 0 && !found && ph !== 'come') { squeak = hard ? 4.5 : 2.6; chirp(); }
-      if (ph === 'come') { if (at(1.2, dt)) kit.ui.say('Crumb is stuck in a net! Follow the little lights', 5200); if (squeak < 0) { squeak = 3.4; chirp(); } set(GOAL, MIDDLE[0], floor() + 5, MIDDLE[1] - HANG.r); if (flying) { kit.lead(GOAL, dt, GOLD, 0); hand.drift(GOAL, dt); if (d < 13 || Math.hypot(S.x - MIDDLE[0], S.z - MIDDLE[1]) < 27) go('look'); } if (found) return; }
+      if (ph === 'come') { if (at(1.2, dt)) kit.ui.say('Crumb is stuck in a net! Follow the little lights', 5200); if (squeak < 0) { squeak = 3.4; chirp(); } set(GOAL, MIDDLE[0], floor() + 5, MIDDLE[1] - HANG.r); if (flying) { kit.lead(GOAL, dt, GOLD, 0); hand.drift(GOAL, dt); if (d < 13 || Math.hypot(S.x - MIDDLE[0], S.z - MIDDLE[1]) < 22) go('look'); } if (found) return; }
       else if (ph !== 'home') hang(dt, flying);
       if (ph === 'look') { kit.ui.arrow(null); if (at(0.25, dt)) { chirp(); kit.ui.say('Watch the tent with Crumb in it!', 3200); } if (c > (hard ? 1.4 : 2.0) && (mix.length || c > 4)) { if (!mix.length) mix = [[1, 0], [1, 2]]; swapped = 0; i_ = 0; go('mix'); arr = 0; } }
       else if (ph === 'mix') { if (arr <= 0) { if (swapped >= mix.length) { go('pick'); idle = 0; } else { swap(mix[swapped++], SECS()); arr = SECS() + (hard ? 0.08 : 0.45); } } arr -= dt; }
       else if (ph === 'pick') pick(dt, flying);
       else if (ph === 'home') home(dt);
     },
-    stop() { fly.gift = kit.GIFTS[S.tribe][0]; fly.anchor = null; S.aim = null; S.near = false; kit.ui.pulse('power', false); if (hand.net) hand.net.shown = true; if (hand.crumb) hand.crumb.d.shown = true; if (hand.net) hand.net.at[0] = MIDDLE[0]; later.length = 0; clear(); if (S.mode === 'watch') fly.unwatch(); },
+    stop() { fly.gift = kit.GIFTS[S.tribe][0]; fly.anchor = null; S.aim = null; S.near = false; kit.ui.pulse('power', false); if (hand.net) hand.net.shown = true; if (hand.nest) hand.nest.shown = true; if (hand.crumb) hand.crumb.d.shown = true; if (hand.net) hand.net.at[0] = MIDDLE[0]; later.length = 0; clear(); if (S.mode === 'watch') fly.unwatch(); },
     share() { return { m: mix, o: open_(), k: sel }; },
     heard(w) { if (!host && Array.isArray(w.m) && w.m.length && w.m.length < 9 && !mix.length && w.m.every(q => Array.isArray(q) && q.length === 2 && q.every(v => v === 0 || v === 1 || v === 2))) mix = w.m.map(q => q.slice()); if (num(w.o)) theirs(w.o | 0); },
     news(m) { if (m.t === 'open' && num(m.k) && m.k >= 0 && m.k < 3) theirs(1 << (m.k | 0)); },
@@ -205,6 +205,16 @@ void main() { vec3 n = normalize(vN), v = normalize(-vRp); if (!gl_FrontFacing) 
     const u = sst(0.9, 2.7, o), k = sst(2.5, 2.95, o), gone = sst(5.0, 6.2, o); t.x = t.x0 + (g.x - t.x0) * u; t.z = MIDDLE[1] + (g.z + 1 - MIDDLE[1]) * u; t.y = floor() + (g.y - 0.6 - floor()) * u; t.up = 4 * sst(0, 0.9, o) * (1 - k) + 3 * Math.sin(PI * u) * (1 - k) + 22 * gone * gone; t.size = 1 + 0.75 * u; t.b = sst(0.08, 0.8, o) * (1 - k) + gone; t.tint = 0; if (at(2.95, dt)) { bump(t, 4); fx.burst('dust', [t.x, g.y, t.z], { size: 1.4 }); sound.play('pop', { n: 0, at: g.from }); talk('Thud', 'Who turned out the light?'); } if (o > 3.0 && o < 5.0) { t.tv += 9 * Math.sin(o * 13) * dt * 6; if (Math.floor(o * 2.4) !== Math.floor((o - dt) * 2.4)) bump(t, 2.6); g.veil = 1; } else g.veil = 0; if (at(4.75, dt)) { sound.play('sneeze', { at: g.from }); g.jaw = 1; } if (at(5.0, dt)) { sound.play('gust', { at: g.from }); fx.burst('wind', g.from, { size: 1.6, dir: [0, 1, 0] }); } if (gone >= 1) t.on = false;
     if (c > 6.4) { kit.actDone(); }
   }
+  /* the picture while you hang there: from behind and above, like in a theatre, the three tents in the middle and a guard on each side */
+  /* the same trick, three more times, in the second act: a short look into a guard's face when he makes a joke; the lighthouse seen from close outside the ring; and the two of them when they sit down dizzy */
+  const look0 = fly.look, NP = [0, 0, 0], NA = [0, 0, 0]; let seat = 0, face = 0, ring = 0; const toward = (C_, k) => { const p = C_.pos, q = C_.at; for (let i = 0; i < 3; i++) { p[i] += (NP[i] - p[i]) * k; q[i] += (NA[i] - q[i]) * k; } p[1] = Math.max(p[1], fly.floor(p[0], p[2]) + 1.4); C_.roll *= 1 - k; };
+  fly.look = function (dt, a) {
+    const C_ = look0.call(fly, dt, a); if (story.which !== 2) { seat = face = ring = 0; return C_; } const R = story.round, y = floor(), tall = clamp(1.25 / a, 1, 1.7), on_ = S.mode === 'fly', want = acts.now === Act && ph !== 'come' && on_ ? 1 : 0, work = story.phase === 'work' && on_; seat = ease(seat, want, want ? 1.7 : 1.3, dt);
+    if (seat > 0.003) { const x = MIDDLE[0] + (S.x - MIDDLE[0]) * 0.55; set(NP, x, y + 6.4 + 2 * (tall - 1), MIDDLE[1] - 36.5 - 6 * (tall - 1)); set(NA, MIDDLE[0] + (x - MIDDLE[0]) * 0.3, y + 1.7, MIDDLE[1]); toward(C_, sst(0, 1, seat)); }
+    const r = work && S.tribe !== 'rain' && R.n === 3 && R.t > 1.2 && S.round > 0.3 ? 1 : 0; ring = ease(ring, r, 1.1, dt); if (ring > 0.003) { const b = Math.atan2(S.x - MIDDLE[0], S.z - MIDDLE[1]), side = Math.sign(turnTo(S.yaw, b)) > 0 ? 1 : -1, d = 35 * tall; set(NP, MIDDLE[0] + Math.sin(b - side * 0.30) * d, y + 8, MIDDLE[1] + Math.cos(b - side * 0.30) * d); set(NA, MIDDLE[0] + (S.x - MIDDLE[0]) * 0.18, y + 2.6, MIDDLE[1] + (S.z - MIDDLE[1]) * 0.18); toward(C_, sst(0, 1, ring)); }
+    const f = work && R.look > 0 ? 1 : 0; face = ease(face, f, f ? 3.4 : 2.6, dt); if (face > 0.003 && R.who !== undefined) { const g = R.who; if (g) { const w = g.home + (g.i ? 0.75 : -0.75), d = 11.5 * tall; set(NP, g.x - Math.sin(w) * d, g.y + 4.4, g.z - Math.cos(w) * d); set(NA, g.x - Math.sin(g.home) * 1.4, g.y + 3.7, g.z - Math.cos(g.home) * 1.4); } else { const b = (R.aim || 0) + PI / 2, e = Math.cos(b - Math.atan2(S.x - MIDDLE[0], S.z - MIDDLE[1])) > 0 ? b : b + PI, d = 21 * tall; set(NP, MIDDLE[0] + Math.sin(e) * d, y + 6, MIDDLE[1] + Math.cos(e) * d); set(NA, MIDDLE[0], y + 2.8, MIDDLE[1]); } toward(C_, sst(0, 1, face)); }
+    return C_;
+  };
   /* where Crumb and his net are: under his tent, and then hop, hop, hop, home */
   function where() {
     const t = T[CRUMB], n = hand.net, b = hand.crumb; if (!found || !t.on) { if (found) { n.at[0] = MIDDLE[0]; } return; } const u = sst(3.2, 4.6, t.open), hops = Math.abs(Math.sin(u * PI * 3)) * (Math.abs(t.x0 - MIDDLE[0]) > 1 ? 1.1 : 0.25), x = t.x0 + (MIDDLE[0] - t.x0) * u, up = u > 0 && u < 1 ? hops : 0; n.at[0] = x; n.at[1] = floor() + up; b.d.pose.x = x; b.d.pose.y += up; b.p.x = x; b.d.pose.mood = t.open < 1.4 ? 'surprised' : 'happy'; b.d.pose.yaw += turnTo(b.d.pose.yaw, Math.atan2(-(S.x - x), -(S.z - MIDDLE[1])));
