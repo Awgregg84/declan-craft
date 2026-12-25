@@ -26,7 +26,7 @@
       stop() { if (!A.now) return; if (a.stop) a.stop(); if (A.bonks === 0 && A.t > a.secs - 1) A.clean(['cloud', 'fall', 'gorge'].indexOf(id) + 1); A.now = null; T.view = null; stage(null); zoo(false); A.goats.length = 0; A.cues.length = 0; T.hideArrow(); T.label(''); T.cover(0, 0); kit.ui.pulse('power', false); kit.ui.pulse('flap', false); kit.ui.pulse('slow', false); kit.ui.arrow(null); want0(); if (A.friend && A.friend.own) kit.leave(A.friend.d); A.friend = null; wigs.length = 0; for (const k of T.kids) if (k.at === 'free') { k.at = 'back'; k.t = 0; } SPK.rocks.more = null; fly.cam.snap = true; },
       share: () => ({ s: Math.round(A.t * 100) / 100 }), heard(w) { if (typeof w.s === 'number' && w.s >= 0 && w.s < 999) { A.host.t = w.s; A.host.at = S.t; } },
       news(m) { if (m.t === 'call') { const c = A.cues[m.i | 0]; if (c && !c.said) hear(c, 'Your friend'); } else if (m.t === 'bonk') { let n = 0; for (const k of T.kids) if (k.on === 'mate' && k.at === 'back') { k.at = 'toss'; k.t = -0.05 * n++; } } else if (a.news) a.news(m); },
-      alone() { friend(); if (a.alone) a.alone(); },
+      alone() { R.gone = true; T.hire(); friend(); if (a.alone) a.alone(); },
     });
   };
   /* the chapter comes to the place where an act belongs */
