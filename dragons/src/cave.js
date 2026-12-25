@@ -390,7 +390,7 @@
     U.s[0] = n.shake; U.s[1] = w; U.s[2] = n.beat; U.s[3] = n.flash; U.me[0] = S.x - MX; U.me[1] = S.y + 1.5; U.me[2] = S.z - MZ; U.me[3] = 1 - 0.6 * L1; U.fog[0] = 0.0105 - 0.0058 * L1 + 0.0015 * w; U.fog[1] = 0.93;
     if (dt) ring_(dt, S);
     /* what shines most lights up the dragons and everything else as well */
-    if (n.beat > 0.02) SPK.light(cave.shine, 60 + 45 * L1, w > 0.5 ? EMBER : L1 > 0.02 ? GOLD : HUE[0], 0.4 * n.beat + 0.75 * L1); for (let i = 0; i < 7; i++) if (n.glow[i] > 0.02) SPK.light(spots[i].shine, 48, HUE[i], 1.25 * n.glow[i]); if (L1 < 0.6) { tmp[0] = S.x; tmp[1] = S.y + 4; tmp[2] = S.z; SPK.light(tmp, 36, OWN, 0.30 * (1 - L1)); }
+    if (n.beat > 0.02) SPK.light(cave.shine, 60 + 45 * L1, w > 0.5 ? EMBER : L1 > 0.02 ? GOLD : HUE[0], 0.4 * n.beat + 0.75 * L1); for (let i = 0; i < 7; i++) if (n.glow[i] > 0.02) SPK.light(spots[i].shine, 48, HUE[i], (i === 6 ? 0.62 : i === 2 ? 1.05 : 1.25) * n.glow[i]);   /* (the ice is nearly white, and so is the light on it: as strong as the others it would burn out) */ if (L1 < 0.6) { tmp[0] = S.x; tmp[1] = S.y + 4; tmp[2] = S.z; SPK.light(tmp, 36, OWN, 0.30 * (1 - L1)); }
     if (SPK.fx && SPK.fx.beam) { if (L1 < 0.3) SPK.fx.beam(BEAM, 62, 5.5, COLD, 0.55 * (1 - L1 / 0.3)); if (L1 > 0.02 && w < 0.98) SPK.fx.beam(BEAM, 62, 4 + 5 * L1, GOLD, 0.8 * sst(0.02, 0.2, L1) * (1 - 0.7 * sst(0.7, 1, L1)) * (1 - w)); }
     choose(main, SPK.vp, SPK.cam, false); U.wet = WATER.some(water); U.flip = U.wet && SPK.cam[1] > LAKE + 0.1 && !(SPK.Q && SPK.Q.noMirror); if (U.flip) { for (let i = 0; i < 16; i++) flipVP[i] = SPK.vp[i] * (i > 3 && i < 8 ? -1 : 1); flipCam[0] = SPK.cam[0]; flipCam[1] = 2 * LAKE - SPK.cam[1]; flipCam[2] = SPK.cam[2]; choose(mirror, flipVP, flipCam, true); }
   };

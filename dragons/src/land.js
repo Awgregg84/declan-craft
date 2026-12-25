@@ -195,15 +195,19 @@
 
   /* ===== leaves: painted once on a canvas; trees are cards of leaves around a trunk ===== */
   let texLeaf;
-  function paintLeaves() {
-    const S = 512, cv = document.createElement('canvas'); cv.width = S * 3; cv.height = S; const g = cv.getContext('2d'); let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  /* (in steps: each takes a moment, and between them the page can do something else) */
+  const leafSteps = (() => {
+    const S = 512; let g, px, seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const leaf = (x, y, a, l, w, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, -w, l, 0); g.quadraticCurveTo(l * 0.45, w, 0, 0); g.fill(); g.strokeStyle = 'rgba(255,255,220,0.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(1, 0); g.lineTo(l * 0.9, 0); g.stroke(); g.restore(); };
+    return [() => { const cv = document.createElement('canvas'); cv.width = S * 3; cv.height = S; g = cv.getContext('2d');
     // a clump of broad leaves: dark ones first, light ones on top
     for (let k = 0; k < 560; k++) { const t = k / 560, a = r() * 6.283, d = Math.sqrt(r()) * (S * 0.40) * (1 - 0.12 * t), x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d * 0.92, L = 0.42 + 0.55 * t + (r() - 0.5) * 0.18, hue = 88 + (r() - 0.5) * 26; leaf(x, y, a + (r() - 0.5) * 2.2, 24 + r() * 20, 7 + r() * 6, `hsl(${hue + 6},${32 + r() * 14}%,${Math.max(7, 33 * L)}%)`); }
+    }, () => {
     // a fir branch: a stem with needles hanging both sides, thinning to a tip
     g.save(); g.translate(S, 0); g.lineCap = 'round';
     const spray = (x0, y0, a, len, dep) => { const n = Math.round(len / 5); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + Math.cos(a) * len * t, y = y0 + Math.sin(a) * len * t + t * t * len * 0.10; const nl = (dep ? 17 : 24) * (1 - t * 0.55); for (const s of [-1, 1]) for (let q = 0; q < 3; q++) { const b = a + s * (0.75 + r() * 0.5); g.strokeStyle = `hsl(${92 + r() * 30},${22 + r() * 12}%,${11 + r() * 15 + t * 8}%)`; g.lineWidth = 2.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * nl, y + Math.sin(b) * nl); g.stroke(); } if (!dep && i > 1 && i % 4 === 0 && t < 0.92) for (const s of [-1, 1]) spray(x, y, a + s * (0.72 + r() * 0.2), len * (0.52 * (1 - t) + 0.10), 1); } g.strokeStyle = '#3a2a1a'; g.lineWidth = dep ? 2 : 4; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + Math.cos(a) * len * 0.9, y0 + Math.sin(a) * len * 0.9 + len * 0.08); g.stroke(); };
     spray(18, S * 0.44, 0.02, S * 0.92, 0); g.restore();
+    }, () => {
     g.save(); g.translate(S * 2, 0);   // a whole fir seen from the side: many drooping sprays, dark inside and light at the tips
     g.fillStyle = '#33241a'; g.beginPath(); g.moveTo(S / 2 - 9, S); g.lineTo(S / 2 + 9, S); g.lineTo(S / 2 + 1, S * 0.06); g.lineTo(S / 2 - 1, S * 0.06); g.fill();
     for (let pass = 0; pass < 3; pass++) for (let k = 0; k < 24; k++) {
@@ -214,8 +218,9 @@
       }
     }
     g.restore();
-    const im = g.getImageData(0, 0, S * 3, S), px = im.data; texLeaf = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texLeaf); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, S, S, 3);
-    for (let l = 0; l < 3; l++) {   // smaller and smaller copies that keep as much leaf showing as the big one
+    }, () => { px = g.getImageData(0, 0, S * 3, S).data; g = null; texLeaf = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texLeaf); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, S, S, 3);
+    }, ...[0, 1, 2].map(l => () => {   // smaller and smaller copies that keep as much leaf showing as the big one
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, texLeaf);
       let cur = new Float32Array(S * S * 4), size = S; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) for (let c = 0; c < 4; c++) cur[(y * S + x) * 4 + c] = px[(y * S * 3 + x + l * S) * 4 + c] / 255;
       const cover = (a, n, k) => { let s = 0; for (let i = 0; i < n * n; i++) if (a[i * 4 + 3] * k > 0.45) s++; return s / (n * n); }, want = cover(cur, S, 1);
       // spread the leaf colour into the see-through parts so the edges do not go dark
@@ -226,9 +231,9 @@
         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, lv, 0, 0, l, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, u); if (size === 1) break;
         const ns = size >> 1, nx = new Float32Array(ns * ns * 4); for (let y = 0; y < ns; y++) for (let x = 0; x < ns; x++) for (let c = 0; c < 4; c++) nx[(y * ns + x) * 4 + c] = (cur[(y * 2 * size + x * 2) * 4 + c] + cur[(y * 2 * size + x * 2 + 1) * 4 + c] + cur[((y * 2 + 1) * size + x * 2) * 4 + c] + cur[((y * 2 + 1) * size + x * 2 + 1) * 4 + c]) / 4; cur = nx; size = ns;
       }
-    }
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  }
+    }), () => { px = null; gl.bindTexture(gl.TEXTURE_2D_ARRAY, texLeaf);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }];
+  })();
   /* one tree model: { near, far } meshes. Each point: place, normal, picture spot, which picture (0 leaves, 1 fir, 2 bark), how dark inside, how much it sways */
   const models = [], CUT = [[[0.052, 0.948], [0.973, 0.84], [0.912, 0.088], [0.057, 0.087]], [[-0.004, 0.437], [0.424, 0.943], [1.179, 0.563], [0.454, 0.045]], [[0.04, 1], [0.999, 1], [0.533, 0], [0.436, 0]]];   // (CUT: four corners close around the leaves of each painted picture, so that little empty picture is drawn)
   function treeMesh(kind, far, seed0) {
@@ -269,15 +274,15 @@
   }
 
   let treeP, treeS; const TREE_VS = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aT; layout(location=3) in vec2 aX; layout(location=4) in vec4 aI; layout(location=5) in vec4 aJ;
-    out vec3 vRp, vN, vT; out vec4 vC; out float vAo, vFar; ${GLSL_VHZ}
+    out vec3 vRp, vN, vT; out vec4 vC; out vec3 vSn; out float vAo, vFar; ${GLSL_VHZ}
     void main() { float c = cos(aJ.x), s = sin(aJ.x); vec3 p = aP * vec3(aI.w, aI.w * aJ.y, aI.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); vec3 n = vec3(aN.x * c + aN.z * s, aN.y, -aN.x * s + aN.z * c);
-      vec3 b = aI.xyz - uCam; float sw = aX.y * (0.05 + 0.02 * p.y); p.xz += sw * vec2(sin(uTime * 1.3 + aI.x * 0.7 + p.y * 0.4), cos(uTime * 1.1 + aI.z * 0.8 + p.y * 0.3)); vRp = b + p; vN = n; vT = aT; vAo = aX.x; float bare = aJ.z > 3.5 ? 0.30 : step(1.5, aJ.z); vC = vec4(aJ.z - (aJ.z > 3.5 ? 4.0 : 2.0 * bare), fract(aJ.w), bare, uSnow > 0.0 ? fract(dot(aP, vec3(7.13, 3.71, 5.37)) + aI.x * 0.37) : 0.0); vFar = floor(aJ.w) / 31.0; vHz = hzOf(vRp); gl_Position = uVP * vec4(vRp, 1.0); }`;
+      vec3 b = aI.xyz - uCam; float sw = aX.y * (0.05 + 0.02 * p.y); p.xz += sw * vec2(sin(uTime * 1.3 + aI.x * 0.7 + p.y * 0.4), cos(uTime * 1.1 + aI.z * 0.8 + p.y * 0.3)); vRp = b + p; vN = n; vT = aT; vAo = aX.x; float bare = aJ.z > 3.5 ? 0.30 : step(1.5, aJ.z); vC = vec4(aJ.z - (aJ.z > 3.5 ? 4.0 : 2.0 * bare), fract(aJ.w), bare, (bare > 0.1 && bare < 0.9 ? 0.15 : 0.55) * uSnow); vSn = vec3(0.0); if (uSnow > 0.0) { bool lf = aT.z < 0.5; float q = fract(dot(aP, vec3(7.13, 3.71, 5.37)) + aI.x * 0.37) - 0.5, e0 = lf ? 0.02 : 0.10 + bare, e1 = lf ? 0.60 : 0.62 + bare * 0.8, i = 1.0 / (e1 - e0); vSn = vec3(((lf ? n.y * 0.62 + q * 0.75 - 0.325 : n.y * 0.45 + q * 0.70 - 0.432) - e0) * i, (lf ? 1.3 : 2.6) * i, bare > 0.9 ? 0.0 : uSnow); } vFar = floor(aJ.w) / 31.0; vHz = hzOf(vRp); gl_Position = uVP * vec4(vRp, 1.0); }`;
   function buildTrees() {
     for (const k of [0, 1, 2]) models.push([treeMesh(k, false, 1234 + k * 77), treeMesh(k, true, 4321 + k * 91), treeMesh(k, false, 991 + k * 53)]);
-    treeP = SPK.program(TREE_VS, `${GLSL_LITE} ${SPK.GLSL_NZ} in vec3 vRp, vN, vT; in vec4 vC; in float vAo, vFar; out vec4 outColor; uniform highp sampler2DArray uLf, uA; uniform float uSoft;
+    treeP = SPK.program(TREE_VS, `${GLSL_LITE} ${SPK.GLSL_NZ} in vec3 vRp, vN, vT; in vec4 vC; in vec3 vSn; in float vAo, vFar; out vec4 outColor; uniform highp sampler2DArray uLf, uA; uniform float uSoft;
       void main() { vec3 n = normalize(vN), v = normalize(-vRp), a; float tr = 0.0, al = 1.0;
         if (vT.z < 2.5) { vec4 t = texture(uLf, vec3(vT.xy, vT.z)); al = clamp((t.a - 0.45) / max(fwidth(t.a), 0.0001) + 0.5, 0.0, 1.0); if (al < (uSoft > 0.5 ? 0.06 : 0.5)) discard; a = pow(t.rgb, vec3(2.2)) * (vT.z < 0.5 ? 1.12 : 1.30); a = mix(vec3(dot(a, vec3(0.3, 0.59, 0.11))), a, 0.86); a *= mix(vec3(0.86, 0.94, 0.82), vec3(1.34, 1.04, 0.66), vC.x * vC.x) * (0.70 + 0.55 * vC.y); tr = vT.z < 0.5 ? 0.26 : 0.10;
-          if (uSnow > 0.0) { float s = vC.z > 0.9 ? 0.0 : uSnow, lu = dot(t.rgb, vec3(0.3, 0.59, 0.11)), pn = vC.w, k = s * (vT.z < 0.5 ? smoothstep(0.02, 0.60, n.y * 0.62 + (pn - 0.5) * 0.75 + (lu - 0.25) * 1.3) : smoothstep(0.10 + vC.z, 0.62 + vC.z * 0.8, n.y * 0.45 + (pn - 0.5) * 0.65 + (lu - 0.16) * 2.6)); a = mix(a, vec3(dot(a, vec3(0.34))) * vec3(1.05, 1.15, 1.20) + 0.018, (vC.z > 0.1 && vC.z < 0.9 ? 0.15 : 0.55) * uSnow); a = mix(a, vec3(0.76, 0.83, 0.93), k * 0.95); tr *= 1.0 - 0.7 * k; } }   // (snow on every branch, here more, there less: vC.w; one that has been hit by a snowball has lost its own: vC.z)
+          if (uSnow > 0.0) { float k = clamp(vSn.x + dot(t.rgb, vec3(0.3, 0.59, 0.11)) * vSn.y, 0.0, 1.0); k *= k * (2.85 - 1.9 * k) * vSn.z; a = mix(a, vec3(dot(a, vec3(0.34))) * vec3(1.05, 1.15, 1.20) + 0.018, vC.w); a = mix(a, vec3(0.76, 0.83, 0.93), k); tr *= 1.0 - 0.74 * k; } }   // (snow on every branch, here more, there less; one that has been hit by a snowball has lost its own. Nearly all of it is worked out for the corners of the leaves, not for every dot: vSn)
         else { vec4 t = texture(uA, vec3(vT.xy * vec2(0.5, 0.35), 2.0)); a = pow(t.rgb, vec3(2.2)); a = vT.z > 4.5 ? mix(vec3(0.62, 0.60, 0.55), vec3(0.08), smoothstep(0.55, 0.62, nzV(vec2(vT.x * 2.0, vT.y * 9.0)))) : a * vec3(0.72, 0.52, 0.36) * 1.3; }
         float sh = vFar > 0.0 ? min(shadowAt(vRp, n * 2.0), vFar) : 0.0, nl = dot(n, uSun); vec3 c = lite(a, n, vAo, sh) + a * lampLight(vRp, n);
         c += a * uSunCol * tr * sh * (0.35 * smoothstep(-0.7, 0.5, -nl) + 0.9 * pow(max(dot(-v, uSun), 0.0), 5.0)) * vec3(1.15, 1.1, 0.45);
@@ -380,7 +385,7 @@
 
 
   /* the steps of getting ready, one at a time so the page can show how far it is */
-  land.steps = [bakeMaterials, buildTileIndex, buildLandPrograms, paintLeaves, buildTrees, buildGrass, buildWater];
+  land.steps = [bakeMaterials, buildTileIndex, buildLandPrograms, ...leafSteps, buildTrees, buildGrass, buildWater];
   land.update = function () { frame++; pick(); askTrees(); };
   /* hands over this picture's trees and grass; after the camera and the shadow's direction are set, before the first thing is drawn */
   land.gather = function (ground) { if (!SPK.Q.noTrees) { if (!SPK.Q.noShadow) gatherTrees(1); gatherTrees(0); } gatherGrass(ground); };
