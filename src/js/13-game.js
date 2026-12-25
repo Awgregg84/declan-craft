@@ -223,6 +223,7 @@ const game = {
     if (this.world) this.world.destroy();
     this.pool.cancelAll();
     this.entities = []; PARTICLES.length = 0;
+    this.qm = null;   // (a Quidditch match stays behind with its players: the next one starts fresh)
     const w = this.world = new World(this.dim === 'over' ? this.mapId : this.dim, this.seed);
     w.remote = !!remote;
     if (this.dim === 'over') w.villageBlock = this.overVB;
