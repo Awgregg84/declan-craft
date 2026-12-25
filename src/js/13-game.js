@@ -6,6 +6,7 @@ const DEFAULT_SETTINGS = {
 };
 function loadSettings() { try { return JSON.parse(store.get(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
 const saveKey = map => 'declancraft:v1:world:' + map;
+const damagedKey = map => 'declancraft:v1:damaged:' + map;   // (a saved world that could not be read, put aside)
 const NO_STORE = "This browser won't let the game save, so your world will reset when you leave.";
 const NO_ROOM = "There is no room left to save! What you do now will be gone when you leave. To make room, quit and start a new world in place of one you don't need.";
 /* chunks where a saved player stands, sleeps or starts (a new village must not appear on top of them) */
@@ -169,6 +170,11 @@ const game = {
     let data = null;
     const raw = store.get(saveKey(slot));
     if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
+    if (raw && !(data && typeof data === 'object' && data.player)) {   // it can't be read: a new world starts, but the old one is moved aside and not written over
+      data = null;
+      store.del(saveKey(slot));
+      store.set(damagedKey(slot), raw);
+    }
     this.slot = slot; this.hardcore = !!S.hardcore; this.hcOver = false;
     this.hcOut = data && Array.isArray(data.out) ? data.out.filter(s => typeof s === 'string').slice(0, 50) : [];
     this.mapId = mapId;
@@ -548,7 +554,9 @@ const game = {
     if (all.nether) data.nether = all.nether;
     for (const d of SPACE_DIMS) if (all[d]) data[d] = all[d];
     if (!pl.alive) { const sp = this.spawnPos(); data.player.x = sp[0]; data.player.y = sp[1]; data.player.z = sp[2]; }
-    const ok = store.set(saveKey(this.slot), JSON.stringify(data));
+    const text = JSON.stringify(data);
+    let ok = store.set(saveKey(this.slot), text);
+    if (!ok) { for (const s of Object.keys(SLOTS)) store.del(damagedKey(s)); ok = store.set(saveKey(this.slot), text); }   // (full: worlds put aside because they can't be read make room)
     this.saveBad = ok ? '' : Object.keys(SLOTS).some(s => store.get(saveKey(s))) ? NO_ROOM : NO_STORE;   // (worlds are kept here, so saving does work: it is full)
     el('pause-save').textContent = this.saveBad; el('pause-save').hidden = ok;
     if (ok) this.saveWarnT = -1e9;
