@@ -22,3 +22,8 @@ New: `src/a6.js` (already in the list of `build.mjs`), `test/six.mjs` (children 
 **5. book.js: the picture of the feat.** `SPK.acts.about[6]` = `{ feat: ['mirror', 'Not one bonk in the glass'], brave: ['heart', 'Never miss a beat'] }`: the icon ideas are a mirror with a star, and a heart with a ring round it.
 
 **For the storyteller (new sentences, all short, now shown as hints):** see `say(` and `say1(` in a6.js, and in m6.js: "The lamps are hiding. Fly into the ball!", "Look at the heart: which colour is next?", "Tchi! Not me yet!", "When the ring arrives: ...", "Wait for your friend!".
+
+## Second round (after the critics)
+6. **src/help.js, kit.wave (please keep this line when everything is joined).** The name was already taken: story.js has `kit.wave(place)`, the ring of light that runs out from a lamp, and chapters 4 (3 places) and 6 (4 places, the great light among them) use it. Since help.js the ring was gone there, and with a friend 'Help your friend! Press!' came at the wrong moment, with NaN in its clock.
+   Old: `  kit.wave = function (dt, text) {` / `    if (!kit.mate) return;`
+   New: `  const glow = kit.wave;` before it, and as its first statement `if (typeof dt !== 'number') { if (glow) glow(dt); return; }`
