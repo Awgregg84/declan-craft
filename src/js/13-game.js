@@ -523,6 +523,7 @@ const game = {
     if (MP.role === 'guest') MP.leave();
     else if (!disconnected) { lost = this.save() === false; if (MP.role) MP.stop(); }
     this.closeTalks();
+    this.sleeping = 0; el('fx-fade').style.opacity = 0;   // (leaving just after getting into bed: the title is not dark)
     if (this.uiOpen) closeInv();
     if (this.chatOpen) this.hideChat();
     this.paused = false; this.uiOpen = false;

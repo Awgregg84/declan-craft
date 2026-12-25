@@ -21,6 +21,11 @@ if (on('bed')) {
     spawnMob(game, 'zombie', bx + 3.5, by + 1, bz + 0.5); game.trySleep(bx + 1, by + 1, bz); const near = game.sleeping > 0; game.sleeping = 0; el('fx-fade').style.opacity = 0; game.entities.length = 0; game.world.time = 0.1; return { below, near }; });
   check('a monster in a cave far below does not keep you awake, one beside you does', s.below && !s.near, s);
 }
+if (on('dark')) {
+  const f = await E(() => { game.save(); const [bx, by, bz] = T.floor(6); game.entities.length = 0; game.world.time = 0.7; game.world.setBlock(bx + 1, by + 1, bz, B.BED, 0); game.trySleep(bx + 1, by + 1, bz); const asleep = game.sleeping > 0; game.quitToTitle(); return { asleep, dark: el('fx-fade').style.opacity, state: game.state }; });
+  check('leaving just after getting into bed: the title screen is not dark', f.asleep && f.state === 'title' && f.dark === '0', f);
+  await E(() => game.startWorld('valley', null, false)); await waitFor(p, () => game.state === 'playing', 60000);
+}
 if (on('creeper')) {
   const c = await E(() => { const [bx, by, bz] = T.floor(6), w = game.world; game.settings.difficulty = 1; game.entities.length = 0; game.player.health = 20;
     for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) { w.setBlock(bx + x, by + 5, bz + z, B.STONE, 0); }
