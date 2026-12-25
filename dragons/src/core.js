@@ -247,11 +247,11 @@ float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a
   /* light(): something shines during this picture. Of everything that shines the four that matter most to the camera are taken (night, cave and sea have more of them than the day, when they hardly show).
      at: [x, y, z]; r: how far it reaches; col: [r, g, b], linear, 1 = as bright as a lamp at dusk */
   const LN = ['uL0', 'uL1', 'uL2', 'uL3'], LC = ['uC0', 'uC1', 'uC2', 'uC3'], LT = LN.map(() => ({ x: 0, y: 0, z: 0, r: 0, a: 0, b: 0, c: 0, v: 0 })), LW = Array.from({ length: 24 }, () => ({ x: 0, y: 0, z: 0, r: 0, a: 0, b: 0, c: 0, v: 0 })); let ln = 0;
-  SPK.light = function (at, r, col, k) { if (ln >= LW.length || !(r > 0)) return; const l = LW[ln++], q = k === undefined ? 1 : k; l.x = at[0]; l.y = at[1]; l.z = at[2]; l.r = r; l.a = col[0] * q; l.b = col[1] * q; l.c = col[2] * q; };
+  SPK.light = function (at, r, col, k, first) { if (ln >= LW.length || !(r > 0)) return; const l = LW[ln++], q = k === undefined ? 1 : k; l.x = at[0]; l.y = at[1]; l.z = at[2]; l.r = r; l.a = col[0] * q; l.b = col[1] * q; l.c = col[2] * q; l.f = first || 1; };
   /* once per picture, after the camera is set and before anything is drawn. dim: 0..1, how little they count (by day) */
   SPK.lightsReady = function (dim, dt) {
     if (!ln && !dt && LT[0].r) return;   // (a still picture: what shone in the last one shines on)
-    const c = SPK.cam, f = [-Math.sin(SPK.yaw) * Math.cos(SPK.pitch), Math.sin(SPK.pitch), -Math.cos(SPK.yaw) * Math.cos(SPK.pitch)]; for (let i = 0; i < ln; i++) { const l = LW[i], x = l.x - c[0], y = l.y - c[1], z = l.z - c[2], d = Math.hypot(x, y, z), front = x * f[0] + y * f[1] + z * f[2]; l.v = front < -l.r ? 0 : (l.a + l.b + l.c) * l.r / (20 + d); }
+    const c = SPK.cam, f = [-Math.sin(SPK.yaw) * Math.cos(SPK.pitch), Math.sin(SPK.pitch), -Math.cos(SPK.yaw) * Math.cos(SPK.pitch)]; for (let i = 0; i < ln; i++) { const l = LW[i], x = l.x - c[0], y = l.y - c[1], z = l.z - c[2], d = Math.hypot(x, y, z), front = x * f[0] + y * f[1] + z * f[2]; l.v = front < -l.r ? 0 : (l.a + l.b + l.c) * l.r * l.f / (20 + d); }
     for (let k = 0; k < 4; k++) { let b = -1; for (let i = 0; i < ln; i++) if (LW[i].v > 0 && (b < 0 || LW[i].v > LW[b].v)) b = i; const t = LT[k]; if (b < 0) { t.r = 0; continue; } const l = LW[b]; t.x = l.x; t.y = l.y; t.z = l.z; t.r = l.r; t.a = l.a * dim; t.b = l.b * dim; t.c = l.c * dim; l.v = 0; } ln = 0;
   };
   let dummy = null;
