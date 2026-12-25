@@ -511,7 +511,7 @@
   let fresh = true, eyeX = 0, eyeZ = 0, crossT = 9, crossIn = 1, breathT = 0, tipT = 0, snore = 0, sleepy = 1, armT = 0, lidK = 1, blink = 0, hello = 0, idle = false, laughK = 0, swam = 0; const you = [0, 0, 0], two = [0, 0, 0], NOBODY = 9e3, gaze = [0, 0, 1], moods = [0, 0, 0, 0], lids = [0, 0, 0, 0], RT = [1, 0, 0], UP = [0, 1, 0], tmp = [0, 0, 0], col = [0, 0, 0];
   const home = () => { jelly.forEach((j, i) => { for (let e = 0; e < 3; e++) j.at[e] = deep.JELLIES[i][e]; j.awake = 0; j.glow = 0.35; j.shown = true; j.size = 1; }); octo.at[0] = LAMP[0]; octo.at[1] = LAMP[1] + HAT; octo.at[2] = LAMP[2]; octo.sit = 1; octo.laugh = 0; octo.look = null; octo.follow = false; octo.shown = true; };   // (follow: in her sleep she turns towards you, so that you always see her face)
   const finished = () => !!(SPK.book && SPK.book.done && SPK.book.done[3]);
-  deep.clean = function () { if (deep.world) deep.world.leave(); octo.bub = -1; octo.face = null; home(); idle = false; deep.whales.t = 0; deep.whales.shown = false; deep.ring = deep.room = 0; deep.glow = deep.burn = finished() ? 1 : 0; };
+  deep.clean = function () { if (deep.world) deep.world.leave(); octo.bub = -1; octo.gold = 0; octo.reach = null; octo.face = null; home(); idle = false; deep.whales.t = 0; deep.whales.shown = false; deep.ring = deep.room = 0; deep.glow = deep.burn = finished() ? 1 : 0; };
   deep.clear_ = () => { LIFE.fill(0); AGE.fill(0); };
   const back_ = () => { if (!changed) return; const E = SPK.E; for (const k in mine) if (E[k] === mine[k]) E[k] = theirs[k]; E.expo = theirs.expo; E.over = null; changed = false; };   // (the light above is given back as it was)
   deep.step = function (dt) {
@@ -671,6 +671,7 @@
     const Q = topP, E = theirs; SPK.use(Q); noise(Q); const n = SPK.land.mats(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, n.nrm); gl.uniform1i(Q.u('uN'), 2); gl.activeTexture(gl.TEXTURE0); gl.uniform3fv(Q.u('uSh'), E.hor || SPK.E.hor); gl.uniform3fv(Q.u('uSz'), E.zen || SPK.E.zen); gl.uniform3fv(Q.u('uSn'), E.sun || SPK.E.sun); gl.uniform3fv(Q.u('uSc'), E.sunCol || SPK.E.sunCol); gl.disable(gl.CULL_FACE); gl.bindVertexArray(topV); gl.drawArrays(gl.TRIANGLES, 0, topV.n); gl.enable(gl.CULL_FACE); deep.stats.draws++;
   }
   deep.draw = function () {
+    if (deep.place === 1 && SPK.pass === 'shadow') return;   // (no sun gets into the grotto, so nothing throws a shadow there)
     if (!built || !deep.under) return; const sh = SPK.pass === 'shadow'; if (!sh) { deep.stats.draws = deep.stats.tris = deep.stats.seen = 0; } drawOcto(sh); drawBeasts(sh); drawReef(sh); if (!sh) { drawFish(); if (!deep.place || deep.world.top) drawTop(); } if (deep.world) deep.world.draw(sh); gl.bindVertexArray(null);
   };
   deep.back = function () {

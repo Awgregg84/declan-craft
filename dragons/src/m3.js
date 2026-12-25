@@ -445,7 +445,7 @@
   }
   function learn(n) { n = clamp(n | 0, 0, 3); if (n > T.n && !parts.act) { const p = kit.phase_; if (awake() < 5) for (let i = 0; i < 5; i++) if (!J[i].own) wakeUp(i, 2, false); tickled(n); if (p !== 'tickle' && n < 3) T.rest = 0; } }
   function news(m) { if (!live) return; if (m.t === 'wake') heardWake(clamp(m.i | 0, 0, 4), m.y ? 1 : 2); else if (m.t === 'tick') learn(m.n); }
-  function alone() { for (const i of rows[2]) { J[i].own = 1; rows[1].push(i); } rows[2].length = 0; if (live) { T.both = false; if (!pal && S.tribe !== 'sea' && kit.phase_ !== 'after') { hire(); if (fly.wet) { pal.p.x = S.x + 14; pal.p.y = S.y; pal.p.z = S.z + 6; } } } }
+  function alone() { for (const i of rows[2]) { J[i].own = 1; rows[1].push(i); } rows[2].length = 0; if (live) { T.both = false; if (!pal && !(SPK.acts && SPK.acts.now) && S.tribe !== 'sea' && kit.phase_ !== 'after') { hire(); if (fly.wet) { pal.p.x = S.x + 14; pal.p.y = S.y; pal.p.z = S.z + 6; } } } }
 
   /* what the new acts (a3.js) use of all this */
   Object.defineProperties(parts, Object.getOwnPropertyDescriptors({
