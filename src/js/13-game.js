@@ -704,6 +704,7 @@ const game = {
         this.setMode(m); say('Game mode set to ' + m); break;
       }
       case 'give': {
+        if (!a[1]) { say('Try /give torch or /give diamond 5'); break; }
         const cnt = parseInt(a[a.length - 1], 10), hasCnt = a.length > 2 && !isNaN(cnt);
         const id = this.findItem(a.slice(1, hasCnt ? -1 : undefined).join(' '));
         if (!id) { say('No item called ' + a.slice(1).join(' ')); break; }
