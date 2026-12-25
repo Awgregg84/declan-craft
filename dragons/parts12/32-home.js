@@ -186,7 +186,7 @@
       N.t += dt; steps(dt, come, away, kind, brave); hands(dt, w, kind); if (S.mode !== 'fly' && S.mode !== 'tumble') return; if (come && away > 0) signs(w, kind); else lead(w, SEA + 8);
     },
     stop() { if (home.tumbles === 0 && !kit.brave) kit.feat(); net.on = false; if (N && N.s !== 'end') rest(); tidy(); },
-    share: () => ({ s: N && N.s === 'end' ? 1 : 0 }), heard(v) { if (v && v.s === 1 && N) N.theirs = true; }, news(m) { if (m.k === 'wrap' && N) N.theirs = true; else if (m.k === 'pull' && N) { if (N.s === 'end') pull(false); else N.pulled = true; } }, alone() { if (N) N.theirs = true; } });
+    share: () => ({ s: N && N.told ? 1 : 0 }), heard(v) { if (v && v.s === 1 && N) N.theirs = true; }, news(m) { if (m.k === 'wrap' && N) N.theirs = true; else if (m.k === 'pull' && N) { if (N.s === 'end') pull(false); else N.pulled = true; } }, alone() { if (N) N.theirs = true; } });
 
   /* one after the other: they get ready, they come, you are past them, they turn round too quickly */
   function steps(dt, come, away, kind, brave) {
@@ -195,7 +195,7 @@
     } else if (come) {
       N.at = Math.max(0, N.at - dt * 6.5); if (N.trick && away < 46) { N.trick = false; N.kind = KINDS[N.n]; sound.play('hey', { n: 1, at: K[1].from }); }   // (brave: at the last moment they change their minds)
       if (away <= 0.5) judge(kind, brave);
-    } else if (N.s === 'gone' && N.t > 0.9) { if (N.n > 2) { finale(); return; } N.s = 'set'; N.t = 0; N.kind = ''; }
+    } else if (N.s === 'gone' && N.t > 0.9) { if (N.n > 2) { if (!N.told) { N.told = true; kit.tell({ k: 'wrap' }); } if (!kit.mate || N.theirs || N.t > 8) finale(); return; } N.s = 'set'; N.t = 0; N.kind = ''; }
   }
   function judge(kind, brave) {
     const y = S.y + 1.2 - SEA, x = A.off || 0, top = TOPS[kind], ok = Math.abs(x) > HALF + 2 || S.mode !== 'fly' || (kind === 'under' ? y < top - HIGH + 1.5 : y > top - 1.2) || Math.hypot(x, y - (top - HIGH / 2)) < HOLE + 0.6; N.t = 0; q0[0] = S.x; q0[1] = S.y + 1.5; q0[2] = S.z; N.hit = 0;
@@ -222,7 +222,7 @@
   function rest() { N.s = 'end'; N.step = 'free'; net.on = false; seat(); net.open = 1; }
   function seat() { const M = fly.middle; net.mid[0] = BEACH[0]; net.mid[2] = BEACH[2]; net.mid[1] = 0; N.seat = Math.atan2(BEACH[0] - 33, BEACH[2] - 28); }
   function finale() {
-    N.s = 'end'; N.step = 'film'; N.t = 0; A.film = true; H.filming = true; kit.tell({ k: 'wrap' }); seat(); const e = N.seat, f = [-Math.sin(e), -Math.cos(e)], r = [Math.cos(e), -Math.sin(e)], g = fly.floor(BEACH[0], BEACH[2]), place = (a, b, y) => [BEACH[0] + f[0] * a + r[0] * b, g + y, BEACH[2] + f[1] * a + r[1] * b], P = place(16, 7.5, 5), yaw = Math.atan2(P[0] - BEACH[0], P[2] - BEACH[2]); let fell = false, n = 0;
+    N.s = 'end'; N.step = 'film'; N.t = 0; A.film = true; H.filming = true; if (!N.told) { N.told = true; kit.tell({ k: 'wrap' }); } seat(); const e = N.seat, f = [-Math.sin(e), -Math.cos(e)], r = [Math.cos(e), -Math.sin(e)], g = fly.floor(BEACH[0], BEACH[2]), place = (a, b, y) => [BEACH[0] + f[0] * a + r[0] * b, g + y, BEACH[2] + f[1] * a + r[1] * b], P = place(16, 7.5, 5), yaw = Math.atan2(P[0] - BEACH[0], P[2] - BEACH[2]); let fell = false, n = 0;
     net.wrap = 0.35; const over = () => { A.film = false; H.filming = false; H.feel(); if (N.step === 'film') { N.step = 'ask'; N.t = 0; } net.wrap = 1; net.spin = 0; net.mid[1] = 0; net.on = net.open < 1; };
     SPK.scene.play({ gone: over, shots: [
       { secs: 3.0, soft: 0.4, cam: (t, u, asp) => { const T = H.tallOf(asp), c = place(22 + 9 * T, -4, 5); return { pos: c, at: [lerp(BEACH[0], net.mid[0], 0.6), g + 2.5 + net.mid[1] * 0.75, lerp(BEACH[2], net.mid[2], 0.6)], fov: 50 + 12 * T }; }, cues: [[0.1, k => { if (!k) { sound.play('hey', { n: 0, at: BEACH }); sound.play('gust', { at: BEACH }); } }], [0.7, k => { if (!k) sound.play('hey', { n: 1, at: BEACH }); }]],
