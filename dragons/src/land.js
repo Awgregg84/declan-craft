@@ -350,7 +350,7 @@
     const c = SPK.cam; land.stats.tufts = 0; if (!SPK.Q.grass || c[1] - ground > 24) return; const pl = frustumPlanes(SPK.vp, planes), D = grassM.data, most = Math.floor(TUFTS * SPK.Q.grass), ccx = Math.floor(c[0] / GC), ccz = Math.floor(c[2] / GC); let n = 0;
     for (let dz = -GR; dz <= GR; dz++) for (let dx = -GR; dx <= GR; dx++) {
       if (dx * dx + dz * dz > GR * GR + 1) continue; const x = ccx + dx, z = ccz + dz, k = x * 65536 + z; let q = cells.get(k); if (!q) q = sow(k, x, z); q.used = frame;
-      const a = q.a; if (!a || !a.length || !boxShown(pl, x * GC - 1, ground - 30, z * GC - 1, x * GC + GC + 1, ground + 40, z * GC + GC + 1)) continue; const thin = (dx * dx + dz * dz > (GR - 2) * (GR - 2) ? 16 : 8) * (SPK.snow > 0.5 ? 5 : 1); for (let i = 0; i < a.length && n < most; i += thin) { const o = n * 8; for (let e = 0; e < 8; e++) D[o + e] = a[i + e]; n++; }
+      const a = q.a; if (!a || !a.length || !boxShown(pl, x * GC - 1, ground - 30, z * GC - 1, x * GC + GC + 1, ground + 40, z * GC + GC + 1)) continue; const thin = (dx * dx + dz * dz > (GR - 2) * (GR - 2) ? 16 : 8) * (SPK.snow > 0.5 ? 5 : 1); for (let i = 0; i < a.length && n < most; i += thin) { if (land.mown && land.mown(a[i], a[i + 2])) continue; const o = n * 8; for (let e = 0; e < 8; e++) D[o + e] = a[i + e]; n++; }
     }
     if (frame % 120 === 30 && cells.size > 260) for (const [k, q] of cells) if (q.a && frame - q.used > 600) cells.delete(k);
     land.stats.tufts = n; if (!n) return; gl.bindBuffer(gl.ARRAY_BUFFER, grassM.inst); gl.bufferData(gl.ARRAY_BUFFER, D.subarray(0, n * 8), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, null);

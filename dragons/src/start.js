@@ -157,8 +157,8 @@
     if (m.t === 'x') { for (const x of SPK.extras) if (x.id === m.id && x.news) x.news(m); return; }   // (something of the things to do in free flight)
     if (m.t === 'met') { sound.play('chime', { n: 4 }); T.state = 'title'; T.fixed = false; story.stop(); fly.stand(); show('title'); gift(); stay(); }
     else if (m.t === 'gone') { story.alone(); if (T.state === 'title' || T.state === 'room') { fly.stand(); gift(); } else { say('Your friend has gone home. Fly on!', 5000); gift(); } }
-    else if (m.t === 'tribe') { if (!story.which || T.state === 'title') story.company(); gift(); }
-    else if (m.t === 'go') { const n = m.n >= 1 && m.n <= 19 && (m.n < 3 || SPK.chapters[m.n | 0]) ? m.n | 0 : 0; if ((T.state === 'load' && !T.early) || T.state === 'failed' || (T.state === 'turn' && two.host && bound !== 'home') || (two.host && performance.now() - goAt < 1500)) return; if (check) { setLevel(check.back); check = null; story.crowd(false); T.fixed = false; } if (m.h) book.heard({ t: 'hour', h: m.h }); if (SPK.acts) SPK.acts.next = m.k > 0 && m.k < 20 ? m.k | 0 : 0; toFly(n, true); }
+    else if (m.t === 'tribe') { if (!story.which || story.which === 18 || T.state === 'title') story.company(); gift(); }
+    else if (m.t === 'go') { const n = m.n >= 1 && m.n <= 19 && (m.n < 3 || SPK.chapters[m.n | 0]) ? m.n | 0 : 0; if ((T.state === 'load' && !T.early) || T.state === 'failed' || (T.state === 'turn' && two.host && bound !== 'home') || (two.host && performance.now() - goAt < 1500)) return; if (check) { setLevel(check.back); check = null; story.crowd(false); T.fixed = false; } if (n === 18 && story.which === 18 && (T.state === 'fly' || T.state === 'menu')) { story.company(); two.send({ t: 'set', n }); return; } if (m.h) book.heard({ t: 'hour', h: m.h }); if (SPK.acts) SPK.acts.next = m.k > 0 && m.k < 20 ? m.k | 0 : 0; toFly(n, true); }
     else if (m.t === 'set') friendSet = m.n | 0; else if (m.t === 'home') { if (story.which) story.alone(); } else story.news(m);
   };
 

@@ -12,7 +12,7 @@
   /* ================================================= the sprites: what they are ================================================= */
   const MOST = 700, MORE = 160, PER = 20;   // (living ones; those told anew for every picture; numbers handed over for each)
   const FIRE = 0, FROST = 1, CLOUD = 2, GLOW = 3, DROP = 4, ICE = 5, HEART = 6, STAR = 7, RING = 8, GUST = 9;   // what one looks like
-  const own = () => new Float32Array(MOST + 1);   // (one place too many: when all are taken, the numbers of a new one go there, and nobody ever looks)
+  const own = () => new Float32Array(MOST + 1), DYED = new Uint8Array(MOST + 1);   // (one place too many: when all are taken, the numbers of a new one go there, and nobody ever looks)
   const X = own(), Y = own(), Z = own(), VX = own(), VY = own(), VZ = own(), DRAG = own(), PULL = own(), AGE = own(), LIFE = own(), BIG0 = own(), BIG1 = own(), TURN = own(), SPIN = own(), SEED = own(), LOOK = own(),
     CR = own(), CG = own(), CB = own(), DENSE = own(), COVER = own(), RISE = own(), FALL = own(), LONG = own(), EXTRA = own(), MARK = own(), NEXT = own(), SOIL = own();
   /* breath flies along a way of its own: s = how far it has come; the place is JX * s + BX * s * s, on top of what the dragon's own speed adds */
@@ -23,7 +23,7 @@
   function born(look, x, y, z, vx, vy, vz, life, big0, big1) {
     let i = MOST; if (left > 0) { i = spare[--left]; order[count++] = i; }
     X[i] = x; Y[i] = y; Z[i] = z; VX[i] = vx; VY[i] = vy; VZ[i] = vz; LIFE[i] = life; BIG0[i] = big0; BIG1[i] = big1; LOOK[i] = look; AGE[i] = 0; DRAG[i] = 1; PULL[i] = 0; TURN[i] = rnd() * TAU; SPIN[i] = 0; SEED[i] = rnd();
-    CR[i] = CG[i] = CB[i] = DENSE[i] = COVER[i] = 1; RISE[i] = 0.1; FALL[i] = 0.5; LONG[i] = 0; EXTRA[i] = 0; FAR[i] = 0; WAY[i] = 0; MARK[i] = 0; NEXT[i] = 0; SOIL[i] = SEA; return i;
+    DYED[i] = 0; CR[i] = CG[i] = CB[i] = DENSE[i] = COVER[i] = 1; RISE[i] = 0.1; FALL[i] = 0.5; LONG[i] = 0; EXTRA[i] = 0; FAR[i] = 0; WAY[i] = 0; MARK[i] = 0; NEXT[i] = 0; SOIL[i] = SEA; return i;
   }
   const tint = (i, r, g, b, dense) => { CR[i] = r; CG[i] = g; CB[i] = b; DENSE[i] = dense; };
   const TICK = new Float64Array(1);   // (how long the next step is. Kept here, because a number handed to a function 700 times a picture can mean 700 crumbs of memory)
@@ -51,7 +51,13 @@
   /* aP: place, size. aV: drawn out along (blocks), turned by. aC: colour, how dense. aK: age 0..1, chance number, look, how high the ground or the sea is under it. aE: how much it covers, a number of its own; for breath: how fast it flies, how wide the stream is there */
   const SPRITE_VS = `layout(location=0) in vec2 aQ; layout(location=1) in vec4 aP; layout(location=2) in vec4 aV; layout(location=3) in vec4 aC; layout(location=4) in vec4 aK; layout(location=5) in vec4 aE;
   uniform vec3 uRt, uUp, uSide, uIn; out vec2 vQ, vL;   // (uIn: light from all sides inside the mountain)
-  out vec4 vN, vA, vB, vK; out float vY; ${AIR}
+  out vec4 vN, vA, vB, vK; out float vY; out vec3 vD, vE; ${AIR}
+  /* what the body of a breath is mixed from: a deep colour and a bright one, white on top. As its tribe has it: red and yellow, or two blues */
+  void dyes(float look, float sd, float u) {
+    float k = floor(fract(look) * 12.5 + 0.5); bool ice = look > 0.9; vD = ice ? vec3(0.16, 0.42, 0.86) : vec3(1.0, 0.0, 0.0); vE = ice ? vec3(0.52, 0.80, 1.0) : vec3(1.0, 1.0, 0.0); if (look > 1.5 || k < 0.5) return;
+    if (k < 1.5) { vD = ice ? vec3(0.44, 0.16, 0.90) : vec3(0.02, 0.10, 1.0); vE = ice ? vec3(0.80, 0.56, 1.0) : vec3(0.10, 0.76, 1.0); } else if (k < 2.5) { vD = ice ? vec3(0.04, 0.58, 0.30) : vec3(0.0, 0.58, 0.05); vE = ice ? vec3(0.48, 1.0, 0.70) : vec3(0.66, 1.0, 0.10); } else if (k < 3.5) { vD = ice ? vec3(0.20, 0.46, 0.88) : vec3(1.0, 0.46, 0.0); vE = ice ? vec3(0.98, 0.90, 0.60) : vec3(1.0, 0.95, 0.34); }
+    else if (k < 4.5) { vec3 h = clamp(abs(fract(sd - u * 0.12 + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); h = h * h * (3.0 - 2.0 * h); vD = ice ? mix(h, vec3(0.55, 0.75, 1.0), 0.25) : h * 0.92 + 0.02; vE = mix(h, vec3(1.0), ice ? 0.55 : 0.30); } else { vD = ice ? vec3(0.46, 0.52, 0.74) : vec3(0.36, 0.43, 0.74); vE = ice ? vec3(0.86, 0.91, 1.0) : vec3(0.82, 0.90, 1.0); }
+  }
   void main() {
     vec3 c = aP.xyz - uCam, C = aC.rgb, p; float d = max(length(c), 0.01), u = aK.x, look = aK.z, s = max(aP.w, d * 0.0011), lg = 1.0, l = 0.0; vec3 f = c / d; vec2 e = vec2(1.0, 0.0);
     if (look > 7.5 && look < 8.5) { vec3 n = aV.xyz, a = normalize(cross(n, abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))), b = cross(a, n); p = c + (a * aQ.x + b * aQ.y) * s; }   // (a ring lies flat)
@@ -60,7 +66,7 @@
     vY = look > 7.5 ? 1.0 : (p.y + uCam.y - aK.w) / (s * 0.40 + 0.10);
     vec4 q = uVP * vec4(p, 1.0), z = uVP * vec4(p - f * min(s * 0.7, look > 2.5 && look < 3.5 ? min(d * 0.5, 4.0) : d * 0.5), 1.0); gl_Position = vec4(q.xy, q.w > 0.1 && z.w > 0.1 ? z.z / z.w * q.w : q.z, q.w);
     float cs = cos(aV.w), sn = sin(aV.w); mat2 m = mat2(cs, sn, -sn, cs); vec2 g = m * vec2(aQ.x * lg, aQ.y), o = fract(aK.y * vec2(7.13, 13.7)) * 16.0;
-    vQ = aQ; vL = vec2(0.0); vK = vec4(0.0, aE.y, look, aE.x); vN = vec4(g * 1.15 + o, g * 2.5 + o.yx); vA.a = aC.a; vec4 hz = haze(c); vec3 H = film(hz.rgb);
+    dyes(look, aK.y, u); vQ = aQ; vL = vec2(0.0); vK = vec4(0.0, aE.y, look, aE.x); vN = vec4(g * 1.15 + o, g * 2.5 + o.yx); vA.a = aC.a; vec4 hz = haze(c); vec3 H = film(hz.rgb);
     if (look < 1.5) {
       vK.x = 1.9 * u * u - 0.25 * (1.0 - u); vK.y = aE.y + mix(0.68, -0.30, smoothstep(-0.05, 0.93, u)) + 0.35 * max(1.0 - u * 7.0, 0.0); vA.rgb = H; vB = vec4(1.01 - 0.11 * dim() * (1.0 - min(uIn.x * 9.0, 1.0)), mix(0.42, 1.0, smoothstep(0.0, 0.20, u)), 0.0, hz.a * 0.5);   // (eaten away, and cooler, as it gets older. At the lips it is smooth and even, further on it gets wilder)
       /* All puffs of one breath are windows onto one and the same flowing pattern (along: when that bit of fire left the mouth; across: how far from the middle of the stream).
@@ -72,12 +78,12 @@
     } else if (look > 3.5 && look < 4.5) { vA.rgb = C; vB = vec4(mix(film(C * (uSunCol * 0.30 + 0.15) * aE.y), H, hz.a), clamp(1.25 - aE.y, 0.0, 1.0)); vN.xy = vec2(dot(vec2(-0.34, 0.40), e), dot(vec2(-0.34, 0.40), vec2(-e.y, e.x))); }   // (a drop. Its own number says how light its body is: near 0 black and shiny, 0.6 clear, over 1 a dull pebble)
     else { vA.rgb = mix(mix(C, vec3(1.0, 0.98, 0.90), 0.72), H, hz.a * 0.5); vB = vec4(mix(C, H, hz.a * 0.5), 0.0); if (look < 3.5 && aE.y < 0.01) vA.a *= mix(1.0, dim(), smoothstep(2.0, 8.0, s)); }   // (things that shine: white-hot in the middle. A wide halo hardly shows in full sun)
   }`;
-  const SPRITE_FS = `${SPK.GLSL_NZ} ${HOT} uniform vec3 uSide; in vec2 vQ, vL; in vec4 vN, vA, vB, vK; in float vY; out vec4 outColor;
+  const SPRITE_FS = `${SPK.GLSL_NZ} ${HOT} uniform vec3 uSide; in vec2 vQ, vL; in vec4 vN, vA, vB, vK; in float vY; in vec3 vD, vE; out vec4 outColor;
   float heart(vec2 p) { p.x = abs(p.x); if (p.y + p.x > 1.0) { p -= vec2(0.25, 0.75); return length(p) - 0.35355; } vec2 a = p - vec2(0.0, 1.0), b = p - 0.5 * max(p.x + p.y, 0.0); return sqrt(min(dot(a, a), dot(b, b))) * sign(p.x - p.y); }
   void main() {
     float k = vK.z, r2 = dot(vQ, vQ), n = nzF(vN.xy) - 0.485, m = nzF(k < 1.5 ? vN.zw + n * 1.6 : vN.zw) - 0.485; if (r2 >= 1.0) { outColor = vec4(0.0); return; }
     float b = 1.0 - r2, r = sqrt(r2), a = 0.0; vec3 c = vA.rgb;
-    if (k < 1.5) { float w = vB.g, t = dot(vL, vL) * w, q = b * 1.25 + (n * 2.6 + m * 1.4) * w - t * 0.25 - vK.x, h = vK.y + 0.34 - t * 0.34 + (n * 1.5 + m * 0.9) * w; a = smoothstep(0.0, 0.7, q) * smoothstep(0.0, 0.45, b); c = mix(k < 0.5 ? hot(h) : cold(h) * vB.r, vA.rgb, vB.a); }   // fire, frost
+    if (k < 1.5) { float w = vB.g, t = dot(vL, vL) * w, q = b * 1.25 + (n * 2.6 + m * 1.4) * w - t * 0.25 - vK.x, h = vK.y + 0.34 - t * 0.34 + (n * 1.5 + m * 0.9) * w; a = smoothstep(0.0, 0.7, q) * smoothstep(0.0, 0.45, b); vec3 w3; if (k < 0.5) { w3 = hot(h); w3 = vD * (w3.r - w3.g) + vE * (w3.g - w3.b) + w3.b; } else w3 = mix(mix(vD, vE, smoothstep(-0.3, 0.35, h)), vec3(0.97, 1.0, 1.0), smoothstep(0.25, 1.05, h)) * vB.r; c = mix(w3, vA.rgb, vB.a); }   // fire, frost
     else if (k < 2.5) { float q = b * 1.25 + n * 2.0 - vK.x; a = smoothstep(0.0, 0.75, q) * smoothstep(0.0, 0.35 + vB.a, b); c = mix(vB.rgb, vA.rgb, clamp(0.46 + dot(vQ, uSide.xy) * 0.42 + (n - m) * 2.6, 0.0, 1.0)); }   // cloud
     else if (k < 3.5) { float e = (1.0 - smoothstep(0.0, vK.y > 1.5 ? 0.30 : 0.55, r)) * min(vK.y, 1.0); a = mix(b * b * b * (vK.y > 1.5 ? 0.78 : 1.0), 1.0, min(e * 1.6, 1.0)); c = mix(vB.rgb, vA.rgb, e); }   // glow
     else if (k < 4.5) { float e = 1.0 - smoothstep(0.05, 0.36, length(vQ - vN.xy)), g = smoothstep(0.25, 0.95, -dot(vQ, vN.xy) * 1.9); a = 1.0 - smoothstep(0.74, 1.0, r); c = vB.rgb + (vA.rgb * g * 0.85 + vec3(0.95, 1.0, 0.95) * e) * vB.a; }   // drop
@@ -184,7 +190,7 @@
       for (let i = 0; i < 6; i++) if (!mouths[i].on && (!m || mouths[i].seen < m.seen)) m = mouths[i]; if (!m) return; m.kind = kind; m.who = w; m.a = m.b = m.c = m.t = m.vx = m.vy = m.vz = 0;
       const s = SPK.fly && SPK.fly.s; if (s && !w && s.mode !== 'stand' && Math.hypot(s.x - at[0], s.y - at[1], s.z - at[2]) < 9) { const c = Math.cos(s.pitch) * s.speed; m.vx = -Math.sin(s.yaw) * c; m.vy = Math.sin(s.pitch) * s.speed; m.vz = -Math.cos(s.yaw) * c; } m.x = at[0] - m.vx * dt; m.y = at[1] - m.vy * dt; m.z = at[2] - m.vz * dt; m.dx = dx; m.dy = dy; m.dz = dz;
     }
-    m.ox = m.x; m.oy = m.y; m.oz = m.z; m.ex = m.dx; m.ey = m.dy; m.ez = m.dz; m.x = at[0]; m.y = at[1]; m.z = at[2]; m.dx = dx; m.dy = dy; m.dz = dz; m.aim = ok(aim); if (m.aim) { m.ax = aim[0]; m.ay = aim[1]; m.az = aim[2]; } m.power = power === undefined ? 1 : clamp(power, 0, 1) || 0; m.seen = picture; m.on = true;
+    m.ox = m.x; m.oy = m.y; m.oz = m.z; m.ex = m.dx; m.ey = m.dy; m.ez = m.dz; m.x = at[0]; m.y = at[1]; m.z = at[2]; m.dx = dx; m.dy = dy; m.dz = dz; m.aim = ok(aim); if (m.aim) { m.ax = aim[0]; m.ay = aim[1]; m.az = aim[2]; } m.power = power === undefined ? 1 : clamp(power, 0, 1) || 0; m.dye = fx.dyes ? fx.dyes.of(w, at) : 0; m.seen = picture; m.on = true;
   };
   /* one new puff that left the mouth `ago` seconds ago; k is the same as a part of this picture. wide: how far it may stray; reach, time: how far it flies, and how long that takes */
   function puff(m, look, ago, k, wide, reach, time, life, big0, big1) {
@@ -195,6 +201,7 @@
     let ux = dy * 0.31 - dz * 0.95, uy = dz * 0.05 - dx * 0.31, uz = dx * 0.95 - dy * 0.05; l = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1; ux /= l; uy /= l; uz /= l; const a = rnd() * TAU, r = Math.sqrt(rnd()) * wide, c = Math.cos(a) * r, s = Math.sin(a) * r, sx = ux * c + (dy * uz - dz * uy) * s, sy = uy * c + (dz * ux - dx * uz) * s, sz = uz * c + (dx * uy - dy * ux) * s;   // (to one side or the other)
     JX[i] = dx + sx; JY[i] = dy + sy; JZ[i] = dz + sz; FAR[i] = far; TIME[i] = time * (0.6 + 0.4 * far / reach); BIG1[i] *= Math.min(1, 0.4 + 0.6 * far / REACH); if (look <= FROST) { CR[i] = sx; CG[i] = sy; CB[i] = sz; TURN[i] = 0; } return i;
   }
+  const TINT = [1, 1, 1], tone = (m, k, plain) => { const d = m.dye ? fx.dyes.list[m.dye] : null; return !d ? plain : m.dye === 4 ? fx.dyes.hue(m.t * 1.375 + any(-0.12, 0.12), TINT) : d[k]; }, SPARKY = [1.0, 0.64, 0.16], ICY = [0.62, 0.86, 1.0], GREENS = [0.16, 0.95, 0.20];   // (the colour of what flies about in it)
   function pour(m, dt) {
     const p = m.power, was = m.t; m.t += dt; if (m.kind === 'venom') { spit(m, dt, p); return; }
     const fire = m.kind !== 'frost', rate = fire ? 160 : 130; let reach = REACH * (0.55 + 0.45 * p) * 1.04, wide = 0.115, soil = SEA;
@@ -202,12 +209,13 @@
       let above = Math.max(m.y - floor(m.x, m.z), 0.01); for (let s = 5; s < reach + 5; s += 5) { const h = m.y + m.dy * s - floor(m.x + m.dx * s, m.z + m.dz * s); if (h > 0) { above = h; continue; } const hit = Math.max(s - 5 + 5 * above / (above - h), 3); if (hit < reach) { wide += 0.17 * (1 - hit / reach); reach = hit; soil = floor(m.x + m.dx * hit, m.z + m.dz * hit) - 0.3; } break; }
     }
     for (m.a += rate * dt * (0.5 + 0.5 * p); m.a >= 1; m.a--) {   // the body of it. Puffs leave at an even beat, and each is put where it would be by now: so it does not break up into dots when pictures are slow
-      const ago = clamp((m.a - 1) / rate, 0, dt), i = puff(m, fire ? FIRE : FROST, ago, ago / dt, wide, reach * any(0.80, 1.06), any(0.42, 0.52), any(0.50, 0.84), any(0.20, 0.28), any(2.3, 3.2) + 0.25 + 0.25 * Math.sin((was + dt - ago) * 46)); LONG[i] = 0.016; MARK[i] = m.me; SOIL[i] = soil; SEED[i] = ((m.t - ago) * 22 / 16 + any(-0.008, 0.008) + 8) % 1; if (!fire) DENSE[i] = 0.5; since(i, ago);
+      const ago = clamp((m.a - 1) / rate, 0, dt), i = puff(m, fire ? FIRE : FROST, ago, ago / dt, wide, reach * any(0.80, 1.06), any(0.42, 0.52), any(0.50, 0.84), any(0.20, 0.28), any(2.3, 3.2) + 0.25 + 0.25 * Math.sin((was + dt - ago) * 46)); LONG[i] = 0.016; MARK[i] = m.me; SOIL[i] = soil; SEED[i] = ((m.t - ago) * 22 / 16 + any(-0.008, 0.008) + 8) % 1; if (!fire) DENSE[i] = 0.5; DYED[i] = m.dye || 0; since(i, ago);
     }
     if (fire) {
-      for (m.b += 46 * dt * p; m.b >= 1; m.b--) { const k = rnd(), i = puff(m, GLOW, k * dt, k, 0.26, reach * any(0.7, 1.2), any(0.40, 0.66), any(0.6, 1.3), any(0.08, 0.14), 0.05); PULL[i] = any(-8, 2); LONG[i] = 0.022; tint(i, 1.0, any(0.52, 0.76), 0.16, 1); EXTRA[i] = 1; COVER[i] = 0.92; RISE[i] = 0.02; FALL[i] = 0.4; since(i, k * dt); }   // sparks
+      for (m.b += 46 * dt * p; m.b >= 1; m.b--) { const k = rnd(), i = puff(m, GLOW, k * dt, k, 0.26, reach * any(0.7, 1.2), any(0.40, 0.66), any(0.6, 1.3), any(0.08, 0.14), 0.05); PULL[i] = any(-8, 2); LONG[i] = 0.022; if (m.dye) { const q = tone(m, 'spark', SPARKY); tint(i, q[0], q[1], q[2], 1); } else tint(i, 1.0, any(0.52, 0.76), 0.16, 1); EXTRA[i] = 1; COVER[i] = 0.92; RISE[i] = 0.02; FALL[i] = 0.4; since(i, k * dt); }   // sparks
+      if (m.dye >= 3) for (m.d = (m.d || 0) + (m.dye === 3 ? 95 : m.dye === 5 ? 60 : 34) * dt * p; m.d >= 1; m.d--) { const k = rnd(), i = puff(m, m.dye === 3 && rnd() < 0.3 ? STAR : ICE, k * dt, k, 0.24, reach * any(0.6, 1.2), any(0.42, 0.66), any(0.8, 1.7), any(0.10, 0.18), any(0.30, 0.62)), q = tone(m, 'spark', SPARKY); PULL[i] = any(-7, -1); tint(i, q[0], q[1], q[2], 1); COVER[i] = 0.75; RISE[i] = 0.05; FALL[i] = 0.4; since(i, k * dt); }   // (the best ones glitter)
       for (m.c += 17 * dt * p; m.c >= 1; m.c--) { const k = rnd(), i = puff(m, CLOUD, k * dt, k, 0.10, reach * any(0.88, 1.12), any(0.44, 0.56), any(1.0, 1.8), 0.3, any(2.2, 3.6)); PULL[i] = 4.5; tint(i, 0.040, 0.034, 0.032, 0.34); RISE[i] = 0.5; FALL[i] = 0.45; EXTRA[i] = -0.02; SPIN[i] = any(-0.8, 0.8); since(i, k * dt); }   // thin smoke, to be seen only at the end
-    } else for (m.b += 95 * dt * p; m.b >= 1; m.b--) { const k = rnd(), i = puff(m, ICE, k * dt, k, 0.17, reach * any(0.5, 1.15), any(0.42, 0.62), any(0.7, 1.6), any(0.10, 0.16), rnd() < 0.22 ? any(0.5, 0.8) : any(0.18, 0.36)); PULL[i] = any(-6, -1); tint(i, 0.62, 0.86, 1.0, 1); COVER[i] = 0.7; RISE[i] = 0.05; FALL[i] = 0.4; since(i, k * dt); }   // little crystals
+    } else for (m.b += 95 * dt * p; m.b >= 1; m.b--) { const k = rnd(), i = puff(m, ICE, k * dt, k, 0.17, reach * any(0.5, 1.15), any(0.42, 0.62), any(0.7, 1.6), any(0.10, 0.16), rnd() < 0.22 ? any(0.5, 0.8) : any(0.18, 0.36)); const q = tone(m, 'ice', ICY); if (m.dye) BIG1[i] *= m.dye === 3 ? 1.9 : 1.4; PULL[i] = any(-6, -1); tint(i, q[0], q[1], q[2], 1); COVER[i] = 0.7; RISE[i] = 0.05; FALL[i] = 0.4; since(i, k * dt); }   // little crystals
   }
   /* venom: single drops in a quick arc. With a target each is thrown so that it falls right there; without one, the way of the middle drop is followed until it meets the ground or the sea */
   function spit(m, dt, p) {
@@ -215,6 +223,7 @@
     for (m.a += 34 * dt * p; m.a >= 1; m.a--) {   // (at an even beat, more or less: otherwise they stick together like a caterpillar)
       const ago = clamp((m.a - 1) / (34 * Math.max(p, 0.1)) + any(-0.009, 0.009), 0, dt), k = ago / dt, x = m.x + (m.ox - m.x) * k, y = m.y + (m.oy - m.y) * k, z = m.z + (m.oz - m.z) * k, big = any(0.13, 0.27), e = m.aim ? 0.35 : 2.6, t = T * any(0.92, 1.1), i = m.aim ? drop(x, y, z, (m.ax + any(-e, e) - x) / t, (m.ay + any(-e, e) * 0.6 - y) / t + G * t / 2, (m.az + any(-e, e) - z) / t, t, big, 0.16, 0.95, 0.20) : drop(x, y, z, vx + any(-e, e), vy + any(-e, e), vz + any(-e, e), T || 1.3, big, 0.16, 0.95, 0.20);
       PULL[i] = -G; if (T) { NEXT[i] = 1; FALL[i] = 0.01; } else FALL[i] = 0.3; since(i, ago);
+      if (m.dye) { const q = tone(m, 'drop', GREENS), j = born(GLOW, x, y, z, VX[i], VY[i] + G * ago, VZ[i], LIFE[i], big * 2.0, big * 2.6); tint(i, q[0], q[1], q[2], 1); EXTRA[i] = 0.55; tint(j, q[0], q[1], q[2], 0.85); EXTRA[j] = 0.30; COVER[j] = 0.35; DRAG[j] = 0; PULL[j] = -G; RISE[j] = 0.04; FALL[j] = 0.2; since(j, ago); }   // (glowing venom: every drop carries its own light)
     }
     for (m.b += 12 * dt * p; m.b >= 1; m.b--) { const i = cloud(m.x + m.dx * 0.3, m.y + m.dy * 0.3, m.z + m.dz * 0.3, m.vx + m.dx * any(6, 16) + any(-1, 1), m.vy + m.dy * 10 + any(0, 2), m.vz + m.dz * any(6, 16) + any(-1, 1), any(0.25, 0.5), 0.12, any(0.35, 0.6), 0.20, 0.55, 0.10, 0.3); DRAG[i] = 2.5; }
   }
@@ -286,7 +295,7 @@
   fx.burst = function (kind, at, o) { const f = BURST[kind]; if (f && ok(at)) f(at[0], at[1], at[2], o && o.size > 0 ? o.size : 1, o && o.n > 0 ? o.n | 0 : 0, o && ok(o.dir) ? o.dir : null, o && ok(o.color) ? o.color : null); };
 
   /* ================================================= once per picture ================================================= */
-  let nD = 0, nFl = 0, nLi = 0; const DOWN = new Float32Array(48);
+  let nD = 0, nFl = 0, nLi = 0; const DOWN = new Float32Array(48), EMBER = [1.0, 0.42, 0.10];
   function put(x, y, z, big, ax, ay, az, turned, r, g, b, dense, u, sd, look, soil, cover, extra, fast, wide) {   // one sprite into the list for the chip
     const o = nD++ * PER; D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = big; D[o + 4] = ax; D[o + 5] = ay; D[o + 6] = az; D[o + 7] = turned; D[o + 8] = r; D[o + 9] = g; D[o + 10] = b; D[o + 11] = dense; D[o + 12] = u; D[o + 13] = sd; D[o + 14] = look; D[o + 15] = soil; D[o + 16] = cover; D[o + 17] = extra; D[o + 18] = fast; D[o + 19] = wide;
   }
@@ -341,7 +350,7 @@
     /* how far away each is, and where the middle of each fire is */
     for (let k = 0; k < count; k++) { const i = order[k], x = X[i] - c[0], y = Y[i] - c[1], z = Z[i] - c[2]; near[i] = x * x + y * y + z * z; if (MARK[i] && LOOK[i] === FIRE) { const m = mouths[MARK[i] - 1]; m.hn++; m.hx += X[i]; m.hy += Y[i]; m.hz += Z[i]; } }
     /* what is told anew: halos first (they lie behind everything), then the little lights */
-    nD = 0; for (let k = 0; k < 6; k++) { const m = mouths[k], h = m.hn; if (h > 8) shine(m.hx / h, m.hy / h, m.hz / h, 5 + Math.min(h, 120) * 0.075, 1.0, 0.42, 0.10, Math.min(h, 120) / 240, 0.3, 0); }   // (fire lights up the haze around it)
+    nD = 0; for (let k = 0; k < 6; k++) { const m = mouths[k], h = m.hn; if (h > 8) { const q = m.dye ? fx.dyes.list[m.dye].lamp : EMBER; shine(m.hx / h, m.hy / h, m.hz / h, 5 + Math.min(h, 120) * 0.075, q[0], q[1], q[2], Math.min(h, 120) / 240, 0.3, 0); } }   // (fire lights up the haze around it)
     for (let o = 0; o < nG * 8; o += 8) shine(HL[o], HL[o + 1], HL[o + 2], HL[o + 3], HL[o + 4], HL[o + 5], HL[o + 6], HL[o + 7], 0.35, 0); standLights(); for (let k = 0; k < nT; k++) fireflies(k);
     /* from far to near. (Nearly in order already, from the last picture; the new ones find their places) */
     for (let k = 1; k < count; k++) { const i = order[k], q = near[i]; let j = k - 1; while (j >= 0 && near[order[j]] < q) { order[j + 1] = order[j]; j--; } order[j + 1] = i; }
@@ -350,7 +359,7 @@
       let f = DENSE[i] * sst(0.9 + big * 0.6, 2.8 + big * 1.6, Math.sqrt(near[i])); f *= look > FROST ? Math.min(1, u / RISE[i]) * Math.min(1, v / FALL[i]) : Math.min(1, v * 6); if (look === ICE) f *= 0.25 + 0.75 * Math.abs(Math.sin(a * 8 + SEED[i] * 30)); if (f < 0.004) continue;   // (what comes close to the eye melts away. Breath hardly fades, it is eaten up; crystals twinkle)
       let ax = VX[i], ay = VY[i], az = VZ[i], l = LONG[i], s = 0, r = CR[i], g = CG[i], b = CB[i], wide = big; if (jet) { const w = Math.min(1, a / TIME[i]), q = 2 * WAY[i]; s = FAR[i] / TIME[i] * (1.8 - 1.6 * w); ax = (JX[i] + BX[i] * q) * s; ay = (JY[i] + BY[i] * q) * s; az = (JZ[i] + BZ[i] * q) * s; } if (look === RING) { ax = 0; ay = 1; az = 0; l = 1; }
       if (look <= FROST) { const w = MARK[i] ? WAY[i] : 0; if (w) wide = 0.30 + 0.155 * w; r *= w; g *= w; b *= w; }   // (instead of a colour, breath carries how far it is from the middle of its stream)
-      put(X[i], Y[i], Z[i], big, ax * l, ay * l, az * l, TURN[i], r, g, b, f, u, SEED[i], look, SOIL[i], COVER[i], EXTRA[i], s, wide);
+      put(X[i], Y[i], Z[i], big, ax * l, ay * l, az * l, TURN[i], r, g, b, f, u, SEED[i], look + 0.08 * DYED[i], SOIL[i], COVER[i], EXTRA[i], s, wide);
     }
     fx.stats.alive = count; told = false;
     if (warm > 0) {   // the first few pictures, while the page is still loading, use all three programs, if only for something nobody sees: the chip gets them ready at their first use, and that would be felt in flight
