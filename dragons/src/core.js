@@ -109,7 +109,7 @@ uniform vec3 uSunCol;      // sunlight (linear)
 uniform vec3 uZen, uHor, uGnd;   // sky overhead, sky at the horizon, light bounced off the ground (linear)
 uniform vec4 uAir;         // haze: density, how fast it thins with height, starts at, most
 uniform float uExpo;       // exposure
-uniform vec4 uHat;         // a cap of snow on somebody's head: where (seen from the camera) and how far round it (0: none)
+uniform vec4 uHat;         // a cap of snow on somebody's head: where (seen from the camera) and how far round it (0: none; below 0: white on all sides there, a snow dragon)
 uniform float uSnow;       // a day in the snow: how much lies on everything (0 at every other hour: then nothing of it is worked out)
 uniform vec4 uDeepA;       // under the sea: 1 when the camera is under water (0 above: then nothing of all this is worked out), how high the surface is above the camera, how strong the moving net of light is, how high the sunken lamp's flame is (seen from the camera)
 uniform vec4 uDeepB;       // that lamp: x and z seen from the camera, how far its light has run out over the sea floor, how bright it is
@@ -176,7 +176,7 @@ float shadowAt(vec3 rp, vec3 n) {
 void snowOn(float s, inout vec3 alb, vec3 n, inout float rough, inout float f0) { float k = smoothstep(1.06 - 0.84 * s, 1.36 - 0.80 * s, n.y + 0.11 * sin(n.x * 19.0 + 1.0) * sin(n.z * 15.0)); alb = mix(alb, vec3(0.80, 0.865, 0.95), k); rough = mix(rough, 0.80, k); f0 = mix(f0, 0.03, k); }
 /* light on a surface. n: normal, v: towards the camera (both unit); rough 0..1; f0: shine head-on (0.04 plain, 0.1 scales); ao 0..1 */
 vec3 lit(vec3 alb, vec3 n, vec3 v, vec3 rp, float rough, float f0, float ao, float sh) {
-  if (uSnow > 0.0 && rough > 0.34 && uDeepA.x < 0.5) snowOn(uHat.w > 0.0 ? mix(1.0, uSnow, smoothstep(uHat.w * 0.55, uHat.w, length(rp - uHat.xyz))) : uSnow, alb, n, rough, f0);
+  if (uSnow > 0.0 && rough > 0.34 && uDeepA.x < 0.5) snowOn(uHat.w != 0.0 ? mix(uHat.w < 0.0 ? 2.4 : 1.0, uSnow, smoothstep(abs(uHat.w) * 0.55, abs(uHat.w), length(rp - uHat.xyz))) : uSnow, alb, n, rough, f0);
   float nl = max(dot(n, uSun), 0.0), nv = max(dot(n, v), 0.001);
   vec3 h = normalize(uSun + v + 0.00001);
   float nh = max(dot(n, h), 0.0), vh = max(dot(v, h), 0.0);

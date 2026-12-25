@@ -4,19 +4,19 @@
    the kind of dragon, and what happens in a mission. No names, nothing about anybody ===== */
 (function () {
   'use strict';
-  const SPK = window.SPK, N = SPK.net, PROTO = 2, PREFIX = 'dragonbay-v1-', PI2 = Math.PI * 2, TRIBES = ['mud', 'sand', 'sky', 'sea', 'rain', 'ice', 'night'], clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = n => Math.floor(Math.random() * n);
+  const SPK = window.SPK, N = SPK.net, PROTO = 3, PREFIX = 'dragonbay-v1-', PI2 = Math.PI * 2, TRIBES = ['mud', 'sand', 'sky', 'sea', 'rain', 'ice', 'night'], clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = n => Math.floor(Math.random() * n);
   /* the pictures of a room, so that a child who cannot read yet can find the right one */
   const PICS = [['Apple', 0x1F34E], ['Bear', 0x1F43B], ['Bee', 0x1F41D], ['Boat', 0x26F5], ['Cake', 0x1F382], ['Cat', 0x1F431], ['Cow', 0x1F42E], ['Crab', 0x1F980], ['Duck', 0x1F986], ['Fish', 0x1F41F], ['Fox', 0x1F98A], ['Frog', 0x1F438], ['Horse', 0x1F434], ['Lion', 0x1F981], ['Moon', 0x1F319], ['Mouse', 0x1F42D], ['Owl', 0x1F989], ['Panda', 0x1F43C], ['Pig', 0x1F437], ['Dog', 0x1F436], ['Star', 0x2B50], ['Tiger', 0x1F42F], ['Tree', 0x1F333], ['Balloon', 0x1F388]];
-  /* state: 'off' | room: 'opening' 'open' 'asked' | looking for one: 'looking' 'linking' 'asking' | 'on' | 'failed' (why says what went wrong) */
+  /* state: 'off' | room: 'opening' 'open' 'asked' | looking for one: 'looking' 'linking' 'asking' | 'again' (the same friend as before) | 'on' | 'failed' (why says what went wrong) */
   const two = SPK.two = { PICS, state: 'off', why: '', host: false, on: false, code: null, mate: null, changed() { /* the screen puts itself in here */ }, event() { /* and the story */ } };
   let sig = null, link = null, waiting = null, links = [], token = '', had = false, tries = 0, reopen = 0, patience = 0, sent = 0, serial = 0;
   const idOf = c => PREFIX + PICS[c[0]][0].toLowerCase() + c[1], /* a dragon's own colours: only numbers get through */
   hue = c => (Array.isArray(c) && c.length === 3 && c.every(v => typeof v === 'number' && v >= 0 && v <= 4) ? c : null), look = l => { if (!l || typeof l !== 'object') return null; const o = { pattern: Math.max(0, Math.min(5, l.pattern | 0)) }; for (const k of ['body', 'second', 'belly', 'wing', 'horn']) o[k] = hue(l[k]); return o; }, mine = () => SPK.fly.s.look || null,
   set = (state, why) => { two.state = state; two.why = why || ''; two.changed(); }, can = () => !!(window.RTCPeerConnection && window.WebSocket);
   const later = (ms, f) => { clearTimeout(patience); patience = setTimeout(f, ms); };
-  function clean() { clearTimeout(reopen); clearTimeout(patience); const s = sig, all = links; sig = link = waiting = null; links = []; two.on = two.host = false; two.mate = null; letGo(); if (s) s.close(); setTimeout(() => { for (const l of all) l.close('bye'); }, 400); }   // (a moment for the last words to arrive)
+  function clean() { clearTimeout(reopen); clearTimeout(patience); unhunt(); if (two.on) seen(true); const s = sig, all = links; sig = link = waiting = null; links = []; two.on = two.host = false; two.mate = null; letGo(); if (s) s.close(); setTimeout(() => { for (const l of all) l.close('bye'); }, 400); }   // (a moment for the last words to arrive)
   const fail = why => { clean(); set('failed', why); };
-  two.leave = function () { if (two.state === 'off') return; const was = two.on; if (link) link.send({ t: 'bye' }); clean(); set('off'); if (was) two.event({ t: 'gone' }); };
+  two.leave = function () { if (two.state === 'off') return; const was = two.on; if (was && pal) pal.off = true; /* (whoever says goodbye is left in peace until it asks for its friend again) */ if (link) link.send({ t: 'bye' }); clean(); set('off'); if (was) two.event({ t: 'gone' }); };
 
   /* an iPad that builds a chapter, or sleeps for a moment, is silent for a while. The connection itself gives up after 20 seconds without a word; this one waits 45,
      and the time in which this page itself stood still does not count (or it would look at the clock before it has read what came in the meantime) */
@@ -36,7 +36,7 @@
     if (!l) { if (m.type !== 'OFFER' || links.length >= 4 || two.on) return; l = new N.Link(sig, m.src, cid, false, { onOpen() { /* it speaks first */ }, onMessage: hear, onClose: closed }); patient(l); links.push(l); } l.onSignal(m);
   }
   const deny = (l, why) => { l.send({ t: 'no', why }); setTimeout(() => l.close('no'), 600); };
-  two.letIn = function (yes) { const l = waiting; waiting = null; if (!l || l.closed) { if (two.state === 'asked') set('open'); return; } if (!yes) { deny(l, 'no'); set('open'); return; } link = l; l.send({ t: 'welcome', v: PROTO, tribe: SPK.fly.s.tribe, look: mine() }); begin(l.tribe, l.look); };
+  two.letIn = function (yes) { const l = waiting; waiting = null; if (!l || l.closed) { if (two.state === 'asked') set('open'); return; } if (!yes) { deny(l, 'no'); set('open'); return; } link = l; const b = N.randomId(16); l.send({ t: 'welcome', v: PROTO, tribe: SPK.fly.s.tribe, look: mine(), b }); befriend(b, true); begin(l.tribe, l.look); };
 
   /* ---------- finding a room ---------- */
   two.join = function (code) {
@@ -54,13 +54,50 @@
 
   /* ---------- talking ---------- */
   function hear(l, m) {
-    if (l === link && two.on) { if (m.t === 'p') { if (two.mate) two.mate.take(m); } else if (m.t === 'hug') embrace(m); else if (m.t === 'roll') giggle(); else if (m.t === 'bye') l.close('bye'); else if (m.t === 'tribe') { if (TRIBES.includes(m.k) && two.mate) { two.mate.tribe = m.k; two.mate.look = look(m.look); two.changed(); two.event(m); } } else two.event(m); return; }
+    if (l === link && two.on) { if (m.t === 'p') { if (two.mate) two.mate.take(m); } else if (m.t === 'hug') embrace(m); else if (m.t === 'roll') giggle(); else if (m.t === 'bye' || m.t === 'shut') l.close(m.t); else if (m.t === 'tribe') { if (TRIBES.includes(m.k) && two.mate) { two.mate.tribe = m.k; two.mate.look = look(m.look); two.changed(); two.event(m); } } else two.event(m); return; }
     if (two.host) { if (m.t !== 'hello' || l.asked) return; l.asked = true; if (m.v !== PROTO) { deny(l, 'version'); return; } if (waiting || two.on) { deny(l, 'full'); return; } l.tribe = TRIBES.includes(m.tribe) ? m.tribe : 'sky'; l.look = look(m.look); waiting = l; set('asked'); return; }
-    if (l !== link) return; if (m.t === 'no') fail(m.why === 'version' ? 'version' : m.why === 'full' ? 'full' : 'no'); else if (m.t === 'welcome') { if (m.v !== PROTO) { fail('version'); return; } begin(TRIBES.includes(m.tribe) ? m.tribe : 'sky', look(m.look)); }
+    if (l !== link) return; if (m.t === 'no') fail(m.why === 'version' ? 'version' : m.why === 'full' ? 'full' : 'no'); else if (m.t === 'welcome') { if (m.v !== PROTO) { fail('version'); return; } befriend(m.b, false); begin(TRIBES.includes(m.tribe) ? m.tribe : 'sky', look(m.look)); }
   }
   function begin(tribe, colours) { clearTimeout(patience); two.mate = new Ghost(); two.mate.tribe = tribe; two.mate.look = colours || null; two.on = true; sent = serial = 0; const s = sig, mine = link; setTimeout(() => { if (s && sig === s && two.on && link === mine) { sig = null; s.close(); links = links.filter(l => l === mine); mine.sig = null; } }, 15000); set('on'); two.event({ t: 'met' }); }   // (the meeting place is not needed any more once they talk directly)
   function closed(l, why) { links = links.filter(x => x !== l); if (l === waiting) { waiting = null; if (two.state === 'asked') set('open'); return; } if (l !== link) return; const was = two.on, stage = two.state; clean(); if (was) { set('off', 'gone'); two.event({ t: 'gone', why }); } else set('failed', stage === 'asking' ? 'answer' : 'link'); }
   two.send = m => { if (two.on && link) link.send(m); };
+
+  /* ---------- the same two again. When they meet, the iPad that opened the room gives the two of them a secret number, and both keep it (nothing about anybody). Is the line lost later, was an iPad
+     asleep for long or the page closed, then they find each other again by themselves as soon as the book lies open on both: no picture, no number, no "Let them in". Whoever has tapped "Play alone"
+     is left in peace, until it asks for its friend again (two.again) ---------- */
+  const SOON = 40 * 60000; let pal = null, asked = false, hunt = null; const box = () => (SPK.book && SPK.book.box) || null, idOk = v => typeof v === 'string' && /^[a-z0-9]{10,24}$/.test(v);
+  two.pal = () => { if (!asked && box()) { asked = true; const p = box().pal; if (!pal && p && idOk(p.id)) pal = { id: p.id, host: !!p.host, at: +p.at || 0, off: !!p.off, k: TRIBES.includes(p.k) ? p.k : 'sky' }; } return pal; }; two.seeking = '';   // (seeking: what the title page says while it looks for the friend, or nothing)
+  function seen(now) { if (!pal || (!now && Date.now() - pal.at < 60000)) return; pal.at = Date.now(); if (two.mate) pal.k = two.mate.tribe; const b = box(); if (b) { b.pal = pal; try { SPK.book.save(); } catch (e) { /* then only until the page is closed */ } } }
+  function befriend(id, host) { if (!idOk(id)) return; asked = true; pal = { id, host, at: 0, off: false, k: 'sky' }; seen(true); }
+  const snapping = () => { const d = window.document, e = d && d.getElementById && d.getElementById('snap'); return !!e && !e.hidden; };
+  const calm = () => (two.state === 'again' ? page() === 'room' : two.state === 'off' && page() === 'title' && !(window.FLYTEST && window.FLYTEST.raw) && !SPK.scene.on && !snapping() && !(SPK.book && SPK.book.page === 'paint'));   // (a child who paints, takes a picture or watches the film is not disturbed)
+  function unhunt() { const h = hunt; if (!h) return; hunt = null; h.over = true; h.sig.close(); for (const l of h.links) l.close('over'); two.seeking = ''; }
+  two.again = function () { const p = two.pal(); clean(); if (!p || !can()) { set('failed', 'browser'); return; } p.off = false; seen(true); set('again'); };
+  function hunting() {   // (for every picture, while nobody is here)
+    const p = two.pal(); if (!p) return; const now = performance.now(), ask = two.state === 'again', soon = ask || (!p.off && two.state === 'off' && Date.now() - p.at < SOON), call = soon && calm(), ear = soon && !call && /^(fly|menu|card)$/.test(page()), h = hunt;
+    if (!(call || ear) || !can()) { if (h && now - h.fine > (calm() ? 0 : 15000)) { unhunt(); two.changed(); } return; } if (!h) { if (now >= rest) begin1(p, now); return; } h.fine = now;   // (ear: still flying, so it only listens whether the friend is back)
+    const say = !call || !(ask || Date.now() - p.at < 5 * 60000) ? '' : now - h.busy < 30000 ? 'Your friend is still flying.' : 'Looking for your friend ...'; if (say !== two.seeking) { two.seeking = say; two.changed(); } if (!call || !h.open) { if (h.link && !h.link.ready) h.link.close('later'); h.call = false; return; }
+    if (!h.call) { h.call = true; if (p.host) here(h); else offer(h); } else if (!p.host && now - h.tried > (now - h.busy < 30000 ? 20000 : !h.link ? 4000 : h.link.ready ? 6000 : h.link.remoteSet ? 12000 : 7000)) offer(h); else if (p.host && now - h.tried > 20000) here(h);
+  }
+  let rest = 0; function begin1(p, now) {
+    const room = PREFIX + 'b' + p.id, h = hunt = { p, links: [], link: null, open: false, over: false, call: false, fine: now, tried: now, busy: -1e9, told: -1e9, its: room + (p.host ? 'g' : '') };
+    h.sig = new N.Signal(p.host ? room : room + 'g', { onOpen() { h.open = true; }, onSignal(m) { if (hunt === h) called(h, m); }, onClose(why) { if (hunt !== h) return; unhunt(); rest = performance.now() + (page() === 'fly' ? 30000 : h.open ? 1500 : 8000); two.why = why; two.changed(); } }, p.id + (p.host ? 'h' : 'g'), room, true);
+  }
+  const here = h => { h.tried = performance.now(); h.sig.send('CANDIDATE', h.its, { here: 1 }); };   // (the room is open: whoever is waiting for it may call now)
+  const linkOf = (h, cid, first) => { const l = new N.Link(h.sig, h.its, cid, first, { onOpen(l) { if (first) l.send({ t: 'hello', v: PROTO, b: h.p.id, tribe: SPK.fly.s.tribe, look: mine() }); }, onMessage: (l, m) => met(h, l, m), onClose(l) { h.links = h.links.filter(x => x !== l); if (h.link === l) { h.link = null; h.tried = performance.now(); } } }); patient(l); h.links.push(l); return l; };
+  function offer(h) { h.tried = performance.now(); const old = h.link; h.link = null; if (old) old.close('again'); h.link = linkOf(h, 'dc_' + N.randomId(10), true); }
+  function called(h, m) {
+    const q = m.payload || {}; if (m.src !== h.its) return; if (q.busy) { h.busy = performance.now(); return; } if ((q.here || m.type === 'OFFER') && !calm()) { back(h); return; } if (q.here) { h.busy = -1e9; if (!h.p.host && !(h.link && h.link.remoteSet)) { if (performance.now() - h.tried > 1200) offer(h); else h.tried -= 5800; } return; } const cid = q.connectionId; if (!cid) return; let l = h.links.find(x => x.cid === cid);
+    if (!l) { if (!h.p.host || m.type !== 'OFFER') return; while (h.links.length > 2) h.links.shift().close('old'); l = linkOf(h, cid, false); } l.onSignal(m);
+  }
+  /* the friend is back at the book, and this child is still flying: say so to both, once in a while */
+  function back(h) { const now = performance.now(); h.sig.send('CANDIDATE', h.its, { busy: 1 }); if (now - h.told < 90000 || page() !== 'fly' || SPK.scene.on || snapping() || !SPK.ui) return; h.told = now; SPK.ui.say('Your friend is back! Go to the book.', 6000); }
+  function met(h, l, m) {
+    if (l.taken) { hear(l, m); return; } if (hunt !== h) return; if (m.t !== (h.p.host ? 'hello' : 'welcome')) return; if (m.b !== h.p.id || m.v !== PROTO || !calm()) { l.close('no'); return; } if (h.p.host && !l.send({ t: 'welcome', v: PROTO, tribe: SPK.fly.s.tribe, look: mine(), b: h.p.id })) { setTimeout(() => { if (!l.closed) met(h, l, m); }, 50); return; }   // (some Safari versions hand over the first message before the line is open for answers)
+    hunt = null; two.seeking = ''; for (const x of h.links) if (x !== l) x.close('other'); clearTimeout(reopen); clearTimeout(patience); sig = h.sig; link = l; links = [l]; waiting = null; two.host = h.p.host; l.taken = true; l.h = { onMessage: hear, onClose: closed }; h.p.off = false; h.p.at = 0; seen(true); begin(TRIBES.includes(m.tribe) ? m.tribe : 'sky', look(m.look));
+  }
+  /* the page is closed: say so, or the other iPad would wait for a long while */
+  if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', () => { if (two.on && link) { seen(true); link.send({ t: 'shut' }); } });
   /* for trying it out without a real line. out: where the messages go */
   two.useWire = f => { link = { send: f }; }; two.hear = m => hear(link, m); two.trial = (host, tribe, out) => { clean(); const l = link = { send: out, close() { /* nothing to close */ } }; two.host = host; begin(tribe); return { hear: m => hear(l, m), lose: () => closed(l, 'lost') }; };
 
@@ -84,7 +121,7 @@
   Ghost.prototype.take = function (m) { const here = SPK.fly.s.t, last = this.last; this.put(m.c, m.s, m.m, m.a, here); this.away = number(m.n, 0, 99) && m.n !== SPK.story.which; if (this.away) this.last = last; const f = Array.isArray(m.f) && m.f.length === 5 && m.f.every(v => number(v, 0, 99)) ? m.f : null; this.mood = f ? moods()[f[0]] || 'calm' : 'calm'; this.moodK = f ? Math.min(1, f[1]) : 0; this.cheer = f ? Math.min(1, f[2]) : 0; this.hug = f ? Math.min(1, f[3]) : 0; this.sit = f ? Math.min(1, f[4]) : 0; if (m.w && !this.away) SPK.story.heard(m.w, m.c); };
   const moods = () => SPK.dragon.MOODS || ['calm'], feelings = q => { const k = Math.max(0, moods().indexOf(q.mood || 'calm')), a = q.moodK === undefined ? 1 : q.moodK, r = v => Math.round((v || 0) * 100) / 100; return (k && a > 0.02) || q.cheer > 0.02 || q.hug > 0.02 || q.sit > 0.02 ? [k, r(a), r(q.cheer), r(q.hug), r(q.sit)] : undefined; };   // (what its face and its arms do; nothing at all most of the time)
   two.step = function () {
-    if (!two.on || !link) return; const S = SPK.fly.s, dt = clamp(S.t - before, 0, 0.1); before = S.t; if (dt > 0) friends(dt); if (S.t - sent < 0.048 && S.t >= sent) return; sent = S.t; if (link.dc && link.dc.bufferedAmount > 6000) return;   // (a slow line: rather leave one out than let them pile up)
+    if (!two.on || !link) { hunting(); return; } seen(false); const S = SPK.fly.s, dt = clamp(S.t - before, 0, 0.1); before = S.t; if (dt > 0) friends(dt); if (S.t - sent < 0.048 && S.t >= sent) return; sent = S.t; if (link.dc && link.dc.bufferedAmount > 6000) return;   // (a slow line: rather leave one out than let them pile up)
     const r3 = v => Math.round(v * 1000) / 1000; link.send({ t: 'p', n: SPK.story.which, c: r3(S.t), s: two.pack(SPK.fly.pose, S.hide, S.breath), m: S.mode, a: S.breath > 0 && S.aim ? S.aim.map(r3) : null, f: feelings(SPK.fly.pose), w: SPK.story.share() });
   };
 

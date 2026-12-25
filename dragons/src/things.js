@@ -391,11 +391,11 @@ void main() {
   /* ================================================= the list of things ================================================= */
   const KIND = { lamp: 1, perch: 0, nest: 0, net: 2, lantern: 4, branch: 5, crack: 3, flock: 9 }, BIG = { lamp: [5, 11.5], perch: [-2, 7], nest: [0.6, 4.6], net: [0.8, 5.5], lantern: [-0.7, 1.3], branch: [0, 1.7], crack: [0, 6.5] };   // (BIG: height of the middle, and how far it reaches from there: to know whether it can be seen)
   let P = null, PS = null;
-  things.build = function () {
-    paintSigns(); P = SPK.program('out vec3 vRp, vN, vO; out vec4 vT, vU, vS;' + VS, FS); PS = SPK.program(PLACE + '\n}', 'out vec4 outColor; void main() { outColor = vec4(1.0); }');
-    kinds.lamp = toGpu(lampMesh(1), 'lamp'); kinds.lampFar = toGpu(lampMesh(0), 'lampFar'); kinds.perch = toGpu(perchMesh(), 'perch'); kinds.nest = toGpu(nestMesh(), 'nest'); kinds.net = toGpu(netMesh(), 'net'); kinds.lantern = toGpu(lanternMesh(), 'lantern'); kinds.branch = toGpu(branchMesh(), 'branch');
+  /* (in small steps, so that the page never stands still for long while it is being made) */
+  const making = [() => paintSigns(), () => { P = SPK.program('out vec3 vRp, vN, vO; out vec4 vT, vU, vS;' + VS, FS); PS = SPK.program(PLACE + '\n}', 'out vec4 outColor; void main() { outColor = vec4(1.0); }'); },
+    ...Object.entries({ lamp: () => lampMesh(1), lampFar: () => lampMesh(0), perch: perchMesh, nest: nestMesh, net: netMesh, lantern: lanternMesh, branch: branchMesh }).map(([k, f]) => () => { kinds[k] = toGpu(f(), k); }), () => {
     const c = crackMesh(); kinds.crack = toGpu(c, 'crack'); kinds.crack.data = new Float32Array(pack(c)); flockMesh(); for (const k in kinds) if (k !== 'crack') kinds[k].pile = null;
-  };
+  }]; things.build = function () { for (const f of making) f(); }; things.build.steps = making;
   /* besides what every kind has (at, yaw, shown): lamp lit | perch r | net melt, gone, slip (which way it slides off, an angle like yaw) | lantern dir, glow | branch dir, ember (how much its end glows) | crack open, warm (a glow deep down) | flock r, n, scatter (yaw: where they go when they leave; 0 is over the mountains) */
   things.add = function (kind, at, o) {
     const t = Object.assign({ kind, at, yaw: 0, shown: true }, kind === 'lamp' ? { lit: 0 } : kind === 'perch' ? { r: 5 } : kind === 'net' ? { melt: [0, 0, 0, 0], gone: 0, slip: 0.6, since: [0, 0, 0, 0], bounce: [0, 0, 0, 0] } : kind === 'lantern' ? { dir: [0, 0, -1], glow: 0 } : kind === 'branch' ? { dir: [0, 0, -1], ember: 1 } : kind === 'crack' ? { open: 0, warm: 0 } : kind === 'flock' ? { r: 60, n: 14, scatter: 0, left: -1 } : {}, o);

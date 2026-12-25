@@ -62,7 +62,7 @@
     const T = X.currentTime, d = decks[decks.length - 1], playing = d && !d.gone ? d : null; resting = pausing = false;
     if (decks.length > 1) sweep(T); if (T >= watch) { watch = T + 0.8; const g = bus.gain; g.cancelScheduledValues(T); g.setTargetAtTime(T < low ? LEVEL * depth : LEVEL, T, T < low ? 0.12 : 0.45); g.setTargetAtTime(0, T + 25, 1.5); sweep(T); if (ahead() && decks.length < 2 && playing) need(ahead()); }   // (nobody calls any more: it fades by itself)
     if (playing && playing.over && T > playing.over - 0.05) { const n = PIECES[playing.name].then || ''; if (want === playing.name) { want = n; asked = asked && !!n; } playing.gone = playing.over + 0.4; return; }
-    const name = want === 'bay' && big ? 'soar' : want, p = PIECES[name]; if (playing && playing.name === name) return; if (!p) { if (playing) away(playing, 2.2); return; }   // (a piece that is not there: silence is better than the wrong one)
+    const name = want === 'bay' && big ? 'soar' : want, p = PIECES[name]; if (playing && playing.name === name) return; if (!p) { if (playing) away(playing, Math.min(2.2, cross)); return; }   // (a piece that is not there: silence is better than the wrong one)
     const buf = need(p.file); if (!buf) { if (playing && (missing(name) || now() - since > 5)) away(playing, 2.2); return; }
     if (playing && !hitAt && playing.file === p.file) {
       const q = PIECES[playing.name]; if (q.go && p.go && q.go[0] === p.go[0]) { playing.name = name; return; }   // (the title and free flight are the same music: it simply goes on)
@@ -88,16 +88,20 @@
     hit(name) { asked = true; still = false; const d = decks[decks.length - 1]; name = (PIECES[name] && PIECES[name].great) || name; want = name; since = hitAt = great = now(); keep = null; low = 0; music.now = shown(); if (d && d.name === name) d.name = ''; try { bring(0); } catch (e) { /* silence, then */ } },
     /* fetched and unpacked ahead of time, so that it can begin at once */
     prepare(name) { soon = PIECES[name] ? name : ''; watch = 0; },
+    /* a chapter is about to begin behind the curtain: the piece it begins with is fetched meanwhile */
+    soon(n) { const p = { 1: 'lamps', 2: 'sneak', 3: 'bay', 4: 'battle', 5: 'storm', 6: 'cave' }[n]; if (p) music.prepare(p); },
     /* free flight with the whole orchestra (1) or the few (0); null: as you fly */
     full(v) { full = v === null || v === undefined ? null : clamp(+v || 0, 0, 1); },
     /* quieter for a while: somebody speaks, or something big happens */
-    duck(secs, to) { if (!X || (to !== undefined && now() - great < 5)) return; const T = X.currentTime, k = to === undefined ? 0.35 : clamp(+to || 0, 0, 1); depth = T < low ? Math.min(depth, k) : k; low = Math.max(low, T + (+secs || 2)); watch = 0; },   // (only words may talk into the great moment)
+    duck(secs, to) { if (to === undefined && SPK.sound && SPK.sound.hold) SPK.sound.hold(+secs || 2, 0.46); if (!X || (to !== undefined && now() - great < 5)) return; const T = X.currentTime, k = to === undefined ? 0.42 : clamp(+to || 0, 0, 1); depth = T < low ? Math.min(depth, k) : k; low = Math.max(low, T + (+secs || 2)); watch = 0; },   // (only words may talk into the great moment)
     step(dt) { try { bring(dt || 0.016); } catch (e) { /* music must never stop the game */ } music.now = shown(); },
     /* a mood of sound.js: followed as long as nobody asked for a certain piece */
     hint(m) { if (asked) return; const n = MOODS[m] || ''; if (n === want) return; want = n; since = now(); cross = 2.6; hitAt = 0; keep = null; },
     /* silence at once; it goes on where it was with the next picture (a menu, another app) */
     rest(drop) { resting = true; pausing = false; try { if (X && decks.length) { keep = keep || where(); for (const d of decks) away(d, 0.12); } } catch (e) { /* it is silent anyway */ } if (drop) for (const f in store) if (!store[f].busy) delete store[f]; },
     stop() { want = ''; asked = still = false; soon = ''; full = null; hitAt = 0; music.rest(); keep = null; music.now = ''; },
+    /* seconds since the great moment was struck */
+    get struck() { return now() - great; },
     /* is music to be heard just now? (then the quiet notes of sound.js keep still) */
     get sounding() { const d = decks[decks.length - 1]; return on && !resting && (pausing || (!!d && !d.gone)); },
     /* the quiet notes of sound.js that suit the piece that cannot be played (no file, no internet) */
