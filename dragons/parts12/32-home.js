@@ -34,7 +34,7 @@
     fx.cone(k.from, d, k.len, 0.13, k.col, (k.beam === undefined ? 0.8 : k.beam) * l.glow); if (ty === SEA) { q2[0] = k.qx; q2[1] = Math.max(SEA, fly.floor(k.qx, k.qz)) + 0.4; q2[2] = k.qz; fx.glow(q2, 5.5, k.col, 0.34 * l.glow); }
   }
   /* how far off the middle of the beam a place is: below 1 it is in the light */
-  const inLight = (k, x, y, z) => { const f = k.from, d = k.dir, a = (x - f[0]) * d[0] + (y - f[1]) * d[1] + (z - f[2]) * d[2]; if (a <= 0 || a > k.len) return 9; return Math.hypot(x - f[0] - a * d[0], y - f[1] - a * d[1], z - f[2] - a * d[2]) / (a * 0.13 + 1.0); };
+  const inLight = (k, x, y, z) => { const f = k.from, d = k.dir, a = (x - f[0]) * d[0] + (y - f[1]) * d[1] + (z - f[2]) * d[2]; if (a <= 0 || a > k.len) return 9; return Math.hypot(x - f[0] - a * d[0], y - f[1] - a * d[1], z - f[2] - a * d[2]) / (a * 0.13 + 0.5); };
   function show(k, dt) {
     const p = k.p, q = k.d.pose, m = SPK.scene.mouth ? SPK.scene.mouth(mouthOf(k)) : 0; p.legs = Math.min(1, p.legs + dt * 1.5); p.fold = Math.max(0, p.fold - dt * 2.4); k.daze = Math.max(0, k.daze - dt); p.jaw = ease(p.jaw, Math.max(0.10, m, k.jaw), 14, dt); k.jaw = Math.max(0, k.jaw - dt * 1.4); kit.put(k.d, p, 1.22); q.sit = 0; q.walkAmt = 0; q.mood = k.daze > 0 ? 'surprised' : k.mood; q.moodK = 1; k.d.shown = true; lantern(k, dt);
   }
@@ -109,7 +109,8 @@
     const own = S.breath > 0.3 && !mine(), his = n && n.breath > 0.02 && mine() && Math.hypot(n.x - S.x, n.z - S.z) < 90; for (const k of K) if (own || his) { k.astray = 3.4; k.who = own ? S : n; }
     if (A.next <= 0) { const k = K[A.turn++ % 2]; A.next = brave ? (A.gap < 1.3 ? 3.2 : 4.4) : 9; if (k.mode === 'chase' && !(k.astray > 0)) { k.sweep = brave ? 1.9 : 2.4; k.way = k.side; sound.play(k.i ? 'grunt' : 'hey', { n: k.i, at: k.from }); if (mine()) { squeak(2); kit.tell({ k: 'beam' }); } } }
     let q = 9, by = null; for (const k of K) { const e = k.mode === 'chase' && k.out <= 0 && !(k.astray > 0) && !hid ? inLight(k, S.x, S.y + 1.4, S.z) : 9; k.red = ease(k.red, e < 1.25 ? 1 : 0, 6, dt); if (e < q) { q = e; by = k; } }
-    const lit = q < 1 && S.mode === 'fly' && A.calm <= 0; A.lit = lit ? (A.lit || 0) + dt : Math.max(0, (A.lit || 0) - 2 * dt); if (lit && A.lit > 0.35) home.lit = true; if (lit) { q0[0] = S.x; q0[1] = S.y + 4; q0[2] = S.z; SPK.light(q0, 16, by.col, 1.2); }
+    const lit = q < 1 && S.mode === 'fly' && A.calm <= 0; A.lit = lit ? (A.lit || 0) + dt : Math.max(0, (A.lit || 0) - 2 * dt); if (lit && A.lit > 0.6) home.lit = true;   // (a brush with it does not count)
+    if (lit) { q0[0] = S.x; q0[1] = S.y + 4; q0[2] = S.z; SPK.light(q0, 16, by.col, 1.2); }
     if (A.lit > (brave ? 0.85 : 0.5)) { A.lit = 0; A.calm = brave ? 5 : 6; q0[0] = S.x; q0[1] = S.y + 1.5; q0[2] = S.z; up3[0] = by.dir[0]; up3[1] = 0.1; up3[2] = by.dir[2]; fx.burst('wind', q0, { size: 1.5, dir: up3 }); sound.play('gust', { at: by.from }); by.jaw = 1; fly.cam.shake = 0.5; if (brave) { oops('beam'); sound.play('tumble'); q1[0] = S.x + by.dir[0] * 9 + Math.cos(S.yaw) * 3; q1[1] = S.y; q1[2] = S.z + by.dir[2] * 9; fly.tumble(by.from); A.gap = 2.1; } whee(); }
     const rain = S.tribe === 'rain', soon = !brave && K.some(k => k.sweep > 0.7) && !A.joke; kit.ui.pulse('slow', !!(rain && soon && mine())); if (hid && !A.joke) { if ((A.gone = (A.gone || 0) + dt) > 0.7 && !A.lost) { A.lost = true; once('where', 'Bramble', 'Where did they go?'); once('who', 'Thud', 'Who?'); } } else A.gone = 0;
     A.gap = clamp(A.gap + dt * (brave ? (S.speed > 19 ? 0.35 : -0.08) : 0), 1.0, 2.2); kit.ui.pulse('flap', brave && A.gap < 1.25 && S.speed < 18); const c = kit.mate && !mine() && A.help > 0; kit.ui.pulse('power', !!((c || (!brave && A.can)) && S.breath === 0));
