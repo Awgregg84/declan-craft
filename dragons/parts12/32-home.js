@@ -94,7 +94,7 @@
   /* a narrow place is behind you */
   function passed(k) {
     q0[0] = S.x; q0[1] = S.y + 1.5; q0[2] = S.z; fx.burst('star', q0, { size: 1.2, n: 12 }); sound.play('chime', { n: k === 'fall' ? 1 : k === 'arch' ? 2 : 3 });
-    if (k === 'fall') { fx.burst('splash', q0, { size: 2.4, n: 26 }); fx.burst('steam', q0, { size: 2, n: 8 }); sound.play('splash', { at: q0 }); squeak(3); H.crumb.glad = 1.5; A.joke = 'wait'; A.jt = 0; A.which = 'fish'; } else if (k === 'arch') stuck(); else { A.joke = 'wait'; A.jt = 0; A.which = 'gull'; }
+    if (k === 'fall') { if (Math.hypot(S.x - FALL[0], S.z - FALL[1]) < 13 && S.y < SEA + 22) { fx.burst('splash', q0, { size: 2.4, n: 26 }); fx.burst('steam', q0, { size: 2, n: 8 }); sound.play('splash', { at: q0 }); } squeak(3); H.crumb.glad = 1.5; A.joke = 'wait'; A.jt = 0; A.which = 'fish'; } else if (k === 'arch') stuck(); else { A.joke = 'wait'; A.jt = 0; A.which = 'gull'; }
   }
   /* the legs and the back of an arch are hard: whoever flies against them is turned away, bonk */
   function rock(a, dt) {
@@ -105,7 +105,9 @@
 
   /* the beams. Most of the time they glide over the water left and right of you; now and then one of them comes across. It follows where you WERE, so whoever turns away is out of it */
   function light(dt) {
-    const brave = kit.brave, hid = S.hide > 0.5, n = kit.mate && kit.mate.n.seen ? kit.mate.n : null; A.calm = Math.max(0, A.calm - dt); A.help = Math.max(0, (A.help || 0) - dt); if (!A.joke && A.t > 3) A.next -= dt;
+    const brave = kit.brave, hid = S.hide > 0.5, n = kit.mate && kit.mate.n.seen ? kit.mate.n : null; A.calm = Math.max(0, A.calm - dt); A.help = Math.max(0, (A.help || 0) - dt); const g = A.gates.find(q => !q.done); if (!A.joke && A.t > 3 && !(A.next < 0.1 && g && g.i - A.i < 36 && g.i > A.i)) A.next -= dt;   // (not just before a narrow place)
+    if (S.tribe === 'rain') { A.veil = fly.input.slow ? 3 : Math.max(0, (A.veil || 0) - dt); if (A.veil > 0 && !fly.input.slow && S.breath === 0) S.hide = Math.min(1, S.hide + 3.8 * dt); }   // (one tap on Hide lasts for three seconds: hiding and steering at once is too much for small hands)
+   
     const own = S.breath > 0.3 && !mine(), his = n && n.breath > 0.02 && mine() && Math.hypot(n.x - S.x, n.z - S.z) < 90; for (const k of K) if (own || his) { k.astray = 3.4; k.who = own ? S : n; }
     if (A.next <= 0) { const k = K[A.turn++ % 2]; A.next = brave ? (A.gap < 1.3 ? 3.2 : 4.4) : 9; if (k.mode === 'chase' && !(k.astray > 0)) { k.sweep = brave ? 1.9 : 2.4; k.way = k.side; sound.play(k.i ? 'grunt' : 'hey', { n: k.i, at: k.from }); if (mine()) { squeak(2); kit.tell({ k: 'beam' }); } } }
     let q = 9, by = null; for (const k of K) { const e = k.mode === 'chase' && k.out <= 0 && !(k.astray > 0) && !hid ? inLight(k, S.x, S.y + 1.4, S.z) : 9; k.red = ease(k.red, e < 1.25 ? 1 : 0, 6, dt); if (e < q) { q = e; by = k; } }
@@ -250,6 +252,8 @@
     const a = window.innerWidth / Math.max(1, window.innerHeight) || 1.4, T = H.tallOf(a), D = 13 * (1 + 0.5 * T) * (kit.mate ? 1.3 : 1) - 5.5, fov = Math.min(84, (42 + 12 * T)), edge = M[0] - 2.9 + D * Math.tan(fov * PI / 360) * a, u = sst(2.6, 3.6, t);
     for (const k of K) { if (!H.guards.includes(k.g)) return; const q = k.d.pose, i = k.i, m = SPK.scene.mouth ? SPK.scene.mouth(mouthOf(k)) : 0; q.x = edge + 9 - 6.4 * u + (i ? 0 : 1.0); q.z = M[1] + 5.5 - (i ? 0 : 3.4); q.y = fly.floor(q.x, q.z) + 0.02 - (i ? 0.9 * (1 - u) : 0); q.yaw = PI / 2 + (i ? 0.12 : -0.05); q.pitch = q.roll = q.turn = q.glide = q.flap = q.legs = 0; q.walk = (t * 0.8) % 1; q.walkAmt = 0.5 * u * (1 - u) * 4; q.fold = 1; q.sit = 0; q.t = S.t + i * 3; q.lookYaw = -0.25 * u + 0.12 * Math.sin(t * 2 + i); q.lookPitch = (i ? -0.25 : 0.1); q.scale = 1.22; q.jaw = Math.max(0.05, m); q.mood = t > 3.6 ? 'happy' : 'calm'; q.moodK = 1; k.d.shown = t > 2.4; k.g.lamp.shown = false; }
   };
+  /* three good places for the lost sparks near this way: behind the waterfall, on the back of the great arch beside the little tree, on top of the tall eastern rock. (kit.sparks belongs to whoever starts the chapter) */
+  home.sparks = [[-90, SEA + 11, 38.5], [ARCH.at[0] + 5, SEA + 31, ARCH.at[2]], [100, SEA + 27, 60]];
   /* to begin at act 3 or 4: Crumb already sits on your back, the guards are in the air behind you */
   home.late = function (from) {
     const n = H.net, b = H.crumb, N0 = H.NEST; n.melt = [1, 1, 1, 1]; n.gone = 1; n.shown = false; H.nest.shown = true; b.at = 'back'; b.t = 0; b.on = kit.mate && !two.host ? 'mate' : 'me'; b.squeak = 3; story.count = 4; const x = from > 2 ? 74 : N0[0] + (kit.mate ? (two.host ? -7 : 7) : 0), z = from > 2 ? 32 + (kit.mate && !two.host ? 8 : 0) : N0[1] - 12, y = from > 2 ? SEA + 8 : H.top + 9;
@@ -351,7 +355,8 @@
   let loading = false, netSeen = false; const fishAt = { y: 0, x: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0 };
   SPK.extras.push({ id: 'way home',
     ready(dt) {
-      if (!built) return; const on = story.which === 2, act = acts.now && (acts.now.id === 'flight' || acts.now.id === 'net'); loading = !!(window.FLYTEST && FLYTEST.state === 'load'); home.arch.shown = home.trunks.shown = on; const f = home.fish, g = home.gull; f.shown = g.shown = false;
+      if (!built) return; const on = story.which === 2, act = acts.now && (acts.now.id === 'flight' || acts.now.id === 'net'); loading = !!(window.FLYTEST && FLYTEST.state === 'load'); home.arch.shown = home.trunks.shown = on; if (on && K.length && (story.phase === 'landed' || (story.phase === 'landing' && story.clock > 1.4)) && !SPK.scene.on) for (const k of K) k.d.shown = false;   // (they would sit in front of the camera)
+      const f = home.fish, g = home.gull; f.shown = g.shown = false;
       if (act && K.length) {
         const b = K[1], a = K[0], t = S.t; if (b.fish) { f.shown = true; for (let e = 0; e < 3; e++) f.at[e] = b.g.lamp.at[e]; f.at[1] -= 0.88; f.size = 1.35; turn(f, b.p.yaw + PI / 2 + 0.35 * Math.sin(t * 16), 0.15 * Math.sin(t * 7), 0.25 * Math.sin(t * 11)); fishAt.x = f.at[0]; fishAt.y = f.at[1]; fishAt.z = f.at[2]; fishAt.vx = -Math.sin(S.yaw) * 24 + Math.cos(S.yaw) * 9; fishAt.vz = -Math.cos(S.yaw) * 24 - Math.sin(S.yaw) * 9; fishAt.vy = 8; fishAt.t = 2.2; } else if (fishAt.t > 0 && act) { fishAt.t -= dt; fishAt.vy -= 14 * dt; fishAt.x += fishAt.vx * dt; fishAt.y += fishAt.vy * dt; fishAt.z += fishAt.vz * dt; f.shown = true; f.at[0] = fishAt.x; f.at[1] = fishAt.y; f.at[2] = fishAt.z; turn(f, Math.atan2(-fishAt.vx, -fishAt.vz), clamp(fishAt.vy * 0.09, -1.2, 1), 0.3 * Math.sin(t * 20)); if (fishAt.y < SEA) { fishAt.t = 0; q0[0] = fishAt.x; q0[1] = SEA + 0.3; q0[2] = fishAt.z; fx.burst('splash', q0, { size: 0.8, n: 8 }); } }
         if (a.gull) { const h = dragon.spot(a.d, 'mouth'); g.shown = true; g.size = 1.7; for (let e = 0; e < 3; e++) g.at[e] = h.p[e] + h.u[e] * 0.55 - h.f[e] * 0.5; turn(g, a.p.yaw + a.p.look + PI + 0.25 * Math.sin(t * 1.7), 0.10 * Math.sin(t * 5), 0.08 * Math.sin(t * 6.3)); } else if (on && !g.shown) { const c = Math.cos(TRUNKS.yaw), s = Math.sin(TRUNKS.yaw); g.shown = A && !A.told && acts.now.id === 'flight'; g.size = 1.25; g.at[0] = TRUNKS.at[0] + 0.8 * c; g.at[1] = SEA + 24.2; g.at[2] = TRUNKS.at[2] - 0.8 * s; turn(g, TRUNKS.yaw + PI + 0.7 * Math.sin(t * 0.4), 0, 0); }
