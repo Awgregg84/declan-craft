@@ -716,16 +716,18 @@
     const E = SPK.E, name = SPK.sky.name; night = ease(night, SPK.sky.hours ? +SPK.sky.dark || 0 : 1 - clamp((E.sunCol[0] + E.sunCol[1] - 0.7) / 2.6, 0, 1), 2.5, dt || 1); rough = name === 'storm' ? 1 : 0; dusk = clamp(night * 1.15 + (name === 'sunset' || name === 'dawn' ? 0.45 : name === 'gold' ? 0.2 : 0), 0, 1);
   }
   let dusk = 0, made = false;
-  life.build = function () {
+  /* made in small steps, one after the other (start.js takes them one by one, so that nothing stands still for long) */
+  const making = [() => {
     quadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); instB = [0, 1, 2].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, AD.byteLength, gl.DYNAMIC_DRAW); return b; });
-    species('gull', gull(), 46, 210, false); species('butterfly', butterfly(), 42, 70, true); species('dolphin', dolphin(), 8, 260, false); species('whale', whale(), 2, 460, false); species('fish', fish(), 14, 110, false); species('goat', goat(), 12, 190, false); species('deer', deer(), 6, 190, false);
-    animalP = SPK.program(ANIMAL_VS, ANIMAL_FS); animalS = SPK.program(ANIMAL_VS, SHADE_FS); airP = SPK.program(AIR_VS, AIR_FS); wakeP = SPK.program(WAKE_VS, WAKE_FS); fallP = SPK.program(FALL_VS, FALL_FS);
+  }, () => { species('gull', gull(), 46, 210, false); species('butterfly', butterfly(), 42, 70, true); }, () => species('dolphin', dolphin(), 8, 260, false), () => species('whale', whale(), 2, 460, false), () => { species('fish', fish(), 14, 110, false); species('goat', goat(), 12, 190, false); }, () => species('deer', deer(), 6, 190, false), () => {
+    animalP = SPK.program(ANIMAL_VS, ANIMAL_FS); animalS = SPK.program(ANIMAL_VS, SHADE_FS); airP = SPK.program(AIR_VS, AIR_FS); wakeP = SPK.program(WAKE_VS, WAKE_FS); fallP = SPK.program(FALL_VS, FALL_FS); }, () => {
     airB = [0, 1, 2].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, OUT.byteLength, gl.DYNAMIC_DRAW); return b; }); airV = airB.map(b => spriteVao(b, 0)); wakeB = [0, 1, 2].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, WD.byteLength, gl.DYNAMIC_DRAW); return b; });
     const strip = gl.createBuffer(), q = []; for (let v = 0; v < 2; v++) for (let i = 0; i <= 8; i++) q.push(i / 4 - 1, v); const ix = []; for (let i = 0; i < 8; i++) ix.push(i, i + 9, i + 1, i + 1, i + 9, i + 10); gl.bindBuffer(gl.ARRAY_BUFFER, strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STATIC_DRAW); const ib = gl.createBuffer();
     wakeV = wakeB.map((b, k) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); if (!k) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, strip); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let e = 0; e < 4; e++) { gl.enableVertexAttribArray(1 + e); gl.vertexAttribPointer(1 + e, 4, gl.FLOAT, false, AN * 4, e * 16); gl.vertexAttribDivisor(1 + e, 1); } gl.bindVertexArray(null); return v; });
-    buildFalls(); buildVillage(); gl.bindBuffer(gl.ARRAY_BUFFER, null); flat.fill(0); airy.fill(0); for (let i = 0; i < FLATS; i++) { flat[i * AN + 3] = -99; flat[i * AN + 7] = 1; } for (let i = 0; i < AIRS; i++) { airy[i * AN + 3] = -99; airy[i * AN + 7] = 1; }
+  }, () => buildFalls(), () => buildVillage(), () => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, null); flat.fill(0); airy.fill(0); for (let i = 0; i < FLATS; i++) { flat[i * AN + 3] = -99; flat[i * AN + 7] = 1; } for (let i = 0; i < AIRS; i++) { airy[i * AN + 3] = -99; airy[i * AN + 7] = 1; }
     hatch(); settleHerds(); flutter(); for (let i = 0; i < pod.n; i++) dolphins.push({ x: 0, z: 0, y: SEA - 2, yaw: 0, pitch: 0, roll: 0, bend: 0, beat: rnd(), kick: 1, u: i / pod.n, pace: any(0.92, 1.1), jump: any(0.8, 1.2), twist: 0, out: false, wait: 0, dark: 0, shallow: false, side: 0, on: 0, s0: (i - 3) * 2.6 + any(-0.8, 0.8), a0: any(-6, 6), s1: (i % 2 ? 1 : -1) * [7.2, 5.4, 9.6, 3.6][i >> 1], a1: [0.5, 9, 13, 20][i >> 1] + (i % 2) * 2.6, big: any(0.92, 1.12) }); dolphins[3].big = 0.66; made = true;
-  };
+  }]; life.build = function () { for (const f of life.build.steps) f(); }; life.build.steps = making.map((f, i) => () => { if (making[i]) { const g = making[i]; making[i] = null; g(); } });
   let airB = [], wakeB = [];
   life.step = function (dt) { if (!made || !(dt > 0)) return; if (SPK.place !== 'bay') { while (guests.length) leave_(guests[guests.length - 1]); return; } dt = Math.min(dt, 0.1); lookAround(dt); stepGulls(dt); stepDolphins(dt); stepWhales(dt); stepFish(dt); stepBeasts(dt); stepFlies(dt); stepGlows(); stir(dt); stepVillage(dt); };
   /* what lives, copied close together, for the chip */
@@ -751,5 +753,5 @@
     gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); life.stats.draws += n;
   };
   life.clean = function () { life.quiet = 0; for (const g of guests.slice()) leave_(g); };
-  life.seats = HOUSES; life.guests = guests; life.dolphins = dolphins; life.beasts = beasts; life.gulls = gulls; life.toy = toy; life.wakeData = WD; life.herd = HERD; life.pod = pod; life.mum = mum; life.flocks = flocks; life.falls = FALLS; life.tracks = tracks;
+  life.seats = HOUSES; life.guests = guests; life.dolphins = dolphins; life.beasts = beasts; life.gulls = gulls; life.toy = toy; life.wakeData = WD; life.herd = HERD; life.pod = pod; life.mum = mum; life.calf = calf; life.flocks = flocks; life.falls = FALLS; life.tracks = tracks;
 })();
