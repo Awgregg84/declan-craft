@@ -183,7 +183,7 @@ function dropItem(game, x, y, z, id, count, strong, ex) {
 /* things lying on the ground are kept with the world too (the newest, if there are very many), and go on lying there
    for the rest of their time */
 function saveItems(game) {
-  return game.entities.filter(e => e.type === 'item' && !e.removed && !e.proxy && e.y > -40).slice(-150).map(e => Object.assign(cloneStack(e), { x: r2(e.x), y: r2(e.y), z: r2(e.z), a: Math.round(e.age) }));
+  return game.entities.filter(e => e.type === 'item' && !e.removed && !e.proxy && e.y > -40).slice(-150).map(e => Object.assign(cloneStack(e), { x: r2(e.x), y: r2(e.y), z: r2(e.z), a: Math.round(e.age) }, e.thrown ? { th: 1 } : null));
 }
 function loadItems(game, list) {
   if (!Array.isArray(list)) return;
@@ -191,7 +191,7 @@ function loadItems(game, list) {
     const st = s && [s.x, s.y, s.z].every(n => typeof n === 'number' && isFinite(n)) ? cleanStack(s) : null;
     if (!st) continue;
     const e = dropItem(game, s.x, s.y, s.z, st.id, st.count, false, st);
-    e.vx = e.vy = e.vz = 0; e.age = clamp(+s.a || 0, 0, 300);
+    e.vx = e.vy = e.vz = 0; e.age = clamp(+s.a || 0, 0, 300); if (s.th) e.thrown = 1;
   }
 }
 /* what a block drops when broken with held (st: the held stack, for Silk Touch and Fortune) */

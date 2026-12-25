@@ -777,7 +777,7 @@ class Player {
     const n = all ? s.count : 1;
     const [dx, dy, dz] = this.lookDir();
     const e = dropItem(game, this.x + dx * 0.3, this.y + this.eye - 0.3, this.z + dz * 0.3, s.id, n, true, s);
-    if (e) { e.vx = dx * 5; e.vy = dy * 5 + 2; e.vz = dz * 5; }
+    if (e) { e.vx = dx * 5; e.vy = dy * 5 + 2; e.vz = dz * 5; e.thrown = 1; }   // (thrown away on purpose: your helper lets it lie)
     s.count -= n;
     if (s.count <= 0) this.inv[this.sel] = null;
     this.swing();

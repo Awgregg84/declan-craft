@@ -117,8 +117,15 @@ function buddyTick(game, dt) {
     } else if (pl.onGround) BUD.caught = false;
   }
   // 3: things on the ground come over (things lying about are each player's own, so this is the same for a guest)
-  if (lvl >= 3) for (const e of game.entities) if (e.type === 'item' && !e.removed && e.pickup <= 0 && !(e.reel > 0) && Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) < 6) e.reel = 0.6;
+  // But not what you threw away on purpose, nor what has no room in your bag; and it gives up after a few tries on
+  // something it can't get to you (behind glass, say), until you have been away and come back.
+  if (lvl >= 3) for (const e of game.entities) {
+    if (e.type !== 'item' || e.removed || e.thrown || e.pickup > 0 || e.reel > 0) continue;
+    if (Math.hypot(e.x - pl.x, e.y - pl.y, e.z - pl.z) >= 6) e.pulls = 0;
+    else if ((e.pulls | 0) < 5 && buddyFits(pl, e)) { e.pulls = (e.pulls | 0) + 1; e.reel = 0.6; }
+  }
 }
+const buddyFits = (pl, e) => (e.dmg || e.tag ? pl.inv.slice(0, 36).some(s => !s) : pl.room(e.id) > 0);
 function buddyDazzle(e) { e.frozen = Math.max(e.frozen || 0, 3); e.stun = 3; e.fuse = 0; }
 /* (the host) a guest's helper dazzled a monster */
 function buddyZapMsg(game, r, m) {

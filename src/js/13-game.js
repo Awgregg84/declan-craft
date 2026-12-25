@@ -1227,7 +1227,7 @@ function wireButtons() {
   el('click-hint').addEventListener('click', () => { initAudio(); game.requestPointer(); });
   el('scr-inv').addEventListener('pointerdown', e => {
     if (e.target !== el('scr-inv') && e.target !== el('inv-root')) return;
-    if (ui.cursor && game.mode === 'survival') { const pl = game.player, st = ui.cursor; dropItem(game, pl.x, pl.y + pl.eye - 0.3, pl.z, st.id, st.count, true, st); ui.cursor = null; moveCursorEl(); }
+    if (ui.cursor && game.mode === 'survival') { const pl = game.player, st = ui.cursor; const e2 = dropItem(game, pl.x, pl.y + pl.eye - 0.3, pl.z, st.id, st.count, true, st); if (e2) e2.thrown = 1; ui.cursor = null; moveCursorEl(); }
     else if (ui.cursor) { ui.cursor = null; moveCursorEl(); }
     else game.closeUI();
   });
