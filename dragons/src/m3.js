@@ -11,6 +11,8 @@
    168  ten seconds before the burning lamp: whoever steers swims where he likes, whoever does nothing is carried slowly round it
    180  film: the whales, out of the sea in front of the setting sun, good night
    198  the end card
+   (The deep version: only two jellies sleep in the garden. Then five acts of a3.js lie in between: the grotto, the singing crystals, three rounds with Madame Blub before
+   the film in which the lamp burns, and after it the whale road and the way up on the songs of the whales, before the last film)
    A child that does nothing is carried along by the current, more and more; a jelly that nobody wakes yawns and wakes by itself; whoever runs out of
    breath pops up and dives in again where it was. With two each iPad looks after its own dragon and its own row of jellies; the one who opened the room
    also flies Noodle. What adds up (jellies, tickles) is told to the other one, and does no harm when it is heard twice ===== */
@@ -42,12 +44,12 @@
     const [who, text] = line.shift(); if (text === last) return; last = text; const secs = 1.6 + 0.36 * text.split(' ').length; let est = 0; if (SPK.scene.say.length < 3) kit.ui.say(who ? who + ': ' + text : text, secs * 1000); else est = SPK.scene.say(who, text, secs) || 0; quiet = Math.max(est, secs * 0.8) + 0.4; }
 
   /* ---------- what there is ---------- */
-  let live = false, time = 0, pull = 0, crumb = null, pal = null, lamp = null, wasWet = false, dives = 0, pops = 0, near = 0, seen = null, tuneT = 0; const tune = [], me3 = [0, 0, 0], tmp = [0, 0, 0], tmp2 = [0, 0, 0];
-  const J = Array.from({ length: 5 }, (_, i) => ({ i, own: 0, p: [0, 0, 0], q: null, col: COL[i], heat: 0, round: 0, a: 0, since: 0, note: 9, v: 0, late: 0, boop: 0, trick: 9 })), rows = [null, [], []];   // (own: 0 asleep, 1 mine, 2 the other child's, 3 in the lamp. p: where it is; q: the sea's own notes about it)
+  const parts = { stretch: 0 }; let live = false, time = 0, pull = 0, crumb = null, pal = null, lamp = null, wasWet = false, dives = 0, pops = 0, plug = 0, near = 0, seen = null, tuneT = 0; const tune = [], me3 = [0, 0, 0], tmp = [0, 0, 0], tmp2 = [0, 0, 0];
+  const HERE2 = 2, J = Array.from({ length: 5 }, (_, i) => ({ i, own: 0, p: [0, 0, 0], q: null, col: COL[i], heat: 0, round: 0, a: 0, since: 0, note: 9, v: 0, late: 0, boop: 0, trick: 9 })), rows = [null, [], []];   // (own: 0 asleep, 1 mine, 2 the other child's, 3 in the lamp. p: where it is; q: the sea's own notes about it)
   const mate = () => kit.mate, their = () => (kit.mate && kit.mate.n.seen ? kit.mate.n : null), shiner = () => S.tribe === 'sea' || !!(kit.mate && kit.mate.tribe === 'sea'), under = n => !!n && n.y < SEA - 0.6;
 
   /* ================================================= the glow-jellies ================================================= */
-  function bedtime() { for (const j of J) { Object.assign(j, { own: 0, heat: 0, round: 0, a: 0, since: 0, note: 9, v: 0, late: 0, boop: 0, trick: 9 }); j.q = (SPK.deep.jelly && SPK.deep.jelly[j.i]) || null; j.col = (j.q && j.q.col) || COL[j.i]; set(j.p, BED[j.i][0], BED[j.i][1], BED[j.i][2]); } rows[1].length = rows[2].length = 0; tune.length = 0; }
+  function bedtime() { for (const j of J) { Object.assign(j, { own: 0, heat: 0, round: 0, a: 0, since: 0, note: 9, v: 0, late: 0, boop: 0, trick: 9, dodge: 0, dash: 9, bed: null }); j.q = (SPK.deep.jelly && SPK.deep.jelly[j.i]) || null; j.col = (j.q && j.q.col) || COL[j.i]; set(j.p, BED[j.i][0], BED[j.i][1], BED[j.i][2]); } rows[1].length = rows[2].length = 0; tune.length = 0; }
   const awake = () => { let n = 0; for (const j of J) if (j.own) n++; return n; };
   const LINES = ['It is awake! Now it follows you.', 'Two! They think you are their mom.', 'Three! Quack, quack, quack!', 'Four! One is still snoring.', 'All five! Listen, they sing.'];
   /* one of them wakes: ding. own: whose row it joins (1 mine, 2 the other child's). mine: I did it. With two children the rows stay equally long: a jelly also likes the one who has fewer */
@@ -55,7 +57,7 @@
     const j = J[i]; if (j.own) return; stall = 0; j.since = 0; j.heat = 1; j.late = 0; const n = awake() + 1, m = their(); if (mine && m && under(m) && rows[1].length > rows[2].length) own = 2; j.own = own; rows[own].push(i); kit.count = n; mark(n, 5, 'jelly', TINT[i]); if (mine) { T.taught = true; kit.send({ t: 'wake', i, y: own === 2 ? 1 : 0 }); hold = 1.3; calm = 2.7; idle = Math.min(idle, 2); } S.air = Math.min(1, S.air + 0.65);
     chime(j, 1); fx.burst('poof', j.p, { size: 0.8, n: 10, color: j.col }); fx.burst('star', j.p, { size: 0.9, n: 5 });
     if (mine && own === 2) say('', 'This one likes your friend!', true); else if (!mine && own === 1) say('', 'Look! A jelly wants to follow you.', true); else if (mine || n > 2) say('Noodle', LINES[n - 1], true);
-    if (n === 3) { const a = S.tribe === 'sea', b = mate() && mate().tribe === 'sea'; say('', a ? 'So dark here! Hold Flash and shine!' : b ? 'So dark here! Your friend can shine!' : 'So dark here! Your jellies are your lamp.'); }
+    if (n === 9) { const a = S.tribe === 'sea', b = mate() && mate().tribe === 'sea'; say('', a ? 'So dark here! Hold Flash and shine!' : b ? 'So dark here! Your friend can shine!' : 'So dark here! Your jellies are your lamp.'); }
     for (let k = 0, q = 0; k < 5; k++) if (J[k].own) tune.push([time + 1.5 + 0.27 * q++, k]); if (n === 5) for (let k = 0; k < 6; k++) tune.push([time + 3.1 + 0.2 * k, [4, 2, 3, 1, 2, 4][k]]);   // (whoever is awake sings its note, from low to high: with every jelly the little tune gets longer)
   }
   function moveTo(i, own) { const j = J[i]; if (j.own !== 1 && j.own !== 2) return; const r = rows[j.own], k = r.indexOf(i); if (k >= 0) r.splice(k, 1); j.own = own; rows[own].push(i); }
@@ -77,7 +79,7 @@
   function duckle(row, x, y, z, yaw, pitch, whirl, dt) {
     const tight = row === rows[1] ? clamp((15.2 * (1 + pull) - 13) / (3.6 + 2.3 * (row.length - 1)), 0.14, 1) : 1, lead_ = 1.6 + 3.6 * tight; let tx = x + Math.sin(yaw) * lead_, ty = y + 0.4 + 1.3 * (1 - tight) - Math.sin(pitch) * lead_, tz = z + Math.cos(yaw) * lead_; const cx = Math.cos(yaw), cz = -Math.sin(yaw);   // (tight: in a narrow place, where the camera is near, they crowd together and swim closer to you)
     for (let k = 0; k < row.length; k++) {
-      const j = J[row[k]], p = j.p; if (j.since < 0.9) { tx = p[0]; ty = p[1]; tz = p[2]; continue; } const gap = k ? 2.3 * tight : 1.4; ty += k ? 0.75 * tight : 0.4; if (whirl && j.trick > 9) j.trick = -0.16 * k;
+      const j = J[row[k]], p = j.p; if (j.since < 0.9) { tx = p[0]; ty = p[1]; tz = p[2]; continue; } const gap = (k ? 2.3 * tight : 1.4) * (row === rows[1] ? 1 + parts.stretch : 1); ty += k ? 0.75 * tight : 0.4; if (whirl && j.trick > 9) j.trick = -0.16 * k;
       if (k === row.length - 1 && row.length > 1) { j.late -= dt; if (j.late < -13) { j.late = 2.1; tune.push([time + 1.9, j.i], [time + 2.08, j.i]); } }   // (the last one now and then sees something interesting, stays behind, notices it, and hurries)
       const gx = tx - p[0], gy = ty - p[1], gz = tz - p[2], d = Math.hypot(gx, gy, gz) || 0.01, beat = (time * 1.25 + j.i * 0.31) % 1, push = 0.62 + 0.85 * sst(0, 0.12, beat) * sst(0.62, 0.2, beat), far = d - gap - (j.late > 0 ? 7 : 0); j.v = ease(j.v, far > 0 ? Math.min(far * 3.4 * push, 34) : far * 1.2, 7, dt); const m = Math.min(j.v * dt / d, 0.9); if (d > 95) set(p, tx, ty, tz); else { p[0] += gx * m; p[1] += gy * m; p[2] += gz * m; }
       p[1] = clamp(p[1], rock(p[0], p[2]) + 1.4, SEA - 2.2); tx = p[0]; ty = p[1]; tz = p[2];
@@ -91,7 +93,7 @@
   function jellies(dt) {
     sing(); const n = their(); for (const j of J) { j.since += dt; j.note += dt; j.boop = Math.max(0, j.boop - dt); }
     for (const j of J) {
-      if (j.own === 0) { const b = BED[j.i], h = j.heat; show(j, b[0] + (h > 0.02 ? Math.sin(time * 38) * 0.16 * h : 0), b[1] + 0.22 * Math.sin(time * 0.9 + j.i) + 0.5 * h + 0.6 * Math.sin(PI * sst(0, 0.5, j.boop)), b[2]); shine(j, (j === seen ? 0.85 + 0.25 * Math.sin(time * 2.6) : 0.30 + 0.06 * Math.sin(time * 1.1 + j.i)) + 0.5 * h); }
+      if (j.own === 0) { const b = BED[j.i], h = j.heat; if (j.i >= HERE2) { if (j.q) j.q.shown = false; continue; } if (j.dash < 0.6) { j.dash += dt; const u = sst(0, 0.6, j.dash); show(j, j.fx + (b[0] - j.fx) * u, j.fy + (b[1] - j.fy) * u + 2.2 * Math.sin(PI * u), j.fz + (b[2] - j.fz) * u); shine(j, 1); continue; } show(j, b[0] + (h > 0.02 ? Math.sin(time * 38) * 0.16 * h : 0), b[1] + 0.22 * Math.sin(time * 0.9 + j.i) + 0.5 * h + 0.6 * Math.sin(PI * sst(0, 0.5, j.boop)), b[2]); shine(j, (j === seen ? 0.85 + 0.25 * Math.sin(time * 2.6) : 0.30 + 0.06 * Math.sin(time * 1.1 + j.i)) + 0.5 * h); }
       else if (j.own < 3 && j.since < 0.9) { const u = sst(0, 0.9, j.since), a = u * TAU, p = j.p, b = BED[j.i]; set(p, b[0] + Math.sin(a) * 1.8, b[1] + 3.2 * Math.sin(PI * u * 0.6), b[2] + (1 - Math.cos(a)) * 1.8); show(j, p[0], p[1], p[2]); shine(j, 0.9); }   // (a somersault for joy)
       else if (j.own < 3) shine(j, 0.62 + 0.08 * Math.sin(time * 3.1 + j.i));
     }
@@ -106,14 +108,19 @@
   }
   /* what you do to a sleeping one: breath on it, swim round it, or bump into it. All of it counts, and it only ever takes a moment */
   function rouse(dt, silent) {   // (silent: nobody has asked for it yet, but it works)
-    let aim = null, ad = 27; S.near = false; for (const j of J) if (!j.own) { const b = BED[j.i], x = b[0] - S.x, z = b[2] - S.z, d = from(b); if (d < ad && (d < 8 || Math.abs(turnTo(S.yaw, Math.atan2(-x, -z))) < 1.5)) { ad = d; aim = j; } }
+    let aim = null, ad = 27; S.near = false; for (const j of J) if (!j.own && j.i < HERE2) { const b = BED[j.i], x = b[0] - S.x, z = b[2] - S.z, d = from(b); if (d < ad && (d < 8 || Math.abs(turnTo(S.yaw, Math.atan2(-x, -z))) < 1.5)) { ad = d; aim = j; } }
     calm = Math.max(0, calm - dt); if (aim) { S.aim = set(aimT, BED[aim.i][0], BED[aim.i][1] + 0.4, BED[aim.i][2]); S.near = ad < 24 && !(silent && S.breath === 0); }
     const now = tap > 0 || kit.held > 0.12; kit.ui.pulse('power', !silent && !!aim && ad < 24 && S.breath === 0 && hold <= 0);
-    for (const j of J) if (!j.own) {
+    for (const j of J) if (!j.own && j.i < HERE2) {
       const b = BED[j.i], d = from(b), a = Math.atan2(S.x - b[0], S.z - b[2]); let k = 0; if (now && j === aim && ad < 26 && calm <= 0) k = 1 / 0.5; if (d < 6.2) { k = Math.max(k, 1 / 0.7); if (!j.boop) { j.boop = 1.6; sound.play('pop', { n: j.i, at: b, loud: 0.5 }); } }
       if (d < 18) { const t = turnTo(j.a, a); if (Math.abs(t) < 0.6) j.round += t; if (Math.abs(j.round) > 5.2) k = 9; } else j.round *= Math.exp(-dt * 0.5); j.a = a;
-      j.heat = clamp(j.heat + (k ? k : -0.6) * dt, 0, 1); if (j.heat >= 1) wakeUp(j.i, 1, true);
+      if (kit.brave && !silent && j.dodge < 3 && k && !(two.on && j.own)) { dart(j, dt); continue; } j.heat = clamp(j.heat + (k ? k : -0.6) * dt, 0, 1); if (j.heat >= 1) wakeUp(j.i, 1, true);
     }
+  }
+  /* on the brave way it only pretends to be asleep: three times it giggles and darts off to another place close by, just when you think you have it */
+  function dart(j, dt) {
+    j.heat = clamp(j.heat + dt * 3.2, 0, 1); if (j.heat < 1) return; const n = ++j.dodge, b = j.bed || (j.bed = BED[j.i].slice()), a = S.yaw + (n & 1 ? -1.15 : 1.25), r = 13 + 2 * n; j.heat = 0; j.round = 0; calm = 0.9; stall = 0; if (!BED[j.i].own) BED = BED.map(q => { const o = q.slice(); o.own = 1; return o; });
+    const q = BED[j.i]; let x = b[0] - Math.sin(a) * r, z = b[2] - Math.cos(a) * r; for (let k = 0; k < 8 && rock(x, z) > b[1] + 5; k++) { x += (b[0] - x) * 0.3; z += (b[2] - z) * 0.3; } j.fx = j.p[0] = q[0]; j.fy = q[1]; j.fz = q[2]; j.dash = 0; q[0] = x; q[2] = z; q[1] = clamp(rock(x, z) + 3.5 + n, b[1] - 2, SEA - 5); chime(j, 0.8); sound.play('tickle', { n: n - 1, at: b }); fx.burst('star', b, { size: 0.8, n: 5 }); if (n === 1) say('', 'It was only pretending! Catch it!', true);
   }
   const aimT = [0, 0, 0]; let hold = 0, tap = 0, calm = 0, blew = false;   // (calm: one after the other. The same breath does not wake two of them at once, or the second one would shout the first one down)
      // (tap: even a short tap on the button counts as a third of a second of breath. Some children tap where others hold)
@@ -123,7 +130,7 @@
   /* a SeaWing's stripes light up half the canyon, and every sleeping jelly near it blinks back in its dreams */
   let lit = false; const flashAt = [0, 0, 0];
   const UP = [0, 1, 0]; function stripes(dt) {
-    const on = S.tribe === 'sea' && S.breath > 0 && fly.wet, n = their(); if (on) { SPK.light(set(flashAt, S.x, S.y + 2, S.z), 52, SPK.gear ? SPK.gear.glow(SPK.me, TEAL) : TEAL, 1.7 * S.breath); if (SPK.deep.puff) SPK.deep.puff(flashAt, UP, dt, 'flash'); if (!lit) for (const j of J) if (!j.own && from(BED[j.i]) < 95) tune.push([time + 0.25 + from(BED[j.i]) / 70, j.i]); } lit = on;
+    const on = S.tribe === 'sea' && S.breath > 0 && fly.wet, n = their(); if (on) { SPK.light(set(flashAt, S.x, S.y + 2, S.z), 52, SPK.gear ? SPK.gear.glow(SPK.me, TEAL) : TEAL, 1.7 * S.breath); if (SPK.deep.puff) SPK.deep.puff(flashAt, UP, dt, 'flash'); if (!lit) for (const j of J) if (!j.own && j.i < HERE2 && from(BED[j.i]) < 95) tune.push([time + 0.25 + from(BED[j.i]) / 70, j.i]); } lit = on;
     if (n && mate().tribe === 'sea' && n.breath > 0 && under(n)) SPK.light(set(tmp2, n.x, n.y + 2, n.z), 52, SPK.gear ? SPK.gear.glow(mate().d, TEAL) : TEAL, 1.7 * n.breath);
   }
 
@@ -220,6 +227,10 @@
   function dip(p, wet, x, y, z, top, k, dt) { const w = fly.wet; fly.wet = wet; kit.steer(p, x, y, z, top, k, dt); fly.wet = w; }   // (steering has to know whether it is he who is under water, not you)
   function noodle(dt) {
     const f = pal, p = f.p, d = f.d; f.t += dt; f.happy += dt; const n = their(); if (mate() && !two.host && S.t - mate().g.last < 1.5) { if (f.g) { const w = f.g.show(S.t); if (w.seen) { kit.wear(d, w); set(tmp, w.x, w.y, w.z); p.x = w.x; p.y = w.y; p.z = w.z; p.yaw = w.yaw; beam(f, tmp, w.breath, dt); } } return; }   // (the other iPad flies him)
+    if (plug === 1 && kit.phase_ === 'mouth') {   // he wants to go first, and does not fit: only his bottom looks out of the hole, and wiggles
+      const near_ = Math.hypot(p.x - MOUTH[0], p.y - MOUTH[1], p.z - MOUTH[2]) < 4.5, wig = near_ ? Math.sin(time * 11) * (0.6 + 0.4 * Math.sin(time * 1.7)) : 0; if (near_) { const e = 1 - Math.exp(-6 * dt); p.x += (MOUTH[0] - 4.2 - p.x) * e; p.y += (MOUTH[1] - 1.5 - p.y) * e; p.z += (MOUTH[2] - p.z) * e; p.vx = p.vy = p.vz = 0; p.yaw += turnTo(p.yaw, -PI / 2 + 0.22 * wig) * e; p.roll = 0.35 * wig; p.pitch = 0.1; p.fold = 0.9; p.legs = 0.4; p.flap = (p.flap + dt * 2) % 1; p.t += dt; } else { p.face = null; dip(p, true, MOUTH[0] - 4, MOUTH[1] - 1, MOUTH[2], 26, 2.6, dt); p.fold = 0.25; }
+      f.shine = ease(f.shine, 0.7, 3, dt); set(tmp, p.x, p.y, p.z); kit.put(d, p, 1); beam(f, tmp, f.shine, dt); return;
+    }
     const who = fly.wet ? S : under(n) ? n : null, ph = kit.phase_; p.spin = f.happy < 1.3 ? TAU * sst(0, 1.2, f.happy) : 0; p.face = null; p.look = p.lookUp = 0; let shine = 0.5;
     if (ph === 'film' || ph === 'end' || !who) {   // like a dolphin, round and round the ring: that is how it is done
       f.a += dt * 0.55; f.u = (f.u + dt * 0.27) % 1; const s = Math.sin(f.u * TAU), x = ring[0] + Math.sin(f.a) * 13, z = ring[2] + Math.cos(f.a) * 13, y = SEA - 1.5 + 8.5 * s, ox = p.x, oy = p.y, oz = p.z, e = 1 - Math.exp(-3 * dt); if (Math.hypot(ox - x, oz - z) > 60) { p.x = x; p.y = y; p.z = z; } else { p.x += (x - ox) * e; p.y += (y - oy) * e * 2.2; p.z += (z - oz) * e; }
@@ -345,21 +356,32 @@
     const p = kit.phase_, c = kit.clock, flying = S.mode === 'fly'; fly.stage = null; kit.ui.pulse('stick', false); hold = Math.max(0, hold - dt); S.hang = hold > 0; const blows = S.breath > 0; tap = blows && !blew ? 0.35 : Math.max(0, tap - dt); blew = blows; stripes(dt); breathe(dt); joke(dt);
     if (p === 'out') { kit.phase('look'); return; }
     if (p === 'look') { kit.ui.arrow(null); way = 0; if (kit.at(2.6, dt)) say('Noodle', 'Look around! So many fish.'); if (!fly.input.flap) S.speed = Math.min(S.speed, 6.5 - 2.7 * sst(1, 3.5, c)); if (c < 3 && flying && fly.input.y < 0.2) S.pitch += (-0.34 - S.pitch) * (1 - Math.exp(-2 * dt)); if (flying && c > 3) current(HERE, 'look', dt); if (c > 8.5 || (c > 5.5 && from(BED[0]) < 26)) { kit.phase('wake'); say('Noodle', 'Over there! A little jelly, fast asleep.'); } if (c > 2) rouse(dt, true); return; }
-    if (awake() < 5) { rouse(dt); next(); if (seen && flying) { const air = need(); if (air) guide(air, dt, FOAM, 20); else guide(BED[seen.i], dt, GOLD, 24); if (from(BED[seen.i]) < 30 && !T.taught && hold <= 0) { T.taught = true; say('Noodle', 'Wake it up! Press the glowing button.', true); } current(air || BED[seen.i], air ? 'air' : 'j' + seen.i, dt, carrot); } return; }
-    /* all five are awake: down to the lamp */
-    seen = null; const d = Math.hypot(S.x - LAMP[0], S.z - LAMP[2]); if (p !== 'down' && p !== 'tickle') { kit.phase('down'); T.rest = 0; kit.ui.pulse('power', false); } S.near = false;
-    if (kit.phase_ === 'down') { set(over, LAMP[0], LAMP[1] + 11, LAMP[2]); const air = need(); if (flying) { guide(air || over, dt, air ? FOAM : GOLD, air ? 20 : 0); current(air || over, air ? 'air' : 'lamp', dt, carrot); } if (kit.clock > 3.8 && !T.shh) { T.shh = 1; SPK.music.play(''); say('Noodle', 'Listen!', true); say('Noodle', 'Who is snoring down there?'); } if (d < 27) { kit.phase('tickle'); if (!T.n) sound.play('octopus', { n: 0, at: blub().at }); blub().follow = true; SPK.deep.room = 1; mark(T.n, 3, 'arm'); if (!T.n) say('Noodle', 'Madame Blub! She sleeps on our lamp!', true); T.rest = T.n >= 3 ? 0.5 : 2.9; } return; }
+    if (awake() < HERE2) { rouse(dt); next(); if (seen && flying) { const air = need(); if (air) guide(air, dt, FOAM, 20); else guide(BED[seen.i], dt, GOLD, 24); if (from(BED[seen.i]) < 30 && !T.taught && hold <= 0) { T.taught = true; say('Noodle', 'Wake it up! Press the glowing button.', true); } current(air || BED[seen.i], air ? 'air' : 'j' + seen.i, dt, carrot); } return; }
+    /* two are awake: the grotto; and later, when all five are: down to the lamp */
+    seen = null; if (!acts_().grotto) { toMouth(dt); return; }
+    const d = Math.hypot(S.x - LAMP[0], S.z - LAMP[2]); if (p !== 'down' && p !== 'tickle') { kit.phase('down'); T.rest = 0; kit.ui.pulse('power', false); } S.near = false;
+    if (kit.phase_ === 'down') { set(over, LAMP[0], LAMP[1] + 11, LAMP[2]); const air = need(); if (flying) { guide(air || over, dt, air ? FOAM : GOLD, air ? 20 : 0); current(air || over, air ? 'air' : 'lamp', dt, carrot); } if (kit.clock > 3.8 && !T.shh) { T.shh = 1; SPK.music.play(''); say('Noodle', 'Listen!', true); say('Noodle', 'Who is snoring down there?'); } if (d < 27) { acts3('blub'); return; } if (d < 0) { kit.phase('tickle'); if (!T.n) sound.play('octopus', { n: 0, at: blub().at }); blub().follow = true; SPK.deep.room = 1; mark(T.n, 3, 'arm'); if (!T.n) say('Noodle', 'Madame Blub! She sleeps on our lamp!', true); T.rest = T.n >= 3 ? 0.5 : 2.9; } return; }
     if (d > 62) { fly.anchor = null; kit.phase('down'); return; } S.air = Math.max(S.air, 0.4); tickle(dt);   // (down here nobody runs out of breath: Madame Blub's bubbles are full of air)
+  }
+  /* the way into the grotto: a round black hole in the wall of the canyon */
+  const MOUTH = [101, -8.5, 245]; const acts_ = () => (SPK.acts ? SPK.acts.done : {}), acts3 = id => { if (parts.act) parts.act(id); else if (id === 'blub') off(); };
+  function toMouth(dt) {
+    if (kit.phase_ !== 'mouth') { kit.phase('mouth'); kit.ui.pulse('power', false); T.mouth = 0; best = 1e9; plug = pal ? 1 : 0; T.nudge = 0; T.stuck = 0; if (parts.hands) parts.hands(0, true); } if (parts.hands) parts.hands(dt); S.near = false; const d = from(MOUTH), flying = S.mode === 'fly', air = d < 24 ? null : need(); if (kit.at(2.4, dt)) say('', 'Look! A dark hole in the rock.');
+    if (flying) { guide(air || MOUTH, dt, air ? FOAM : GOLD, air ? 20 : 0); halo(MOUTH, 7.5, J[0].col, 0.9 * sst(70, 40, d)); current(air || MOUTH, air ? 'air' : 'mouth', dt, carrot); } if (plug === 1 && kit.clock > 0.5 && kit.phase_ === 'mouth' && d < 44 && !T.stuck) { T.stuck = 1; say('Noodle', 'Oh no! I am stuck!', true); }
+    if (plug === 1 && T.nudge === 0 && (d < 19 || kit.clock > 45)) { T.nudge = 0.01; if (parts.view) parts.view(true); if (pal) { sound.play('pop', { n: 0, at: MOUTH }); sound.play('tickle', { n: 1, at: MOUTH }); } }
+    if (plug === 1 && T.nudge > 0) { S.hang = true; T.nudge += dt; if (T.nudge > 1.1) { plug = 2; T.nudge = 0.01; sound.play('pop', { n: 3, at: MOUTH }); sound.play('bubbles', { at: MOUTH }); fx.burst('pop', MOUTH, { size: 2.6 }); fx.burst('poof', MOUTH, { size: 2.2, n: 14 }); fly.cam.shake = Math.max(fly.cam.shake, 0.4); if (parts.plop) parts.plop(); say('Noodle', 'That noise was the cave!', true); if (pal) { pal.happy = 0; pal.p.vx = -26; pal.p.vy = 9; } } return; }
+    if (plug === 2) { S.hang = true; T.nudge += dt; if (T.nudge > 2.4) acts3('grotto'); return; }
+    if (d < 17 || kit.clock > 60) acts3('grotto');
   }
   /* which one next: the first that still sleeps, or one that is much nearer. With two children each gets its own */
   function next() {
-    let b = null, bd = 1e9; const m = their(); for (const j of J) if (!j.own) { const d = from(BED[j.i]) + j.i * 26 - (j === seen ? 12 : 0) + (m && !two.host && under(m) && j.i === theirGoal ? 70 : 0); if (d < bd) { bd = d; b = j; } } seen = b;
+    let b = null, bd = 1e9; const m = their(); for (const j of J) if (!j.own && j.i < HERE2) { const d = from(BED[j.i]) + j.i * 26 - (j === seen ? 12 : 0) + (m && !two.host && under(m) && j.i === theirGoal ? 70 : 0); if (d < bd) { bd = d; b = j; } } seen = b;
   }
   const FLAME = { at: [0, 0, 0], r: 27, up: 0 }, HERE = [60, 15.5, 203]; let theirGoal = -1, stall = 0, helped = 0;   // (HERE: from there one looks through the arch, down to the first jelly)
   /* nothing runs on for ever: when nothing has happened for a long while, the next thing happens by itself, wherever the child is */
   function patience(dt) {
     const p = kit.phase_; if (!dives || (p !== 'wake' && p !== 'down' && p !== 'tickle' && p !== 'look')) return; stall += dt; if (stall < Math.max(26, 50 - 8 * helped)) return; helped++; stall = 0;
-    if (awake() < 5) { next(); if (seen) { wakeUp(seen.i, 1, true); say('', 'It woke up by itself. Good morning!', true); } } else if (T.n < 3) { tickled(T.n + 1); if (T.n < 3) say('', 'Tickle, tickle!', true); }
+    if (awake() < HERE2) { next(); if (seen) { wakeUp(seen.i, 1, true); say('', 'It woke up by itself. Good morning!', true); } } else if (p === 'tickle' && T.n < 3) { tickled(T.n + 1); if (T.n < 3) say('', 'Tickle, tickle!', true); }
   }
   /* breath: a SeaWing needs none. For the others there are springs of air: bubbles rise there from the floor to the surface, and one can swim through them at any height */
   const airAt = [0, 0, 0]; function need() {
@@ -376,10 +398,10 @@
       wasWet = fly.wet; S.round = 0; if (fly.wet) { dives++; near = 0; told = 1; idle = Math.min(idle, 3); sound.play('bubbles', { loud: 0.7 }); if (dives === 1) { SPK.music.play('deep'); line.length = 0; } }
       else { told = dry = near = 0; fly.anchor = null; kit.ui.pulse('power', false); S.aim = null; S.near = S.hang = false; if (S.air <= 0.02 && S.tribe !== 'sea') { pops++; fly.airTime = pops > 1 ? 120 : 60; say('', 'Phew! Breathe. Then dive in again.', true); told = 1; } const f = 20, x = S.x - Math.sin(S.yaw) * f, z = S.z - Math.cos(S.yaw) * f, s = spotAt(along(set(me3, x, 0, z)), tmp); if (awake() < 5 ? dives : true) set(ring, s[0] + clamp(x - s[0], -9, 9), SEA, s[2] + clamp(z - s[2], -9, 9)); }   // (the ring comes to where you are: dive in again right here)
     }
-    S.aim = null; S.near = false; if (p === 'glow') { S.air = 1; const h = Math.hypot(LAMP[0] - S.x, LAMP[2] - S.z), o = turnTo(S.yaw, yawTo(S.x, S.z, LAMP[0], LAMP[2])), k = sst(30, 17, h) * sst(1.45, 0.9, Math.abs(o)); if (kit.clock < dt * 1.5) { T.way = o > 0 ? 1 : -1; T.still = 9; } if (S.mode === 'fly') { const I = fly.input; T.still = Math.abs(I.x) > 0.15 || Math.abs(I.y) > 0.15 || I.flap ? 0 : T.still + dt; fly.anchor = T.still > 0.9 ? FLAME : null; set(FLAME.at, LAMP[0], LAMP[1] + 14.5, LAMP[2]); if (S.park > 0.05) { const a = T.way * 0.17 * S.park * dt, c = Math.cos(a), q = Math.sin(a), x = S.x - LAMP[0], z = S.z - LAMP[2]; S.x = LAMP[0] + x * c + z * q; S.z = LAMP[2] + z * c - x * q; } else if (k > 0 && S.y < LAMP[1] + 36) S.turn += ((o > 0 ? 1.05 : -1.05) - S.turn) * (1 - Math.exp(-3.4 * k * dt)); }   // (whoever does nothing hovers in front of the flame and is carried slowly round it; whoever steers swims where he likes, but round the flame and not through it)
-      if (from(bowl) < 17) { if ((tuneT -= dt) < 0) { tuneT = 0.32; tuneN = (tuneN + 1) % 5; chime(J[tuneN], 0.5); set(tmp, S.x, S.y + 2, S.z); fx.burst('star', tmp, { size: 0.8, n: 2 }); } } if (kit.at(6.5, dt)) { sound.play('whale', { at: [LAMP[0], LAMP[1] + 40, LAMP[2]], loud: 0.7 }); say('', 'Listen!'); } if (kit.clock > 11) filmEnd(); return; }
+    S.aim = null; S.near = false; if (p === 'glow') { S.air = 1; if (parts.hands) parts.hands(dt); const h = Math.hypot(LAMP[0] - S.x, LAMP[2] - S.z), o = turnTo(S.yaw, yawTo(S.x, S.z, LAMP[0], LAMP[2])), k = sst(30, 17, h) * sst(1.45, 0.9, Math.abs(o)); if (kit.clock < dt * 1.5) { T.way = o > 0 ? 1 : -1; T.still = 9; } if (S.mode === 'fly') { const I = fly.input; T.still = Math.abs(I.x) > 0.15 || Math.abs(I.y) > 0.15 || I.flap ? 0 : T.still + dt; fly.anchor = T.still > 0.9 ? FLAME : null; set(FLAME.at, LAMP[0], LAMP[1] + 14.5, LAMP[2]); if (S.park > 0.05) { const a = T.way * 0.17 * S.park * dt, c = Math.cos(a), q = Math.sin(a), x = S.x - LAMP[0], z = S.z - LAMP[2]; S.x = LAMP[0] + x * c + z * q; S.z = LAMP[2] + z * c - x * q; } else if (k > 0 && S.y < LAMP[1] + 36) S.turn += ((o > 0 ? 1.05 : -1.05) - S.turn) * (1 - Math.exp(-3.4 * k * dt)); }   // (whoever does nothing hovers in front of the flame and is carried slowly round it; whoever steers swims where he likes, but round the flame and not through it)
+      if (from(bowl) < 17) { if ((tuneT -= dt) < 0) { tuneT = 0.32; tuneN = (tuneN + 1) % 5; chime(J[tuneN], 0.5); set(tmp, S.x, S.y + 2, S.z); fx.burst('star', tmp, { size: 0.8, n: 2 }); } } if (kit.at(5.5, dt)) { if (parts.cry) parts.cry(); say('', 'Listen!'); } if (kit.clock > 9) { if (parts.act) acts3('road'); else filmEnd(); } return; }
     patience(dt); if (fly.wet || S.mode === 'plunge') { if (fly.wet) below(dt); } else above(dt);
-    if (T.n >= 3 && awake() === 5) { if (kit.phase_ !== 'tickle' || !fly.wet) T.rest -= dt; if (T.rest <= 0) off(); }
+    if (T.n >= 3 && awake() === 5 && !parts.act) { if (kit.phase_ !== 'tickle' || !fly.wet) T.rest -= dt; if (T.rest <= 0) off(); }
   }
 
   /* ---------- the camera: under water it steps back, so that the whole row of jellies is in the picture ---------- */
@@ -406,29 +428,35 @@
   }
 
   /* ================================================= starting, stopping, playing together ================================================= */
-  function start() {
+  function start(from_) { plug = 0;
     places(); live = true; time = 0; dives = pops = near = told = dry = 0; seen = null; quiet = 0; last = ''; line.length = 0; wasWet = false; whirlT = -1; burn = danceT = runR = 0; flashT = 9; SPK.deep.ring = SPK.deep.room = 0; late = false; idle = lost = aid = 0; best = 1e9; key = ''; way = 0; pull = 0; hold = tap = calm = 0; blew = lit = false; ripple = 0; theirGoal = -1; stall = helped = reel = 0;
     Object.assign(T, { n: 0, both: false, out: 0, mine: 0, hers: 0, rest: 0, laugh: 0, wait: 0, tick: 0, snore: 2, taught: false, joke: 0, carried: 0, shh: 0, air: 0, gulp: 0, scold: -9, still: 0, lift: 0, high: 11, side: 1, hot: 9, theirHot: 9 }); bedtime(); const o = blub(); o.sit = 1; o.laugh = 0; o.look = null; o.follow = false; o.shown = true; if (SPK.deep.whales) { SPK.deep.whales.t = 0; SPK.deep.whales.shown = false; } SPK.deep.glow = 0; fly.airTime = AIR;
     lamp = kit.thing('lamp', LAMP.slice(), { yaw: 0.6, lit: 0 }); crumb = { d: kit.add({ tribe: 'ice', baby: 1, light: 1 }), p: kit.pilot(SHORE[0], bed(SHORE[0], SHORE[2]), SHORE[2], PI), at: 'look', t: 0, talk: 0 }; pal = null; if (!shiner()) hire();
-    kit.count = 0; kit.mood(''); kit.murk(0); SPK.music.play('bay'); mark(0, 5); showPull(); kit.phase('film'); filmOne();
+    kit.count = 0; kit.mood(''); kit.murk(0); SPK.music.play('bay'); mark(0, 5); showPull(); if (kit.sparks) kit.sparks(kit.brave ? parts.sparksBrave || [] : parts.sparks || []); if (from_ > 0 && parts.from) { showPull(); parts.from(from_); return; } kit.phase('film'); filmOne();
   }
-  function stop() { live = false; fly.airTime = USUAL; fly.anchor = fly.stage = null; S.beat = undefined; S.aimYaw = S.aimPitch = 0; line.length = 0; tune.length = 0; crumb = pal = lamp = null; whirlT = -1; burn = 0; kit.ui.pulse('stick', false); unmark(); if (late) { late = false; SPK.sky.set('noon', 1.5); } }   // (softly, because a page is still turning. The land was lit for noon: it has to be noon again, or the next chapter would not light it anew)
+  function stop() { live = false; parts.stretch = 0; if (parts.stop) parts.stop(); fly.airTime = USUAL; fly.anchor = fly.stage = null; S.beat = undefined; S.aimYaw = S.aimPitch = 0; line.length = 0; tune.length = 0; crumb = pal = lamp = null; whirlT = -1; burn = 0; kit.ui.pulse('stick', false); unmark(); if (late) { late = false; SPK.sky.set('noon', 1.5); } }   // (softly, because a page is still turning. The land was lit for noon: it has to be noon again, or the next chapter would not light it anew)
 
   /* twenty times a second: my jellies (one bit each), tickles, which arm and how much; and Noodle, if this iPad flies him */
   const r2 = v => Math.round(v * 100) / 100;
   function share() { let b = 0; for (const i of rows[1]) b |= 1 << i; const o = { j: b, k: T.n, m: r2(T.mine), h: T.hot < 0.25 ? 1 : 0, g: seen ? seen.i : -1 }; if (pal && two.host) o.f = two.pack(pal.d.pose, 0, pal.shine); return o; }
   function heard(w, c) {
-    const num = v => typeof v === 'number' && Number.isFinite(v); if (num(w.j)) for (let i = 0; i < 5; i++) if (w.j >> i & 1 && whirlT < 0) heardWake(i, 2); if (num(w.k) && w.k > T.n) learn(w.k); if (num(w.m)) T.hers = clamp(w.m, 0, 1); if (w.h === 1) T.theirHot = 0; if (num(w.g)) theirGoal = w.g | 0;
+    const num = v => typeof v === 'number' && Number.isFinite(v); if (num(w.j)) for (let i = 0; i < 5; i++) if (w.j >> i & 1 && whirlT < 0) heardWake(i, 2); if (num(w.k) && w.k > T.n) learn(w.k); if (num(w.m)) T.hers = clamp(w.m, 0, 1); if (w.h === 1) T.theirHot = 0; if (num(w.g)) theirGoal = Math.min(w.g | 0, HERE2 - 1);
     if (!two.host && pal && w.f) { if (!pal.g) pal.g = new two.Ghost(); pal.g.put(c, w.f, 'fly', null, S.t); }
   }
-  function learn(n) { n = clamp(n | 0, 0, 3); if (n > T.n) { const p = kit.phase_; if (awake() < 5) for (let i = 0; i < 5; i++) if (!J[i].own) wakeUp(i, 2, false); tickled(n); if (p !== 'tickle' && n < 3) T.rest = 0; } }
+  function learn(n) { n = clamp(n | 0, 0, 3); if (n > T.n && !parts.act) { const p = kit.phase_; if (awake() < 5) for (let i = 0; i < 5; i++) if (!J[i].own) wakeUp(i, 2, false); tickled(n); if (p !== 'tickle' && n < 3) T.rest = 0; } }
   function news(m) { if (!live) return; if (m.t === 'wake') heardWake(clamp(m.i | 0, 0, 4), m.y ? 1 : 2); else if (m.t === 'tick') learn(m.n); }
-  function alone() { for (const i of rows[2]) { J[i].own = 1; rows[1].push(i); } rows[2].length = 0; if (live) { T.both = false; if (!pal && S.tribe !== 'sea' && kit.phase_ !== 'after') { hire(); if (fly.wet) { pal.p.x = S.x + 14; pal.p.y = S.y; pal.p.z = S.z + 6; } } } }
+  function alone() { for (const i of rows[2]) { J[i].own = 1; rows[1].push(i); } rows[2].length = 0; if (live) { T.both = false; if (!pal && !(SPK.acts && SPK.acts.now) && S.tribe !== 'sea' && kit.phase_ !== 'after') { hire(); if (fly.wet) { pal.p.x = S.x + 14; pal.p.y = S.y; pal.p.z = S.z + 6; } } } }
 
+  /* what the new acts (a3.js) use of all this */
+  Object.defineProperties(parts, Object.getOwnPropertyDescriptors({
+    say, talk, mark, unmark, chime, wakeUp, heardWake, jellies, show, shine, halo, current, crumbs, lampStep, blubber, noodle, hire, pose, goFly, set, from, dist, dance, curl, round, reach, look0, duckle, off, share, heard, awake, filmEnd, kindle, whirl, free, evening, places, audience, breathe, stripes, rock, side, their, tune, REACH, LAMP_: () => LAMP, MOUTH, bowl, AIR,
+    get time() { return time; }, set time(v) { time = v; }, get pal() { return pal; }, set pal(v) { pal = v; }, get aid() { return aid; }, get idle() { return idle; }, set calmDown(v) { idle = Math.min(idle, v); lost = 0; aid = 0; best = 1e9; key = ''; }, set pull(v) { pull = v; }, set wet(v) { wasWet = v; dives = Math.max(dives, 1); near = 0; told = 1; }, set burning(v) { burn = v; whirlT = 9; runR = 400; }, get tap() { return tap; },
+    tickle, tickled, clear3() { hold = tap = calm = 0; }, bed2(i, p) { BED = BED.map(q => q.slice()); BED[i] = p.slice(); set(J[i].p, p[0], p[1], p[2]); }, hush() { line.length = 0; quiet = 0; }, press(dt) { const on = S.breath > 0; tap = on && !blew ? 0.35 : Math.max(0, tap - dt); blew = on; return tap > 0 || kit.held > 0.12; }, get front() { return front; }, set stall(v) { stall = v; },
+  }));
   SPK.chapters[3] = {
-    name: 'The Lamp Under the Sea', short: 'Wake the lamp on the sea floor', needs: ['deep'], hour: 'noon', prepare: [() => dragon.prepare('sea', { light: 1 }), () => dragon.prepare('ice', { light: 1, baby: 1 })],
-    begin: places, start, stop, step, share, heard, news, alone, more() { kit.phase('after'); unmark(); if (S.mode === 'film') again(); },
+    name: 'The Lamp Under the Sea', short: 'Wake the lamp on the sea floor', needs: ['deep'], hour: 'noon', prepare: [() => parts.build && parts.build(0), () => parts.build && parts.build(1), () => parts.build && parts.build(2), () => dragon.prepare('sea', { light: 1 }), () => dragon.prepare('ice', { light: 1, baby: 1 })],
+    begin() { places(); if (parts.begin) parts.begin(); }, start, stop, step, share, heard, news, alone, more() { kit.phase('after'); unmark(); if (S.mode === 'film') again(); },
     job: (tribe, friend) => (tribe === 'sea' ? (friend ? 'You are the light in the dark' : 'You shine and wake the jellies') : friend === 'sea' ? 'You wake and lead the jellies' : friend ? 'You both wake the jellies' : 'You wake the jellies, Noodle shines'),
-    T, J, rows,
+    T, J, rows, parts,
   };
 })();
