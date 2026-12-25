@@ -39,7 +39,7 @@ giggle, one has the last little flame between its paws, and off they go into the
  From then on, for ever: at every burning lamp in the bay two or three little glowing Smudges fly round, wave when you come, and Dot is with them.
 
 Lost sparks: behind the waterfall below the second lamp; at the dark west end of the forest lane; on a rock needle just above the sea of haze. (Brave: other places.)
-Feats: easy: "Shake off all five at once" (one roll). Brave: "Both torches in one pause".
+Feats: easy "Bounce on five toadstools". Brave "Three times at the first try" (the torches).
 
 ## Chapter 2, The Show-off and the Sneak
 The light: late, blue-gold dusk instead of noon, so that lanterns and beams are the brightest thing in the picture.
@@ -60,3 +60,11 @@ Lost sparks: behind the waterfall; on the top of the highest rock needle; under 
 
 ## How it is built
 a12.js: SPK.smudges (shape, faces, voices, little behaviours), the acts. A forest lane is cut into the island's wood (bay.js, one list of points). Chapter 1's own step waits while an act is played (kit.act). Who opened the room decides about what both share; each iPad decides what happens to its own dragon.
+
+## What was really built (where it differs from the plan above)
+- Chapter 1, act 4: three warm winds instead of five, and over the sea of clouds the Smudges leap like dolphins, in front of you and beside you, until the last lamp is near.
+- Chapter 2, act 1: a shell game. The three tents change places, you watch the one that squeaks, choose with the stick and roar. Under the wrong ones: two goats with a cake, and Smudges at cards. The flight of the others goes on under their own balloons.
+- Chapter 2, act 3: waterfall, great arch (they get stuck in it: "You first." "No, YOU first."), then **Snowball!**: for once the camera looks back, you see your own dragon's face, Crumb and the two behind you; every tap is a snowball (the first much too small, the second on a nose, the third puts out both lanterns); then the old trunks and the gull.
+- Chapter 2, act 4: under it, over it, through the hole; then they roll themselves up in it. "Shall I?" asks Crumb, and he pulls the string.
+- Whoever does nothing at all sees both chapters to the end all the same; whoever steers anywhere is brought back by the wind.
+- To go on later: chapter 1 from 1 (chase), 2 (torches), 3 (haze), 4 (last lamp); chapter 2 from 1 (knots), 2 (flight), 3 (net).
