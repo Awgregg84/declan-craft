@@ -200,11 +200,11 @@
     left() { const l = talk.cur; let q = 0; for (const n of talk.queue) q += n.est + 0.6; if (!l || talk.done()) return q; return q + (l.voiced ? (l.state === 'on' ? Math.max(0.25, l.est - l.t) : l.est + 0.3) : l.est * 1.12 + 0.55 - l.age); },
     busy: () => !!talk.queue.length || !talk.done(),
     begin(l) {
-      talk.cur = l; l.age = 0; l.shown = 0; l.lag = 0; l.voiced = false; talk.gone = 0; if (on && !(page && page.hidden)) { if (line) silence(); l.go = Math.max(gapAt, now()); } else l.go = 0;
+      talk.cur = l; l.age = 0; l.shown = 0; l.lag = 0; l.voiced = false; talk.gone = 0; if (on && !(page && page.hidden)) { if (line) { const c = line; if (c.hint && c.t < c.est * 0.7) { const i = recent.findIndex(r => r[0] === c.text); if (i >= 0) recent.splice(i, 1); } silence(); } l.go = Math.max(gapAt, now()); } else l.go = 0;
       if (build()) { const k = l.w.tribe, T = TRIBE[k] || TRIBE.tale; el.face.innerHTML = scene.face(SKIN[k] || FACES[k] ? k : 'tale', l.w.baby); el.talk.style.setProperty('--ring', ring(k)); el.talk.style.setProperty('--name', T[1]); el.name.textContent = l.w.name || ''; el.words.innerHTML = ''; l.spans = l.words.map((w, i) => { const s = page.createElement('span'); s.textContent = w; if (i) el.words.appendChild(page.createTextNode(' ')); el.words.appendChild(s); return s; }); el.talk.className = 'off ' + k + (film ? '' : ' play'); l.up = undefined; void el.talk.offsetWidth; cls(el.talk, 'off', false); }
     },
     step(dt) {
-      if (!film) while (talk.queue.length && now() - talk.queue[0].since0 > 8000) talk.queue.shift(); const l = talk.cur; if (!l) { if (talk.queue.length) talk.begin(talk.queue.shift()); return; } l.age += dt;   // (what has waited too long while you fly is not news any more)
+      if (!film) while (talk.queue.length && now() - talk.queue[0].since0 > 8000) talk.queue.shift(); const l = talk.cur; if (!l) { const q = talk.queue[0]; if (q && (film || !line || !line.hint || q.words.length < 3 || now() - q.since0 > 4500)) talk.begin(talk.queue.shift()); return; } l.age += dt;   // (what has waited too long while you fly is not news any more)
      
       if (el.card) { const up = !el.card.hidden; if (up !== l.up) { l.up = up; cls(el.talk, 'sc-high', up); } }   // (an end card lies where the bubble is: then the bubble goes to the top)
       if (l.go && now() >= l.go) { l.go = 0; l.voiced = utter(l); } if (l.go) return;
