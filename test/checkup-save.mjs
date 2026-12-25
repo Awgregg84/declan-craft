@@ -60,7 +60,7 @@ if (on('golem')) {
 if (on('items')) {
   let p = await start({ world: 'sky' });
   await p.evaluate(() => { T.floor(6); const pl = game.player; for (let i = 0; i < INV_SIZE; i++) pl.inv[i] = { id: B.STONE, count: 64 }; openInv('inv'); game.uiOpen = true; ui.cursor = { id: I.DIAMOND, count: 7 };
-    dropItem(game, pl.x + 4, pl.y + 0.5, pl.z, I.DIAMOND_SWORD || I.IRON_SWORD, 1, false, { dmg: 5, tag: { ench: [['sharpness', 2]] } }); game.pause(); });
+    dropItem(game, pl.x + 4, pl.y + 0.5, pl.z, T.sword = CREATIVE_LIST.find(id => itemName(id) === 'Iron Sword'), 1, false, { dmg: 5, tag: { ench: [['sharpness', 2]] } }); game.pause(); });
   p = await reopen(p, 'sky');
   const r = await p.evaluate(() => { T.fast(2); const it = T.ents('item'), s = it.find(e => e.tag); return { diamonds: T.count(I.DIAMOND) + it.filter(e => e.id === I.DIAMOND).reduce((n, e) => n + e.count, 0), sword: s && s.dmg === 5 && s.tag.ench[0][1] === 2, bad: T.bad() }; });
   check('bag full and the app closed: what was on your finger lies on the ground when you come back', r.diamonds === 7 && !!r.sword && !r.bad.length, r);
