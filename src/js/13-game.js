@@ -19,6 +19,7 @@ function loadSaveMeta(map) {
   if (!s) return null;
   try { const d = JSON.parse(s); return { mode: d.mode, day: d.day, seed: d.seed, nether: d.dim === 'nether', moon: d.dim === 'moon', space: isSpace(d.dim) ? d.dim : null }; } catch (e) { return null; }
 }
+const touchTip = s => (game.touchOn ? s.replace('Press E to', 'Tap Bag to').replace('Press V to', 'Tap View to') : s);   // (an iPad has no keys)
 const LOAD_TIPS = ['Punch a tree to collect wood.', 'Press E to open your inventory and turn logs into planks.', 'A crafting table lets you make tools.',
   'Torches keep monsters away at night.', 'Sleep in a bed to skip the night.', 'Creepers hiss before they explode. Run!', 'Cook food in a furnace to fill up more hunger.',
   'Sneak to stop yourself falling off edges.', 'In Creative, double-tap jump to fly.', 'Press V to see yourself from behind.', 'Diamonds hide deep underground near lava.',
@@ -444,7 +445,7 @@ const game = {
     el('btn-load-back').hidden = true;
     el('fx-portal').style.opacity = 0;
     el('load-title').textContent = title;
-    el('load-tip').textContent = 'Tip: ' + LOAD_TIPS[randInt(0, LOAD_TIPS.length - 1)];
+    el('load-tip').textContent = 'Tip: ' + touchTip(LOAD_TIPS[randInt(0, LOAD_TIPS.length - 1)]);
     showScreen('scr-loading');
     el('hud').hidden = true;
   },
@@ -493,7 +494,7 @@ const game = {
       pl.bodyYaw = pl.yaw;
       if (this.mapId === 'hogwarts' || this.mapId === 'falls' || this.mapId === 'ghost' || this.mapId === 'life' || this.mapId === 'marsworld') { /* (the welcome comes below) */ }
       else if (this.mode === 'survival') chat('Welcome to ' + MAPS[this.mapId].name + '! Punch a tree to get started.', '#ffff55');
-      else chat('Creative mode: every block is in your inventory (E). Double-tap jump to fly.', '#ffff55');
+      else chat('Creative mode: every block is in your inventory (' + (this.touchOn ? 'tap Bag' : 'E') + '). Double-tap jump to fly.', '#ffff55');
       if (vyaw !== null) {
         const rel = ((vyaw - pl.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;   // turning left makes yaw bigger
         const where = Math.abs(rel) < 0.8 ? 'ahead' : Math.abs(rel) > 2.3 ? 'behind you' : rel > 0 ? 'to your left' : 'to your right';

@@ -340,7 +340,7 @@ function fillRecipe(r) {
   updateCraft(); ui.dirty = true; refreshInv();
 }
 /* the line under the recipes: what is missing (messages at the top of the screen are hidden behind this window) */
-const BOOK_HINT = 'Green means you have everything. Click one to fill the grid.';
+const BOOK_HINT = 'Green means you have everything. ' + (IS_TOUCH ? 'Tap' : 'Click') + ' one to fill the grid.';
 function bookSay(msg) { const p = el('book-hint'); if (p) { p.textContent = msg || BOOK_HINT; p.classList.toggle('need', !!msg); } }
 function invGrid(parent, arr, from, to, cols, opts) {
   const g = h('div', { class: 'grid', style: '--cols:' + cols });
@@ -385,7 +385,7 @@ function buildInv() {
     wrap.appendChild(g);
     wrap.addEventListener('pointerdown', e => { if (ui.cursor && e.target === wrap) { ui.cursor = null; moveCursorEl(); } });
     panel.appendChild(wrap);
-    panel.appendChild(h('p', { class: 'hint', text: 'Click an item to pick it up, then click a hotbar slot. Click the item list while holding something to throw it away.' }));
+    panel.appendChild(h('p', { class: 'hint', text: game.touchOn ? 'Tap an item to pick it up, then tap a hotbar slot. Tap the item list while holding something to throw it away.' : 'Click an item to pick it up, then click a hotbar slot. Click the item list while holding something to throw it away.' }));
     const pl = game.player, wear = h('div', { class: 'grid creative-wear', style: '--cols:9', role: 'group', 'aria-label': 'Armor and shield' });   // what you are wearing, and the shield slot
     for (let k = 0; k < 4; k++) wear.appendChild(slotEl({ arr: pl.inv, i: ARMOR_INV + k, kind: 'normal', accept: id => { const a = armorOf(id); return !!a && a.slot === k; }, label: ['Helmet', 'Chestplate', 'Leggings', 'Boots'][k] }, 'armor-slot sil' + k));
     wear.appendChild(slotEl({ arr: pl.inv, i: OFFHAND, kind: 'normal', accept: id => id === I.SHIELD, label: 'Shield' }, 'armor-slot sil4'));
@@ -712,7 +712,7 @@ function buildHelp() {
     '<li>Stone needs a pickaxe. Iron needs a stone pickaxe. Diamonds and gold need iron.</li>' +
     '<li>Cook meat and smelt ore in a furnace.</li>' +
     '<li>Zombies burn in sunlight. Creepers hiss before they explode.</li>' +
-    '<li>Right-click TNT to light it, then run!</li>' +
+    '<li>Right-click TNT (on an iPad, tap it) to light it, then run!</li>' +
     '<li>Commands: /time set day, /weather rain (or snow, thunder, clear), /gamemode creative, /give diamond 5, /summon pig, /summon enderman, /summon boat, /locate village, /locate dungeon, /spawnpoint, /help.</li>' +
     '<li>Your world saves by itself in this browser.</li></ul></section>' +
     '<section><h3>The Nether</h3><ul>' +
