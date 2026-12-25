@@ -73,7 +73,7 @@
   A.mine = c => c.to === 2 || !A.duo || c.to === A.side;   // (does it concern this child?)
   A.sees = c => A.seer || !A.duo || c.to !== A.side;   // (may this iPad show it?)
   A.cue = (go, at, to, o) => { const c = Object.assign({ go, at, to: to === undefined ? 2 : to, lead: 3.6, said: false, sent: false, i: A.cues.length }, o || {}); A.cues.push(c); return c; };
-  function hear(c, name) { c.said = true; const g = c.go, left = clamp(c.at - A.t, 1.0, 4); T.hint = left; T.show(g, left, 0); tmp[0] = S.x; tmp[1] = S.y + 3; tmp[2] = S.z; if (g === 'down') A.snd.down(); else sound.play(g, { at: tmp, n: 0, loud: 1 }); if (SPK.scene.hush) SPK.scene.hush(); SPK.scene.voice.say(T.WORD[g], name); A.arrow = g; A.till = c.at; }
+  function hear(c, name) { c.said = true; const g = c.go, left = clamp(c.at - A.t, 1.0, 4); if (kit.nudge && !kit.brave) kit.nudge(g); T.hint = left; T.show(g, left, 0); tmp[0] = S.x; tmp[1] = S.y + 3; tmp[2] = S.z; if (g === 'down') A.snd.down(); else sound.play(g, { at: tmp, n: 0, loud: 1 }); if (SPK.scene.hush) SPK.scene.hush(); SPK.scene.voice.say(T.WORD[g], name); A.arrow = g; A.till = c.at; }
   A.hear = hear;
   /* is something else, for the same child, still to come before it? Then it waits: two arrows at once would be wrong */
   const before = c => { for (const d of A.cues) if (d !== c && (d.to === c.to || d.to === 2) && !d.silent && d.at < c.at && d.at > A.t - 0.05) return true; return false; };
