@@ -2,6 +2,13 @@
 
 Each of them looked at ALL chapters from one point of view: the play, the words, the pictures, old iPads, two children. [1] must, [2] should, [3] nice. The files they tried things in are on another machine; what matters is written here. Names: the smallest Smudge of chapter 1 is now **Smidge**; the tiny sister of the winter tale is **Mitten** (not Dot).
 
+## The four rules of the whole game (the owner, 03:10 UTC: "Gameplay should still be simple"). They come before every single finding below
+1. **The child's hands, not the computer's.** On the easy way: for four seconds nothing helps, then comes a sign, then a soft push; the clock of the helper starts again at every new goal. An iPad that nobody touches needs at least half as long again as a playing child. In every act the best thing happens because the child did it. Nothing fails, nobody is stuck.
+2. **One sign language, without reading.** Golden light = fly there. A pulsing button = press now. A nodding stick (kit.nudge) = steer this way. The arrow only when the goal is out of the picture. Nothing else, and the same in every chapter. Only the stick and the three buttons that are there (Slow, Fire or its brother, Flap); no new gesture, at most one of them asked for at a time.
+3. **Few words.** One short sentence says what to do, before it is needed, alone, 2.5 seconds; then it is quiet. A joke waits its turn, and there are fewer of them. If an act needs two sentences to be understood, the act is too complicated: make it simpler.
+4. **Nobody waits.** Whoever is through helps the other one (kit.wave / kit.hint).
+Simple beats clever: when a finding below would make something more complicated, choose the simpler way or leave it. Rather one thing that works at once for a child of six than two that have to be explained.
+
 ## For everybody
 ### the play
 * THE IPAD PLAYS BY ITSELF ON THE EASY WAY. Seconds per act, pretend child / iPad nobody touches: ch. 4 row 40/42, dance 78/78; ch. 5 ride 57/59, cloud 49/49, fall 45/45, gorge 59/59; ch. 12 string 21/22, ride 21/22, wind 52/52, storm 39/35 (nobody is FASTER), lights 18/18, together 22/22. So a child cannot feel that it was its own hand. The blue flame also sleeps until a chapter has been finished once, so the eight-year-old meets every new chapter, certainly 12, in exactly this form. Rule for all: for 4 seconds nothing helps, then comes a sign, then a soft push; the helper's clock starts again at every new goal; an iPad nobody touches needs at least half as long again as a child. Where an act runs by the clock (dance, river, chapter 5), one good thing in it must happen only because the child did it. Test in seconds: child(w, { passive: true }) beside child(w) in test/world.mjs, seconds per act.
