@@ -368,7 +368,7 @@ const MP = {
       case 'rocket': {   // a guest's rocket has gone up out of sight: everyone goes
         const v = game.entities.find(q => q.nid === m.e && q.type === 'rocket' && q.rider === r.id && !q.removed);
         if (!v || game.dim === 'nether' || game.arrival) break;
-        if (game.state !== 'playing') { if (r.link) r.link.send({ t: 'chat', m: playerName() + " can't come just now. Try again in a moment!", c: '#ffd24a' }); break; }   // (the host is reading the death screen: the rocket comes back down)
+        if (game.state !== 'playing') { if (r.link) r.link.send({ t: 'chat', m: playerName() + " can't come just now. Try again in a moment!", c: '#ffd24a', rk: 1 }); break; }   // (the host is reading the death screen: the rocket comes back down)
         game.rocketTravel(r.name, v, isSpace(m.to) ? m.to : 'moon');
         break;
       }
@@ -818,7 +818,12 @@ const MP = {
         toast(m.by ? cleanName(m.by) + ' is using this ' + t.type + '.' : 'Try that again in a moment.', 2.5);
         break;
       }
-      case 'chat': chat(String(m.m || '').slice(0, 160), typeof m.c === 'string' ? m.c : undefined); break;
+      case 'chat': {
+        chat(String(m.m || '').slice(0, 160), typeof m.c === 'string' ? m.c : undefined);
+        const v = game.player && game.player.riding;
+        if (m.rk && v && v.type === 'rocket' && v.gone) v.launchT = ROCKET_UP + 10;   // (the host can't come: our rocket turns round now)
+        break;
+      }
       case 'race': if ((m.we | 0) === this.we) raceGuestMsg(game, m); break;
       case 'meteor': if ((m.we | 0) === this.we && atMars()) meteorMsg(game, m); break;   // a meteor shower, or a meteorite landing   // a race on Mars: the start, the places, a dust cloud, the end
       case 'closing': {

@@ -75,15 +75,20 @@ function rocketStep(game, e, dt) {
     }
     if (!e.lifted) { e.lifted = true; if (me) bigText('Blast off!', 1.4); sfx('rocketRoar', e.x, e.y, e.z); smokeParticles(e.x, e.y + 0.3, e.z, 16, 1.6, true); }
     if (me) game.shake = Math.max(game.shake, 0.22);
-    e.vy = Math.min(45, (e.vy || 0) + dt * (4 + (e.launchT - 3) * 7));
-    e.y += e.vy * dt;   // (straight up, whatever is in the way)
+    if (!e.gone) {
+      e.vy = Math.min(45, (e.vy || 0) + dt * (4 + (e.launchT - 3) * 7));
+      e.y += e.vy * dt;   // (straight up, whatever is in the way; high enough, it waits for the host's word)
+    }
     rocketFlames(e, 1);
     if (e.launchT > ROCKET_UP && me && !e.gone) {   // out of sight: off to the other world, everyone together
       e.gone = true;
       if (MP.role === 'guest') MP.send({ t: 'rocket', e: e.nid, to: e.dest || 'moon' });
       else game.rocketTravel(null, e, e.dest);
     }
-    if (e.launchT > ROCKET_UP + 10) { e.launchT = 0; e.lifted = false; e.gone = false; e.vy = 0; e.landing = true; }   // (it couldn't go after all: back down)
+    if (e.launchT > ROCKET_UP + 10) { e.launchT = 0; e.lifted = false; e.gone = false; e.vy = 0; e.landing = true;   // (it couldn't go after all: back down, without the long way through the sky)
+      const top = w.topSolid(Math.floor(e.x), Math.floor(e.z));
+      if (top >= 0) e.y = Math.min(e.y, top + 40);
+    }
     return;
   }
   e.vx *= Math.pow(0.01, dt); e.vz *= Math.pow(0.01, dt);   // standing still on the ground (or falling down onto it)
