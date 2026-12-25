@@ -309,7 +309,9 @@ const MP = {
             if (t.slots) this.sendDrops(r, t.slots.filter(Boolean).map(s => dropEntry(s.id, s.count, s)), x + 0.5, y + 0.5, z + 0.5);
             if (ui.inv && ui.inv.tile === t) game.closeUI();
           }
+          w.byHand = r;   // (what pops off falls for them)
           w.applyRemote(x, y, z, id, d & 255);
+          w.byHand = false;
           if (old === B.UNLOADED) this.outBlocks.push(x, y, z, id, d & 255);   // not loaded here, so pass it on by hand
           if (id === B.PUMPKIN || id === B.JACK_O_LANTERN) golemBuildCheck(game, x, y, z);   // they built an iron golem
         }

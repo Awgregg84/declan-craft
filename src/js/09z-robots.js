@@ -160,7 +160,7 @@ function zapBeam(x0, y0, z0, x1, y1, z1) {
 function robotItem(game, e, own) {
   let best = null, bd = 12;
   for (const it of game.entities) {
-    if (it.type !== 'item' || it.removed || it.age < 2 || it.reel > 0) continue;
+    if (it.type !== 'item' || it.removed || it.age < 2 || it.reel > 0 || (own === game.player && !buddyFits(own, it))) continue;   // (nothing there is no room for in the bag)
     const d = Math.hypot(it.x - e.x, it.z - e.z);
     if (d < bd && Math.abs(it.y - e.y) < 4 && Math.hypot(it.x - own.x, it.z - own.z) < 20) { bd = d; best = it; }
   }

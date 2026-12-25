@@ -43,6 +43,12 @@ if (on('animals')) {
     const r = { sheep: T.ents('sheep').length, all: T.ents('pig').length + T.ents('sheep').length + T.ents('cow').length, egg: !egg.removed, pen: !pen.removed }; game.entities.length = 0; game.mode = 'survival'; return r; });
   check('animals still turn up in new places after a long walk', a.sheep >= 1 && a.all <= 39 && a.egg && a.pen, a);
 }
+if (on('robot')) {
+  const r = await E(() => { const [bx, by, bz] = T.floor(8), pl = game.player; game.entities.length = 0; for (let i = 0; i < INV_SIZE; i++) pl.inv[i] = { id: B.STONE, count: 64 }; const old = pl.give; let tries = 0;
+    const o = spawnMob(game, 'robot', bx + 2.5, by + 1, bz + 0.5); o.owner = myPid(); o.mode = 'collect'; for (let i = 0; i < 3; i++) dropItem(game, bx + 5.5, by + 1.5, bz + 0.5 + i, B.DIRT, 1);
+    pl.give = function (...a) { tries++; return old.apply(this, a); }; T.fast(12); const full = tries, lying = T.ents('item').length; for (let i = 9; i < 20; i++) pl.inv[i] = null; T.fast(12); delete pl.give; const got = T.count(B.DIRT); game.entities.length = 0; pl.inv.fill(null); return { full, lying, got }; });
+  check('a collecting robot lets things lie when the bag is full, and brings them when there is room', r.full === 0 && r.lying === 3 && r.got === 3, r);
+}
 if (on('sand')) {
   const s = await E(() => { const [bx, by, bz] = T.floor(6), w = game.world; game.entities.length = 0; T.put(bx + 0.5, by + 1, bz + 0.5); w.setBlock(bx + 4, by + 1, bz, B.TORCH, 0);
     const e = new Entity('falling', bx + 4.5, by + 4, bz + 0.5); e.id = B.SAND; e.w = 0.49; e.h = 0.98; game.entities.push(e); T.fast(1.2); return { sand: w.getBlock(bx + 4, by + 1, bz) === B.SAND, torch: T.ents('item').filter(i => i.id === B.TORCH).length + T.count(B.TORCH) }; });

@@ -16,6 +16,11 @@ if (on('drops')) {
   check('a chest blown up beside the guest drops its things for the guest', d, await H.evaluate(() => T.ents('item').filter(e => e.id === I.DIAMOND).length));
 }
 if (on('byhand')) {
+  // the guest digs what a torch stands on, with the host standing nearer to it: the torch is the guest's
+  await H.evaluate(([x, y, z]) => { const w = game.world; T.put(x + 14.5, y + 1, z + 4.5); w.setBlock(x + 15, y + 1, z + 4, B.DIRT, 0); w.setBlock(x + 15, y + 2, z + 4, B.TORCH, 0); }, at);
+  await waitFor(G, ([x, y, z]) => game.world.getBlock(x + 15, y + 2, z + 4) === B.TORCH, 8000, at); await sleep(300);
+  const t0 = await G.evaluate(([x, y, z]) => { const n = T.ents('item').filter(e => e.id === B.TORCH).length + T.count(B.TORCH); game.player.breakBlock(x + 15, y + 1, z + 4, true); return n; }, at);
+  check('what pops off where the guest digs is hers even when the host stands nearer', await waitFor(G, n => T.ents('item').filter(e => e.id === B.TORCH).length + T.count(B.TORCH) > n, 6000, t0));
   // the host breaks a chest and digs under a torch with the guest standing nearer to it: the things are the host's
   const r = await H.evaluate(([x, y, z]) => { game.entities = game.entities.filter(e => e.type !== 'item'); const w = game.world, X = x + 16; w.setBlock(X, y + 1, z + 4, B.CHEST, 0); w.getTile(X, y + 1, z + 4, 'chest').slots[0] = { id: I.EMERALD, count: 6 }; w.setBlock(X, y + 1, z + 6, B.DIRT, 0); w.setBlock(X, y + 2, z + 6, B.TORCH, 0);
     T.put(X - 3.5, y + 1, z + 4.5); game.player.breakBlock(X, y + 1, z + 4, true); game.player.breakBlock(X, y + 1, z + 6, true); const n = id => T.count(id) + T.ents('item').filter(e => e.id === id).reduce((a, e) => a + e.count, 0); return { em: n(I.EMERALD), chest: n(B.CHEST), torch: n(B.TORCH) }; }, at);
