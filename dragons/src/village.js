@@ -2499,6 +2499,13 @@
   }, 'step');
   /* free flight, and building itself. In the story the meadow is as it always was */
   V.here = () => { const w = SPK.story.which, s = T().state; return SPK.place === 'bay' && (w === 0 || w === V.N) && s !== 'check' && s !== 'load'; };
+  /* where your dragon stands behind the open book: before the houses, on open grass, nothing between it and the camera (which looks north), as much as possible behind it. null: there is nothing yet, or two play */
+  V.door = () => {
+    if (SPK.two && SPK.two.on) return null; const q = V.state(), l = loaded ? V.all : V.read(q.s[q.at]), fly = SPK.fly, free = (x, z) => fly.floor(x, z) < Math.max(V.land(x, z), V.SEA) + 0.5; let best = 0, at = null;
+    for (let x = V.C[0] - 24; x <= V.C[0] + 24; x += 3) for (let z = V.C[1] - 20; z <= V.C[1] + 46; z += 2) { if (V.land(x, z) < V.SEA + 0.7 || !free(x, z) || !free(x, z + 8) || !free(x, z + 14) || !free(x - 4, z + 13) || !free(x + 4, z + 13) || !free(x, z + 20)) continue;
+      let n = 0; for (const p of l) { const r = V.kinds[p.k].r * V.SIZES[p.s], dx = Math.abs(p.x - x), d = z - p.z; if (d < r + 5 && d > -18 - r && dx < r + (d > -r - 4 ? 6.5 : 4.5)) { n = 0; break; } if (d > 0 && dx < 6 + d * 0.6) n += (r + 1) / (12 + d) * (dx < d * 0.35 ? 1 : 0.3); } if (n > best) { best = n; at = [x, z]; } }
+    return at;
+  };
   const X = { id: 'build', name: 'Build a village', line: 'Build a village for the dragons', n: V.N, badge: () => { let n = 0; try { n = V.guest ? 0 : V.all.length; } catch (e) { /* none */ } return n ? String(n) : ''; }, get art() { return V.art ? V.art() : ''; },
     step, ready: safe(dt => { if (V.here()) V.ready(dt); else V.asleep(); }, 'ready'), draw: safe(wet => { if (V.here()) V.draw(wet); }, 'draw', tidy), cast: safe(() => { if (V.here()) V.draw(false); }, 'cast', tidy), clear: safe(wet => { if (V.here()) V.clearDraw(wet); }, 'clear', tidy), news: safe(m => { if (V.news) V.news(m); }, 'news') };
   (SPK.extras || (SPK.extras = [])).push(X);

@@ -54,5 +54,80 @@ and at the end of the same line, old: `: d === 'on' ? 'wing' : 'undo') +`   New:
 ## 11. THE HOME: what is remembered, and what the other chapters need
 `box.build.o`: a bit for each chapter whose present has been put down (written in the same moment as the piece itself). It stays when the book starts from the beginning, because `box.build` stays: nothing comes twice. A parcel waits when `SPK.book.done[n]` is set (for the moon, 11, also when `box.moonfire` is) and the bit is not. So 11 and 12 bring their friends by themselves as soon as those chapters exist.
 
+## 12. THE HOME: the book opens in front of the village (a commit of its own, so it can be left out alone)
+As soon as something is standing in the village and one child plays alone, the dragon of the title stands on open grass in front of it (`V.door` in village.js finds the place; null: the old meadow). `fly.stand(true)` is the title, a plain `fly.stand()` is everything else: chapters, free flight and two players begin exactly where they did. On this title a finger turns the dragon and not the camera (which would fly through the houses). Leaving it always takes the page turn behind which the land of the meadow is made ready.
+
+`book.js` old: ``&& !paint, M = fly.middle, my = ``
+`book.js` new: ``&& !paint, M = fly.front || fly.middle, my = ``
+
+`book.js` old: ``) => byHand && S.mode !== 'stand';``
+`book.js` new: ``) => byHand && (S.mode !== 'stand';``
+
+`book.js` old: ``=> byHand && S.mode !== 'stand';``
+`book.js` new: ``=> byHand && S.mode !== 'stand' || fly.astray());``
+
+`fly.js` line gone: ``fly.stand = function () {``
+
+`fly.js` new line: ``/* front: behind the open book your dragon stands before the village the child has built (V.door), as soon as there is one. title: for the book. Everything else begins on the meadow, as always */``
+
+`fly.js` line gone: ``const y = fly.floor(HOME[0], HOME[1]); Object.assign(S, { mode: 'stand', x: HOME[0], z: HOME[1], y, yaw: Math.PI - 0.62, pitch: 0, roll: 0, turn: 0, speed: 0, slow: 0, flap: 0, glide: 0, fold: 1, legs: 0, clock: 0, windy: 0, lift: 0, push: 0, breath: 0, jaw: 0, hide: 0, aim: null, aimYaw: 0, aimPitch: 0, park: 0, spin: 0, near: false, brake: 0, admire: 0, hang: false, air: 1, dip: 0, whirl: 0, whirlT: 9 }); fly.wet = false; C.shake = C.side = C.p = C.q = 0; S.round = S.side = S.idle = 0; fly.anchor = fly.stage = fly.goal = null; upT = 0;``
+
+`fly.js` new line: ``fly.front = null; const door = () => { try { return SPK.village && SPK.village.door ? SPK.village.door() : null; } catch (e) { return null; } }; fly.astray = () => { const p = door() || HOME; return Math.hypot(S.x - p[0], S.z - p[1]) > 12; };``
+
+`fly.js` new line: ``fly.stand = function (title) {``
+
+`fly.js` new line: ``fly.front = title ? door() : null; const [hx, hz] = fly.front || HOME, y = fly.floor(hx, hz); Object.assign(S, { mode: 'stand', x: hx, z: hz, y, yaw: Math.PI - 0.62, pitch: 0, roll: 0, turn: 0, speed: 0, slow: 0, flap: 0, glide: 0, fold: 1, legs: 0, clock: 0, windy: 0, lift: 0, push: 0, breath: 0, jaw: 0, hide: 0, aim: null, aimYaw: 0, aimPitch: 0, park: 0, spin: 0, near: false, brake: 0, admire: 0, hang: false, air: 1, dip: 0, whirl: 0, whirlT: 9 }); fly.wet = false; C.shake = C.side = C.p = C.q = 0; S.round = S.side = S.idle = 0; fly.anchor = fly.stage = fly.goal = null; upT = 0;``
+
+`fly.js` old: `` => { const a = 0.30 * ``
+`fly.js` new: `` => { const F = fly.front, M = F || MIDDLE, a = 0.30 * ``
+
+`fly.js` old: ``S.t * 0.13) + O.yaw, R = 12.8 ``
+`fly.js` new: ``S.t * 0.13) + (F ? 0 : O.yaw); R = 12.8 ``
+
+`fly.js` old: ``0.13) + O.yaw, R = 12.8 * ``
+`fly.js` new: ``0.13) + O.yaw, if (F) S.yaw = Math.PI - 0.62 - O.yaw; /* (before the village a finger turns the dragon, not the camera: that would fly through the houses) */ const R = 12.8 * ``
+
+`fly.js` old: ``, g = fly.floor(MIDDLE[0], MIDDLE[1]), ``
+`fly.js` new: ``, g = fly.floor(M[0], MIDDLE[1]), ``
+
+`fly.js` old: ``g = fly.floor(MIDDLE[0], MIDDLE[1]), k = ``
+`fly.js` new: ``g = fly.floor(MIDDLE[0], M[1]), k = ``
+
+`fly.js` old: ``MIDDLE[1]), k = [MIDDLE[0] - 0.8, g ``
+`fly.js` new: ``MIDDLE[1]), k = [M[0] - 0.8, g ``
+
+`fly.js` old: `` g + 2.35, MIDDLE[1]], pos = [k[0] ``
+`fly.js` new: `` g + 2.35, M[1]], pos = [k[0] ``
+
+`scene.js` old: ``S.mode === 'film') fly.stand(); back = ``
+`scene.js` new: ``S.mode === 'film') fly.stand(home); back = ``
+
+`start.js` old: ``return; } fly.stand(); T.state = ``
+`start.js` new: ``return; } fly.stand(true); T.state = ``
+
+`start.js` line gone: ``async function homeward() { const my = ++turning; await turn('home'); if (my !== turning) return; fly.stand(); fly.look(0, cssW() / cssH()); const t0 = secs(), was = T.scale === 0.1 ? 0 : T.scale; T.scale = 0.1; while (secs() - t0 < 4 && my === turning) { picture(0.02); land.pump(14); if (land.settled()) break; await breathe(); } T.scale = was; if (my !== turning) return; curtain(false); toTitle(true); }``
+
+`start.js` new line: ``const raise = async () => { for (let i = 0; i < 400 && fly.front; i++) { try { if (SPK.village.buildStep()) return; } catch (e) { SPK.notes.push('village at the title ' + e.message); return; } await breathe(); } };   // (the shapes of the village, before anybody sees it. Whatever goes wrong with them: the book opens all the same)``
+
+`start.js` new line: ``async function homeward() { const my = ++turning; await turn('home'); if (my !== turning) return; fly.stand(true); await raise(); if (my !== turning) return; fly.look(0, cssW() / cssH()); const t0 = secs(), was = T.scale === 0.1 ? 0 : T.scale; T.scale = 0.1; while (secs() - t0 < 4 && my === turning) { picture(0.02); land.pump(14); if (land.settled()) break; await breathe(); } T.scale = was; if (my !== turning) return; curtain(false); toTitle(true); }``
+
+`start.js` old: ``if (!todo.length && !relit && place === SPK.place ``
+`start.js` new: ``if (!todo.length && !relit && !fly.front && place === SPK.place ``
+
+`start.js` old: `` 0); fly.stand(); if (``
+`start.js` new: `` 0); fly.stand(n === 'home'); if (``
+
+`start.js` old: ``'room'; page = 'start'; stay();``
+`start.js` new: ``'room'; page = 'start'; if (fly.front) fly.stand(); stay();``
+
+`start.js` old: ``T.scale = was; fly.stand(); wait()``
+`start.js` new: ``T.scale = was; fly.stand(true); wait()``
+
+`start.js` old: ``story.furnish(); fly.stand(); size()``
+`start.js` new: ``story.furnish(); fly.stand(true); size()``
+
+`start.js` old: ``    if (tested)``
+`start.js` new: ``    await raise(); if (tested)``
+
 ## What it is measured against, and what nobody has tried yet
 Drawn without a graphics chip, against plain forest flight in the same run: 80 pieces 101 to 109 %, a completely full village (248 pieces) 101 to 124 %. Not tried on a real iPad: speed, sound, the two iPads over a real Wi-Fi. The residents' sentences have no recordings yet; the iPad's own voice reads them.
