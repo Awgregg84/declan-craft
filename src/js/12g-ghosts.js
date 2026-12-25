@@ -33,6 +33,11 @@ function ghostWelcome(game) {
     for (const id of [I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR]) if (!pl.inv.some(s => s && s.id === id)) { const left = pl.give(id, 1); if (left > 0) dropItem(game, pl.x, pl.y + 1, pl.z, id, 1); }
     ui.dirty = true;
     if (MP.role === 'guest') MP.sendSave();
+  } else if (game.mode === 'survival') {   // (lost one since? there is no making them, so there is a new one waiting whenever you come back)
+    const pl = game.player;
+    let got = 0;
+    for (const id of [I.PROTON_PACK, I.GHOST_TRAP, I.GHOST_DETECTOR]) if (!pl.inv.some(s => s && s.id === id) && !game.entities.some(e => e.type === 'item' && !e.removed && e.id === id) && pl.give(id, 1) === 0) got++;
+    if (got) { ui.dirty = true; if (MP.role === 'guest') MP.sendSave(); }
   }
 }
 
