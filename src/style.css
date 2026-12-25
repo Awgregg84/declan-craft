@@ -243,7 +243,7 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 .side-btns .btn { font-size: 15px; padding: 0.3em 0.7em; min-height: 40px; }
 .book { touch-action: pan-y; overscroll-behavior: contain; max-height: min(70vh, 520px); overflow-y: auto; max-width: calc(var(--s) * 5 + var(--s) * 0.56 + 12px); }
 .book .hint { max-width: calc(var(--s) * 5); }
-.book .hint.need { position: sticky; bottom: -2px; padding: 4px 0; background: var(--panel); color: #8a1f1f; font-weight: 600; }   /* (what is missing for the recipe you tapped: always in sight) */
+.book .hint.need { position: sticky; bottom: 0; z-index: 2; padding: 4px 0; box-shadow: 0 20px 0 var(--panel); background: var(--panel); color: #8a1f1f; font-weight: 600; }   /* (what is missing for the recipe you tapped: always in sight) */
 .book .grid { --cols: 5; }
 .search { font: inherit; font-size: 16px; padding: 6px 8px; border: 2px solid #000; background: #fff; color: #222; width: 100%; }
 .creative-grid { touch-action: pan-y; overscroll-behavior: contain; max-height: calc(var(--s) * 5.2); overflow-y: auto; overflow-x: hidden; padding-right: 4px; }
