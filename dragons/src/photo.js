@@ -41,13 +41,13 @@
     /* walk behind its back, and it turns with you: it never wants to miss the picture */
     const over = turnTo(S.yaw, yaw); if (Math.abs(over) > 1.75) S.yaw += (over - Math.sign(over) * 1.75) * (1 - Math.exp(-2.4 * dt));
   }
-  const tip = [0, 0, 0];   // (where the fire ends: near enough that all its colours are in the picture)
+  const TEAL = [0.25, 1.0, 0.85], EMBER = [1.0, 0.52, 0.18], tip = [0, 0, 0];   // (where the fire ends: near enough that all its colours are in the picture)
   /* the fire (or frost, or green drops, or light) for the picture: P.fire goes up and down with it */
   function breath(dt) {
     const go = P.pose === 'roar' && P.puff > 0 ? 1 : 0; P.puff = Math.max(0, (P.puff || 0) - dt); P.turned = ease(P.turned || 0, go, go ? 14 : 4, dt); const ready_ = go && (P.fire > 0.05 || P.aimed || P.puff < 1.15) ? 1 : 0; P.fire = ease(P.fire, ready_, ready_ ? 12 : 4, dt); const kind = SPK.story.GIFTS[S.tribe][0], me = SPK.me; if (P.fire < 0.05) return;
-    me.warm = kind === 'fire' ? P.fire : 0; if (kind === 'flash') { me.flash = P.fire * (0.7 + 0.3 * Math.sin(S.t * 11)); SPK.fx.glow([S.x, S.y + 1.8, S.z], 9, [0.25, 1.0, 0.85], 0.5 * me.flash); return; } if (!ready_) return;
+    me.warm = kind === 'fire' ? P.fire : 0; if (kind === 'flash') { me.flash = P.fire * (0.7 + 0.3 * Math.sin(S.t * 11)); SPK.fx.glow([S.x, S.y + 1.8, S.z], 9, SPK.gear ? SPK.gear.glow(me, TEAL) : TEAL, 0.5 * me.flash); return; } if (!ready_) return;
     const m = SPK.dragon.spot(me, 'mouth', mouth); if (fly.wet && kind !== 'venom') { if (SPK.deep.puff) SPK.deep.puff(m.p, m.f, dt, kind); } else { for (let k = 0; k < 3; k++) tip[k] = m.p[k] + m.f[k] * 8.4; SPK.fx.stream(kind, m.p, m.f, kind === 'venom' ? null : tip, dt, 1); }
-    if (kind === 'fire') { lens[0] = m.p[0] + m.f[0] * 4; lens[1] = m.p[1] + m.f[1] * 4; lens[2] = m.p[2] + m.f[2] * 4; SPK.light(lens, 24, [1.0, 0.52, 0.18], 1.2 * P.fire); }
+    if (kind === 'fire') { lens[0] = m.p[0] + m.f[0] * 4; lens[1] = m.p[1] + m.f[1] * 4; lens[2] = m.p[2] + m.f[2] * 4; SPK.light(lens, 24, SPK.gear ? SPK.gear.glow(me, EMBER) : EMBER, 1.2 * P.fire); }
   }
   function act(dt) {
     const q = POSES[P.pose], w = want(), k = P.in < 1 ? 5 : 6.5; for (const n of KEYS) Z[n] = ease(Z[n], n === 'cloud' && fly.wet ? 0 : w[n] || 0, k, dt); Z.mood = P.wow > 0 ? 'surprised' : q.mood; Z.k = ease(Z.k, P.wow > 0 ? 1 : q.k, 7, dt); P.wow = Math.max(0, (P.wow || 0) - dt);
