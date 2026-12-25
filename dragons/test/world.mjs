@@ -23,6 +23,6 @@ export function child(w, { react = 0.35, wild = 0.25, passive = false, seed = 1 
     q.push([notes.t, notes.arrow && notes.arrow.slice(), !!notes.pulse.power, !!notes.pulse.slow, notes.eyes]); while (q.length > 1 && q[1][0] <= notes.t - react) q.shift(); const [, arrow, power, slow] = q[0]; wob += (r() - 0.5) * 0.2; wob = clamp(wob, -wild, wild);
     if (passive) { I.x = I.y = 0; I.power = I.slow = I.flap = false; return; }
     if (arrow) { const dx = arrow[0] - S.x, dz = arrow[2] - S.z, d = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz); let t = (want - S.yaw) % 6.28319; if (t > Math.PI) t -= 6.28319; if (t < -Math.PI) t += 6.28319; I.x = clamp(-t * 1.6 + wob, -1, 1); I.y = clamp((arrow[1] + 3 - S.y) / Math.max(d, 20) * 1.6 + wob * 0.5, -1, 1); I.flap = d > 70 && Math.abs(t) < 0.5; } else { I.x = I.y = 0; I.flap = false; }
-    if (power) hold = 1.6; else hold -= w.dt; I.power = hold > 0 && !slow; I.slow = slow;
+    if (power) hold = 1.6; else hold -= w.dt; I.power = hold > 0 && !slow; I.slow = slow; if (notes.pulse.flap) I.flap = notes.t * 3 % 1 < 0.4;   // (the Flap button pulses: tap, tap)
   };
 }

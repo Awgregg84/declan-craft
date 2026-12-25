@@ -33,7 +33,7 @@ function bayModule() {
   /* open places without trees: where you start, the five great lamps, the three sea rocks. [x, z, how far] */
   const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14]];
   /* a lane through the wood on the island: no tree stands on it, and whoever flies there may fly low between the trunks (chapter 1) */
-  const LANE = [[-34, 163], [-52, 161], [-68, 171], [-86, 176], [-106, 176], [-126, 178], [-138, 190], [-136, 206], [-122, 216], [-104, 217], [-86, 211], [-69, 206], [-54, 198], [-42, 185], [-31, 170]], WIDE = 7.5;
+  const LANE = [[-38, 157], [-53, 160], [-68, 171], [-86, 176], [-106, 176], [-126, 178], [-138, 190], [-136, 206], [-122, 216], [-104, 217], [-86, 211], [-69, 206], [-54, 198], [-42, 187], [-31, 174], [-29, 163], [-38, 157]], WIDE = 9.5;
   const lane = (x, z) => { if (x > -20 || x < -152 || z < 148 || z > 232) return 99; let b = 1e9; for (let i = 0; i < LANE.length - 1; i++) { const p = LANE[i], q = LANE[i + 1], ux = q[0] - p[0], uz = q[1] - p[1], t = c01(((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz)), dx = x - p[0] - ux * t, dz = z - p[1] - uz * t; b = Math.min(b, dx * dx + dz * dz); } return Math.sqrt(b); };
   const open = (x, z) => { let o = 0; for (const c of CLEAR) { const d = Math.hypot(x - c[0], z - c[1]); if (d < c[2]) o = Math.max(o, 1 - sst(c[2] * 0.6, c[2], d)); } return Math.max(o, 1 - sst(WIDE * 0.8, WIDE * 1.5, lane(x, z))); };
   /* ---- the deep in the south: a reef, a canyon that winds down through it, and a wide dark basin with the sunken lamp at its bottom. Only south of z = 175: not one block north of it is touched ---- */
