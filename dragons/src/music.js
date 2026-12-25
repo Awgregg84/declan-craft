@@ -45,7 +45,7 @@
   let want = '', asked = false, soon = '', bus = null, X = null, decks = [], hitAt = 0, resting = false, pausing = false, keep = null, on = true, watch = 0, low = 0, depth = 0.35, cross = 2.6, since = 0, great = -99;
   let big = false, full = null, lively = 0, turned = 0, still = false; const mark = {}, shown = () => (PIECES[want] && PIECES[want].as) || want;   // (big: the whole orchestra is wanted; mark: where a piece goes on when it is taken up again)
   /* the instrument is shared with sound.js; when Safari took it away and a new one was made, everything is built again */
-  function wire() { const s = SPK.sound && SPK.sound.share ? SPK.sound.share() : null; if (!s) return false; if (s.X !== X) { if (decks.length && !keep) keep = where(); decks = []; X = s.X; bus = X.createGain(); bus.gain.value = 0; bus.connect(s.out); watch = 0; low = 0; } return true; }
+  function wire() { const s = SPK.sound && SPK.sound.share ? SPK.sound.share(true) : null; if (!s) return false; if (s.X !== X) { if (decks.length && !keep) keep = where(); decks = []; X = s.X; bus = X.createGain(); bus.gain.value = 0; bus.connect(s.out); watch = 0; low = 0; } return true; }
   const head = p => (p.go && p.from !== undefined ? p.go[0] - p.from : 0), where = () => { const d = decks[decks.length - 1]; return d && !d.gone ? { name: d.name, at: Math.max(0, d.pos() - d.intro + head(PIECES[d.name])) } : null; };
   function start(name, buf, at, fade, when) {   // at: seconds into the piece. when: at which moment of the instrument's clock
     const p = PIECES[name], t = when || X.currentTime + 0.02, out = X.createGain(), s = X.createBufferSource(), r = p.go || p.once, intro = head(p), len = r[1] - r[0], d = { name, file: p.file, src: s, out, gone: 0, over: 0, t, at, intro };

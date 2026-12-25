@@ -1559,7 +1559,7 @@
   function chest(i) { if (!ui) return; open_ = i; for (const c of chests) { c.run.hidden = c.i !== i; c.tab.classList.toggle('open', c.i === i); } slide(chests[i], chests[i].x); }
   function select(k) { sel = k; for (const c of chests) for (const b of c.cells) { b.classList.toggle('sel', b.kind === k); if (k) b.classList.remove('fresh'); } }
   let hourShown = '';
-  function marks() { marksDue = false; if (!ui) return; if (refill) { refill = false; for (const c of chests) fill(c); } ui.undo.classList.toggle('none', !V.past.length); ui.present.hidden = !due() || gift.t >= 0 || busy(); ui.shelf.hidden = !!V.guest; const h = SPK.sky.name; ui.hour.hidden = !plainHour(h); if (h !== hourShown) { hourShown = h; if (plainHour(h)) ui.hour.innerHTML = pic(I[h]()); } }
+  function marks() { marksDue = false; if (!ui) return; if (refill) { refill = false; for (const c of chests) fill(c); } ui.undo.classList.toggle('none', !V.past.length); ui.present.hidden = !due() || gift.t >= 0 || busy(); ui.shelf.hidden = !!V.guest || !V.state().s.some((r, i) => i !== V.state().at && r.length); const h = SPK.sky.name; ui.hour.hidden = !plainHour(h); if (h !== hourShown) { hourShown = h; if (plainHour(h)) ui.hour.innerHTML = pic(I[h]()); } }
   /* a village as a little map, seen from where the camera stands at first: the water, a house for every home, a dot for everything else */
   const DOT = { home: '#f0694e', light: '#ffd45c', way: '#b9793a', garden: '#ff7fae', fun: '#3f9ae0', land: '#5f9440' }; let sea = null;
   const onMap = (dx, dz) => { const c = Math.cos(HOME), s = Math.sin(HOME), k = 27 / V.R; return [(32 + (dx * c - dz * s) * k).toFixed(1), (32 + (dx * s + dz * c) * k).toFixed(1)]; };
@@ -1754,7 +1754,7 @@
       if (u >= 1) { say_('land', { loud: 0.6 }); burst('dust', q.x, y + 0.2, q.z, { size: 1.3, n: 9 }); if (q.n === 11) speak('', 'For you! From the moon!'); else speak(WHO[q.n], q.old ? 'Look what I have found!' : 'I live here now!');   /* (old: it has been living here already, because of a pond or a bed it loves) */ step('ready'); }
     } else if (q.step === 'ready') {
       /* it wobbles, a little more as time goes by, and hops now and then: it wants to be opened. It never opens by itself */
-      const w = q.t % 1.7, k = sst(0, 0.15, w) * sst(0.95, 0.5, w), m = 0.10 + 0.10 * sst(4, 14, q.t) + 0.2 * q.tried; q.tried = Math.max(0, q.tried - dt); showParcel(true); parcel.tx = k * m * Math.sin(q.t * 21); parcel.tz = k * m * 0.6 * Math.sin(q.t * 17); parcel.y = V.floor(q.x, q.z) + (q.t > 8 ? 0.7 * Math.max(0, Math.sin(w * 7)) * sst(0.9, 0.4, w) : 0); parcel.size = 1 + 0.05 * k; if (q.mine && q.t - dt < 12 && q.t >= 12) say_('tickle', { n: 2 });
+      const w = q.t % 1.7, k = sst(0, 0.15, w) * sst(0.95, 0.5, w), m = 0.10 + 0.10 * sst(4, 14, q.t) + 0.2 * q.tried; q.tried = Math.max(0, q.tried - dt); showParcel(true); parcel.tx = k * m * Math.sin(q.t * 21); parcel.tz = k * m * 0.6 * Math.sin(q.t * 17); parcel.y = V.floor(q.x, q.z) + (q.t > 8 ? 0.7 * Math.max(0, Math.sin(w * 7)) * sst(0.9, 0.4, w) : 0); parcel.size = 1 + 0.05 * k; if (q.mine && Math.floor(q.t / 3.4) > Math.floor((q.t - dt) / 3.4)) say_('mask', { n: 1, loud: 0.4 });
     } else if (q.step === 'hang') { if (q.mine && !H.carried && !V.ghost) loose(q.gx === undefined ? q.x : q.gx, q.gz === undefined ? q.z : q.gz); }
     else if (q.step === 'cheer' && q.t > (q.mine && left > 0 && waiting().length ? 2.2 : 1.7)) { const mine = q.mine; step('end'); sc = null; signs(null); V.tell('look', null, false); if (mine) { veil(false); if (!(left > 0 && waiting().length)) finish(); } return; }
     if (q.mine) signs(q);
@@ -1772,11 +1772,11 @@
   home.let = (f, keep) => {
     if (!sc || !sc.mine || sc.step !== 'hang') return; const s = f.ok ? null : H.spot(f), x = f.ok ? f.rx : s ? s[0] : sc.x, z = f.ok ? f.rz : s ? s[2] : sc.z; if (!keep || (sc.asked++ === 0 && f.t < 0.55 && Math.hypot(f.x - f.x0, f.y - f.y0) < 30)) { loose(x, z); return; }
     const n = sc.n, there = V.all.find(q => q.k === sc.k), p = there || V.add(sc.k, x, z, { c: 0, s: 2, gift: true }); if (there) V.move(there, x, z);   /* (it stands here already, because a friend has put its own down: then this is that one) */ if (!p) { loose(sc.x, sc.z); return; } const q = V.state(); q.o = had() | 1 << n; q.h = 1; V.save(); left--; brought++;   // (the present and that it has come are written down in the same moment)
-    H.celebrate(p); say_('crowdcheer', { loud: 0.4 }); H.joy(1.6); call('settle'); call('cheer'); step('cheer');
+    H.celebrate(p); say_('hug', { loud: 0.9 }); H.joy(1.6); call('settle'); call('cheer'); step('cheer');
   };
 
   /* ---------- the golden button: where the story goes on ---------- */
-  const next = () => { for (let n = 1; n < 7; n++) if (!done(n) && (n < 3 || SPK.chapters[n])) return n; return 0; };
+  const next = () => { if (SPK.book && SPK.book.next) return SPK.book.next(); for (let n = 1; n < 7; n++) if (!done(n) && (n < 3 || SPK.chapters[n])) return n; return 0; };   /* (book.next knows best: also which long chapters are still new to a child that has finished the short ones) */
   home.next = () => { const n = next(); if (n) SPK.ui.chapter(n); else if (T().toTitle) T().toTitle(); };
   let ui = null; const NEXT = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fff6d8" stroke="#a8660f" stroke-width="3"/><path d="M18 13L37 24L18 35Z" fill="#5b3206"/></svg>', BOOK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13C18 8 10 8 4 10V38C10 36 18 36 24 41C30 36 38 36 44 38V10C38 8 30 8 24 13Z" fill="#fffaf0" stroke="#7a4408" stroke-width="3" stroke-linejoin="round"/><path d="M24 13V41" stroke="#7a4408" stroke-width="3"/></svg>', HOUSE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 24V43H38V24" fill="#fff0c8" stroke="#6b3a12" stroke-width="3" stroke-linejoin="round"/><path d="M4 26L24 7L44 26" fill="none" stroke="#d0432c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 40C17 35 15 32 15 29C15 26 17 24.500 19.500 24.500C21.500 24.500 23 25.500 24 27.500C25 25.500 26.500 24.500 28.500 24.500C31 24.500 33 26 33 29C33 32 31 35 24 40Z" fill="#e8436a"/></svg>';
   const CSS = `body.vhome #vtray, body.vhome #vl .side, body.vhome #vfly, body.vhome #vring, body.vgo #vfly { display: none !important; }
@@ -1799,7 +1799,7 @@ body.vway #vfly { background: radial-gradient(circle at 50% 28%, #2f6b89, #12303
   /* ---------- the end card of a chapter: while a parcel waits, its golden button leads home ---------- */
   const card = () => (doc ? doc.getElementById('card') : null), homeward = () => (two().on && !two().host ? hostWaits : waiting().length > 0);
   const only = yes => { const c = card(); if (c) c.classList.toggle('vgoing', yes); };   // (while "Home!" is there it is the only golden one)
-  V.card = function (buttons) { const w = SPK.story.which; only(false); if (!STORY.includes(w) || !done(w)) return buttons; style(); if (two().on) V.out(two().host ? { q: 'w', w: waiting().length ? 1 : 0 } : { q: 'w', a: 1 }); if (!homeward()) return buttons; only(true); return [['m' + V.N, 'Home!']].concat(buttons); };
+  V.card = function (buttons) { const w = SPK.story.which; only(false); if (!STORY.includes(w) || !done(w)) return buttons; style(); if (two().on) V.out(two().host ? { q: 'w', w: waiting().length ? 1 : 0 } : { q: 'w', a: 1 }); if (!homeward()) return buttons; only(true); return [['m' + V.N, 'Home!']].concat(buttons.filter(b => b[0] !== 'on')); };
   function late() { const c = card(), row = c && !c.hidden ? c.querySelector('.row') : null; if (!row || T().state !== 'card' || !STORY.includes(SPK.story.which) || row.querySelector('[data-do="m' + V.N + '"]')) return; const b = doc.createElement('button'); b.dataset.do = 'm' + V.N; b.innerHTML = SPK.book.button('m' + V.N, 'Home!'); row.prepend(b); only(true); }   // (the friend's iPad says a moment later that a parcel waits there)
   home.icon = HOUSE;
 
@@ -2509,7 +2509,7 @@ body.vway #vfly { background: radial-gradient(circle at 50% 28%, #2f6b89, #12303
       let n = 0; for (const p of l) { const r = V.kinds[p.k].r * V.SIZES[p.s], dx = Math.abs(p.x - x), d = z - p.z; if (d < r + 5 && d > -18 - r && dx < r + (d > -r - 4 ? 6.5 : 4.5)) { n = 0; break; } if (d > 0 && dx < 6 + d * 0.6) n += (r + 1) / (12 + d) * (dx < d * 0.35 ? 1 : 0.3); } if (n > best) { best = n; at = [x, z]; } }
     return at;
   };
-  const X = { id: 'build', name: 'Build a village', line: 'Build a village for the dragons', n: V.N, badge: () => { let n = 0; try { n = V.guest ? 0 : V.all.length; } catch (e) { /* none */ } return n ? String(n) : ''; }, get art() { return V.art ? V.art() : ''; },
+  const X = { id: 'build', name: 'Build a village', line: 'Build a village for the dragons', n: V.N, badge: () => { let n = 0, w = 0; try { w = V.home.waiting().length; n = V.guest ? 0 : V.all.length; } catch (e) { /* none */ } return w ? '\u{1F381}' : n ? String(n) : ''; }, get art() { return V.art ? V.art() : ''; },
     step, ready: safe(dt => { if (V.here()) V.ready(dt); else V.asleep(); }, 'ready'), draw: safe(wet => { if (V.here()) V.draw(wet); }, 'draw', tidy), cast: safe(() => { if (V.here()) V.draw(false); }, 'cast', tidy), clear: safe(wet => { if (V.here()) V.clearDraw(wet); }, 'clear', tidy), news: safe(m => { if (V.news) V.news(m); }, 'news') };
   (SPK.extras || (SPK.extras = [])).push(X);
 })();
