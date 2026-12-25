@@ -659,7 +659,8 @@ class Player {
       if (BLOCKS[t.id].replaceable && !LIQUID[t.id]) { px = t.x; py = t.y; pz = t.z; }
       const cur = world.getBlock(px, py, pz);
       if (py < 0 || py >= WH || cur === B.UNLOADED || !(cur === B.AIR || BLOCKS[cur].replaceable)) return false;
-      const data = t.face === 2 ? Math.round(this.yaw / (Math.PI / 8)) & 15 : 16 + FRONT_FACE.indexOf(t.face);
+      const onTop = t.face === 2 || (BLOCKS[t.id].replaceable && !LIQUID[t.id]);   // (in place of tall grass, it stands)
+      const data = onTop ? Math.round(this.yaw / (Math.PI / 8)) & 15 : 16 + FRONT_FACE.indexOf(t.face);
       if (!world.canStay(px, py, pz, hid, data)) return false;
       world.setBlock(px, py, pz, hid, data, true);
       sfx('place_wood', px + 0.5, py + 0.5, pz + 0.5);
