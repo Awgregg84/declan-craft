@@ -17,7 +17,7 @@ let fails = 0; const check = (name, ok, info) => { if (!ok) fails++; console.log
   await p.waitForFunction(() => typeof BOOT !== 'undefined' && BOOT.ok, null, { timeout: 60000 });
   const E = (fn, arg) => p.evaluate(fn, arg);
   const waitFor = (fn, ms, arg) => p.waitForFunction(fn, arg, { timeout: ms, polling: 250 }).then(() => true, () => false);
-  await E(() => { game.settings.animals = true; game.startWorld('valley', 'survival', true); });
+  await E(() => { window.questTalk = () => false; game.settings.animals = true; game.startWorld('valley', 'survival', true); });
   await waitFor(() => game.state === 'playing', 90000);
   // 1. a village a short walk from spawn
   const v = await E(() => { const s = game.worldSpawn, f = game.gen.findVillage('valley', game.seed, s[0], s[2], []); return f && { x: f[0], y: f[1], z: f[2], dist: Math.round(Math.hypot(f[0] - s[0], f[2] - s[2])) }; });
@@ -34,7 +34,7 @@ let fails = 0; const check = (name, ok, info) => { if (!ok) fails++; console.log
       const b = w.getBlock(x, y, z);
       if (b === B.DOOR) c.door++; else if (b === B.BED) c.bed++; else if (b === B.WATER) c.water++; else if (b === B.GRAVEL) c.gravel++; else if (b === B.TORCH) c.torch++; else if (b === B.GLASS) c.glass++;
     }
-    const vs = game.entities.filter(e => e.type === 'villager');
+    const vs = game.entities.filter(e => e.type === 'villager' && e.prof !== 'carnie' && e.prof !== 'shopkeeper');   // (the carnival's people and the shopkeeper have tests of their own)
     return { blocks: c, villagers: vs.length, profs: vs.map(e => e.prof), homes: vs.map(e => e.village) };
   }, v);
   check('village has a well, houses with doors and beds, paths and lights', vill.blocks.door >= 4 && vill.blocks.bed >= 1 && vill.blocks.water >= 4 && vill.blocks.gravel >= 20 && vill.blocks.torch >= 4 && vill.blocks.glass >= 4, vill.blocks);

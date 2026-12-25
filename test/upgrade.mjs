@@ -64,7 +64,7 @@ const KEY = 'declancraft:v1:world:valley';
       if (b === B.DOOR) c.door++; else if (b === B.BED) c.bed++; else if (b === B.GRAVEL) c.gravel++;
     }
     const next = game.gen.findVillage('valley', game.seed, 0.5, 0.5, w.villageBlock);
-    return { gold, planks, village: c, blocked: w.villageBlock.slice(), villagers: game.entities.filter(e => e.type === 'villager').length, next };
+    return { gold, planks, village: c, blocked: w.villageBlock.slice(), villagers: game.entities.filter(e => e.type === 'villager' && e.prof !== 'carnie').length /* (the carnival has people of its own) */, next };
   }, v);
   check('the build is untouched', after.gold === 4 && after.planks === 5, after);
   check('no village is dropped on top of it', after.village.door === 0 && after.village.bed === 0 && after.villagers === 0 && after.blocked.length >= 1, after);
