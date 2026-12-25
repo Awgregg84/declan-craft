@@ -227,7 +227,7 @@ class Player {
       this.airT += dt;
       if (this.airT > 1.5 * (1 + enchLvl(this.inv[ARMOR_INV], 'respiration'))) { this.airT = 0; if (this.air > 0) this.air--; else this.damage(2, space ? 'space' : 'drown'); }
       if (this.air <= 3 && !space) snorkShareAir(game, this);   // (a Snork close by gives you some of its air)
-      if (space && !this.toldSpace) { this.toldSpace = true; toast('There is no air on the Moon! Put on your space helmet, or get back in the rocket.', 4); }
+      if (space && !this.toldSpace) { this.toldSpace = true; toast('There is no air on ' + (PLANETS[game.dim] || PLANETS.mars).name + '! Put on your space helmet, or get back in the rocket.', 4); }
     } else { this.airT = 0; if (this.air < 10) { this.regAirT = (this.regAirT || 0) + dt; if (this.regAirT > 0.2) { this.regAirT = 0; this.air++; } } }
     const diff = difficulty();
     const moving = Math.hypot(this.vx, this.vz) > 0.5;
