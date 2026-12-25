@@ -12,9 +12,9 @@ const laserPrey = m => { const d = MOB_DEFS[m.type]; return !!d && !d.robot && !
 function laserTrace(game, ox, oy, oz, dx, dy, dz, skip) {
   const hit = raycast(game.world, ox, oy, oz, dx, dy, dz, LASER_RANGE, true);
   let t = hit ? hit.t : LASER_RANGE, mob = null;
-  for (const e of game.entities) {
+  for (const e of game.entities) {   // (e.w is half its width)
     if (!e.mob || e.dead || e.removed || e === skip) continue;
-    const hw = (e.w || 0.6) / 2 + 0.1, tb = rayBox(ox, oy, oz, dx, dy, dz, e.x - hw, e.y, e.z - hw, e.x + hw, e.y + (e.h || 1.8), e.z + hw);
+    const hw = (e.w || 0.3) + 0.1, tb = rayBox(ox, oy, oz, dx, dy, dz, e.x - hw, e.y, e.z - hw, e.x + hw, e.y + (e.h || 1.8), e.z + hw);
     if (tb >= 0 && tb < t) { t = tb; mob = e; }
   }
   return { t, mob, blk: !mob && hit ? hit : null, x: ox + dx * t, y: oy + dy * t, z: oz + dz * t };
