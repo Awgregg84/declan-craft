@@ -56,7 +56,7 @@
   let idle = 0; function hold(dt, w, y, k, free) {
     const j = Math.min(w.n - 1, A.i + 3), i = Math.max(0, j - 3), dx = w.X[j] - w.X[i], dz = w.Z[j] - w.Z[i], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, off = (S.x - w.X[A.i]) * nx + (S.z - w.Z[A.i]) * nz; A.off = off; if (S.mode !== 'fly') return; const I = fly.input;
     const far_ = Math.abs(off) - free, v = far_ > 0 ? Math.min(9, far_ * 1.4) * k * -Math.sign(off) : 0; A.push = ease(A.push || 0, v, 4, dt); S.x += nx * A.push * dt; S.z += nz * A.push * dt; const dy = y - S.y, h = Math.abs(dy) > 1.5 ? clamp((dy - Math.sign(dy) * 1.5) * 1.1, -8, 8) * k : 0; A.lift = ease(A.lift || 0, h, 4, dt); S.y = Math.max(S.y + A.lift * dt, fly.floor(S.x, S.z) + 0.8);
-    idle = Math.hypot(I.x, I.y) < 0.12 ? idle + dt : 0; if (idle > (kit.brave ? 5 : 0.8)) { const m = Math.min(w.n - 1, A.i + 15), to = turnTo(S.yaw, Math.atan2(S.x - w.X[m], S.z - w.Z[m])); S.turn += (clamp(-to * 1.7, -1, 1) - S.turn) * (1 - Math.exp(-11 * dt)); }
+    idle = A.sn ? 9 : Math.hypot(I.x, I.y) < 0.12 ? idle + dt : 0; if (idle > (kit.brave ? 5 : 0.8)) { const m = Math.min(w.n - 1, A.i + 15), to = turnTo(S.yaw, Math.atan2(S.x - w.X[m], S.z - w.Z[m])); S.turn += (clamp(-to * 1.7, -1, 1) - S.turn) * (1 - Math.exp(-11 * dt)); }
   }
   /* the lights that show the way: they lie on it */
   const PTS = Array.from({ length: 9 }, () => [0, 0, 0]), goalAt = [0, 0, 0]; function lead(w, y) {
@@ -73,20 +73,20 @@
   const JOKE = { fish: ['He has a fish in his lamp!', 'Hello, fish.'], gull: ['A gull on his nose!', 'Shoo! Shoo!'] };
   const flight = acts.add(2, { id: 'flight',
     start() {
-      kit.reach(2); home.tumbles = 0; home.lit = false; round = 0; idle = 0; tn = 0; tt = 0; wob = 9; const f = 9, w = way([[S.x, S.y, S.z], [S.x - Math.sin(S.yaw) * f, S.y, S.z - Math.cos(S.yaw) * f], ...ROUTE]);
+      kit.reach(2); home.tumbles = 0; home.lit = false; round = 0; idle = 0; tn = 0; tt = 0; wob = 9; fishAt.t = 0; const f = 9, w = way([[S.x, S.y, S.z], [S.x - Math.sin(S.yaw) * f, S.y, S.z - Math.cos(S.yaw) * f], ...ROUTE]);
       A = { w, i: 0, t: 0, gates: [['fall', FALL[0], FALL[1]], ['arch', ARCH.at[0], ARCH.at[2]], ['trunks', TRUNKS.at[0], TRUNKS.at[2]]].map(([k, x, z]) => ({ k, i: near(w, x, z, 0, w.n), done: false })), gap: 2.1, next: kit.brave ? 1 : 1.5, turn: 0, joke: '', film: false, done: false, wait: 0, calm: 0, hop: 0, spark: 0 };
       wake(); fly.dive = false; fly.anchor = fly.stage = null; S.aim = null; S.near = false; kit.ui.marks(null); kit.ui.eyes(null); kit.murk(0.25, 0.4); SPK.music.play('battle'); sound.play('horn', { at: K[0].from }); sound.play('takeoff', { at: K[1].from }); kit.ui.pulse('power', false);
     },
     step(dt, t) {
       A.t = t; const w = A.w, brave = kit.brave, at = s => t > s && t - dt <= s; trace(dt); if (H.crumb.at === 'net') H.hop('me'); if (at(3.0)) once('mother', 'Bramble', 'Mother says: catch them!'); if (at(6.4) && brave) kit.ui.say('Keep out of their light!', 3600);
-      crumb(dt, !A.joke || A.joke === 'stuck'); pal(dt); wobble(dt); if (A.film) { for (const k of K) if (!k.film) chase(k, dt); return; }
+      crumb(dt, A.sn ? A.sn.spit > 0 : !A.joke || A.joke === 'stuck'); pal(dt); wobble(dt); if (A.film) { for (const k of K) if (!k.film) chase(k, dt); return; }
       A.i = near(w, S.x, S.z, A.i, A.i + 26); if ((A.look = (A.look || 0) - dt) < 0) { A.look = 0.7; const j = near(w, S.x, S.z, A.i, Math.min(w.n, A.i + 110)); if (j > A.i + 26 && Math.hypot(w.X[j] - S.x, w.Z[j] - S.z) < 9) A.i = j; }   // (a short cut is allowed)
-      const g = A.gates.find(q => !q.done), to = g ? g.i - A.i : 99, close = sst(34, 16, to), y = L + (g && A.i < 40 ? 0 : 0) + (A.i < 40 ? 6 * (1 - A.i / 40) : 0); hold(dt, w, y, brave ? 0.55 * close : 0.7 + 0.8 * close, brave ? 3 : 5 - 3.4 * close); rock(ARCH, dt); rock(TRUNKS, dt);
-      if (S.mode === 'fly' || S.mode === 'tumble') lead(w, y); if (g && A.i >= g.i + 2) { g.done = true; passed(g.k); }
+      const g = A.gates.find(q => !q.done), to = g ? g.i - A.i : 99, close = sst(34, 16, to), y = L + (g && A.i < 40 ? 0 : 0) + (A.i < 40 ? 6 * (1 - A.i / 40) : 0); hold(dt, w, y, A.sn ? 1.2 : brave ? 0.55 * close : 0.7 + 0.8 * close, brave ? 3 : 5 - 3.4 * close); rock(ARCH, dt); rock(TRUNKS, dt);
+      if ((S.mode === 'fly' || S.mode === 'tumble') && !A.sn) lead(w, y); if (g && A.i >= g.i + 2) { g.done = true; passed(g.k); }
       light(dt); for (const k of K) chase(k, dt); joking(dt); swap(dt);
-      if ((A.i >= w.n - 8 && !A.joke || A.i >= w.n - 1) && !A.done) { A.done = true; kit.tell({ k: 'end' }); } if (A.done) { A.wait += dt; if (!kit.mate || A.theirs || A.wait > 7) kit.actDone(); } else if (t > 130) kit.actDone();   // (somebody who flies wherever it likes: the story goes on all the same)
+      if ((A.i >= w.n - 8 && !A.joke || A.i >= w.n - 1) && !A.done) { A.done = true; kit.tell({ k: 'end' }); } if (A.done) { A.wait += dt; if (!kit.mate || A.theirs || A.wait > 16) kit.actDone(); } else if (t > 130) kit.actDone();   // (somebody who flies wherever it likes: the story goes on all the same)
     },
-    stop() { if (A && !home.lit && kit.brave) kit.feat(); tidy(); },
+    stop() { if (A && A.film) SPK.scene.stop(); if (A && !home.lit && kit.brave && A.i > A.w.n * 0.8) kit.feat(); tidy(); },
     share: () => ({ c: (H.crumb.on === 'mate') === two.host ? 1 : 0, b: S.breath > 0 ? 1 : 0 }),   // (c: 0 Crumb rides with the host, 1 with the guest)
     heard(v) { const b = H.crumb; if (!v || !b) return; const on = (v.c === 1) === two.host ? 'mate' : 'me'; if (!two.host && b.on !== on && b.at !== 'hop') H.hop(on); if (b.at === 'net') H.hop(on); },
     news(m) { if (m.k === 'end') A.theirs = true; else if (m.k === 'beam' && !mine()) A.help = 2.2; else if (m.k === 'hop' && H.crumb.at !== 'hop') H.hop((m.c === 1) === two.host ? 'mate' : 'me'); },
@@ -94,6 +94,7 @@
 
   /* a narrow place is behind you */
   function passed(k) {
+    if (A.sn) melted();
     q0[0] = S.x; q0[1] = S.y + 1.5; q0[2] = S.z; fx.burst('star', q0, { size: 1.2, n: 12 }); sound.play('chime', { n: k === 'fall' ? 1 : k === 'arch' ? 2 : 3 });
     if (k === 'fall') { if (Math.hypot(S.x - FALL[0], S.z - FALL[1]) < 13 && S.y < SEA + 22) { fx.burst('splash', q0, { size: 2.4, n: 26 }); fx.burst('steam', q0, { size: 2, n: 8 }); sound.play('splash', { at: q0 }); } squeak(3); H.crumb.glad = 1.5; A.joke = 'wait'; A.jt = 0; A.which = 'fish'; } else if (k === 'arch') stuck(); else { A.joke = 'wait'; A.jt = 0; A.which = 'gull'; }
   }
@@ -116,7 +117,7 @@
     if (lit) { q0[0] = S.x; q0[1] = S.y + 4; q0[2] = S.z; SPK.light(q0, 16, by.col, 1.2); }
     if (A.lit > (brave ? 0.85 : 0.5)) { A.lit = 0; A.calm = brave ? 5 : 6; q0[0] = S.x; q0[1] = S.y + 1.5; q0[2] = S.z; up3[0] = by.dir[0]; up3[1] = 0.1; up3[2] = by.dir[2]; fx.burst('wind', q0, { size: 1.5, dir: up3 }); sound.play('gust', { at: by.from }); by.jaw = 1; fly.cam.shake = 0.5; if (brave) { oops('beam'); sound.play('tumble'); q1[0] = S.x + by.dir[0] * 9 + Math.cos(S.yaw) * 3; q1[1] = S.y; q1[2] = S.z + by.dir[2] * 9; fly.tumble(by.from); A.gap = 2.1; } whee(); }
     const rain = S.tribe === 'rain', soon = !brave && K.some(k => k.sweep > 0.7) && !A.joke; kit.ui.pulse('slow', !!(rain && soon && mine())); if (hid && !A.joke) { if ((A.gone = (A.gone || 0) + dt) > 0.7 && !A.lost) { A.lost = true; once('where', 'Bramble', 'Where did they go?'); once('who', 'Thud', 'Who?'); } } else A.gone = 0;
-    A.gap = clamp(A.gap + dt * (brave ? (S.speed > 19 ? 0.35 : -0.08) : 0), 1.0, 2.2); kit.ui.pulse('flap', brave && A.gap < 1.25 && S.speed < 18); const c = kit.mate && !mine() && A.help > 0; kit.ui.pulse('power', !!((c || (!brave && A.can)) && S.breath === 0));
+    A.gap = clamp(A.gap + dt * (brave ? (S.speed > 19 ? 0.35 : -0.08) : 0), 1.0, 2.2); kit.ui.pulse('flap', brave && A.gap < 1.25 && S.speed < 18); const c = kit.mate && !mine() && A.help > 0; kit.ui.pulse('power', !!((c || ((!brave || A.sn) && A.can)) && S.breath === 0));
   }
 
   /* how a guard flies: behind you; past you and backwards in front of you (while something funny happens to it); or it falls back again */
@@ -127,8 +128,9 @@
       const dx = q1[0] - q0[0], dz = q1[2] - q0[2], n = Math.hypot(dx, dz) || 1, w = 6 * side; ox = q0[0] - dz / n * w; oz = q0[2] + dx / n * w; oy = q0[1] + 5.5 + 1.2 * Math.sin(k.t * 1.3 + k.i * 2); const d = Math.hypot(p.x - S.x, p.z - S.z); top = d > 45 ? 40 : 28; p.look = 0.12 * Math.sin(k.t * 2.1 + k.i); k.mood = 'cross'; k.yaw = p.yaw;
     } else if (k.mode === 'over') { const f = 13 + 0.8 * S.speed; ox = S.x - s * f + c * side * 5.8; oz = S.z - c * f - s * side * 5.8; oy = S.y + 4.2 + 0.7 * Math.sin(k.t * 2.3 + k.i * 2); top = 44; kk = 3.2; }
     else if (k.mode === 'drop') { ox = S.x + s * 26 + c * side * 17; oz = S.z + c * 26 - s * side * 17; oy = S.y + 11; top = 24; if ((p.x - S.x) * s + (p.z - S.z) * c > 12 || k.t > 5) { k.mode = 'chase'; k.t = 0; } }
+    else if (k.mode === 'snow') { const f = 9.5 - 0.8 * S.speed, bump_ = A.sn ? A.sn.crash : 0, x = side * lerp(5.6, 1.7, bump_) + (kit.brave && A.sn ? 6.5 * Math.sin(A.sn.t * 1.15) * (1 - bump_) : 0); ox = S.x + s * f + c * x; oz = S.z + c * f - s * x; oy = S.y + 2.6 + 0.7 * Math.sin(k.t * 2.1 + k.i * 2); top = 44; kk = 3.2; k.sweep = 0; k.astray = 0; k.mood = 'cross'; }
     else if (k.mode === 'plug') { ox = p.x; oy = p.y; oz = p.z; if (k.t > 2.2) { k.mode = 'chase'; k.t = 0; boing([p.x, p.y, p.z]); } }
-    const y0 = p.yaw; kit.steer(p, ox, oy, oz, top, kk, dt); if (k.mode === 'over' || k.back > 0.01) { const ahead = -(p.x - S.x) * s - (p.z - S.z) * c; k.back = ease(k.back, k.mode === 'over' && ahead > 6 ? 1 : 0, 4, dt); const to = turnTo(y0, Math.atan2(p.x - SPK.cam[0], p.z - SPK.cam[2]) + 0.12 * Math.sin(k.t * 1.7 + k.i)); p.yaw = y0 + (k.back > 0.02 && k.mode === 'over' ? to * (1 - Math.exp(-6 * dt)) : turnTo(y0, p.yaw)); p.pitch = lerp(p.pitch, 0.34, k.back); p.roll *= 1 - 0.7 * k.back; p.turn *= 1 - k.back; p.glide *= 1 - k.back; k.ahead = ahead; }
+    const y0 = p.yaw; kit.steer(p, ox, oy, oz, top, kk, dt); H.offLens(p, 11); if (k.mode === 'over' || k.back > 0.01) { const ahead = -(p.x - S.x) * s - (p.z - S.z) * c; k.back = ease(k.back, k.mode === 'over' && ahead > 6 ? 1 : 0, 4, dt); const to = turnTo(y0, Math.atan2(p.x - SPK.cam[0], p.z - SPK.cam[2]) + 0.12 * Math.sin(k.t * 1.7 + k.i)); p.yaw = y0 + (k.back > 0.02 && k.mode === 'over' ? to * (1 - Math.exp(-6 * dt)) : turnTo(y0, p.yaw)); p.pitch = lerp(p.pitch, 0.34, k.back); p.roll *= 1 - 0.7 * k.back; p.turn *= 1 - k.back; p.glide *= 1 - k.back; k.ahead = ahead; }
     if (k.daze > 0) { p.spin = k.how === 'flash' || k.how === 'mud' ? (p.spin + dt * 7 * side) % (PI * 2) : 0.12 * Math.sin(k.t * 30); } else p.spin = ease(p.spin, 0, 6, dt);
     aim(k, dt); show(k, dt); if (k.mode === 'over') extras_(k);
   }
@@ -137,23 +139,50 @@
     const c = Math.cos(S.yaw), s = Math.sin(S.yaw); k.sweep = Math.max(0, k.sweep - dt); let x, z, y = SEA, quick = 5; k.len = 46;
     if (k.astray > 0 && k.who) { x = k.who.x; z = k.who.z; y = k.who.y + 1; quick = 6; k.len = clamp(Math.hypot(x - k.p.x, z - k.p.z) + 6, 12, 60); }
     else if (k.mode === 'over') { x = S.x + 7 * Math.sin(k.t * 1.9 + k.i * 2) * c; z = S.z - 7 * Math.sin(k.t * 1.9 + k.i * 2) * s; y = S.y - 3; k.len = 15; }
-    else { const lag = kit.brave ? 0.55 : 0.1; been(lag, q0); been(lag + 0.4, q1); const dx = q0[0] - q1[0], dz = q0[2] - q1[2], n = Math.hypot(dx, dz) || 1, hid = S.hide > 0.5, total = kit.brave ? 1.9 : 2.4, u = 1 - k.sweep / total; k.w = ease(k.w, hid ? 26 * Math.sin(k.t * 2.4 + k.i * 2) : k.sweep > 0 ? k.side * lerp(12, -9, u) : k.side * (14 + 3 * Math.sin(k.t * 0.9 + k.i)), 7, dt); const v = Math.min(30, n / 0.4), f = lag * v + 19; x = q0[0] + dx / n * f - dz / n * k.w; z = q0[2] + dz / n * f + dx / n * k.w; }
+    else { const lag = kit.brave ? 0.55 : 0.1; been(lag, q0); been(lag + 0.4, q1); const dx = q0[0] - q1[0], dz = q0[2] - q1[2], n = Math.hypot(dx, dz) || 1, hid = S.hide > 0.5, total = kit.brave ? 1.9 : 2.4, u = 1 - k.sweep / total; k.w = ease(k.w, hid ? 26 * Math.sin(k.t * 2.4 + k.i * 2) : k.sweep > 0 ? k.side * lerp(12, kit.brave ? -9 - 14 * sst(16, 8, n / 0.4) : -9, u) : k.side * (14 + 3 * Math.sin(k.t * 0.9 + k.i)), 7, dt); const v = Math.min(30, n / 0.4), f = lag * v + 19; x = q0[0] + dx / n * f - dz / n * k.w; z = q0[2] + dz / n * f + dx / n * k.w; }
     const e = 1 - Math.exp(-quick * dt); k.qx += (x - k.qx) * e; k.qz += (z - k.qz) * e; k.qy = y; k.beam = k.mode === 'over' ? 0.45 : 0.85;
   }
 
   /* ---------- the jokes in front of you: they shoot past, turn round to shine into your face, fly on backwards, and do not look where they are going ---------- */
   function joking(dt) {
-    A.can = false; if (!A.joke || A.joke === 'stuck') return; A.jt += dt; const t = A.jt, [a, b] = K; if (A.joke === 'wait') { if (t > 0.9) { A.joke = A.which; A.jt = 0; A.used = false; for (const k of K) { k.mode = 'over'; k.t = 0; k.sweep = 0; k.astray = 0; } sound.play('gust', { at: a.from }); } return; }
+    A.can = false; if (!A.joke && !A.snowed && A.gates[1].done && A.i > A.gates[1].i + 14 && A.i < A.gates[2].i - 90 && S.mode === 'fly') snow(); if (A.sn) { balls(dt); return; } if (!A.joke || A.joke === 'stuck') return; A.jt += dt; const t = A.jt, [a, b] = K; if (A.joke === 'wait') { if (t > 0.9) { A.joke = A.which; A.jt = 0; A.used = false; for (const k of K) { k.mode = 'over'; k.t = 0; k.sweep = 0; k.astray = 0; } sound.play('gust', { at: a.from }); } return; }
     const there = a.ahead > 9 && b.ahead > 9, J = JOKE[A.joke]; if (there && !A.told) { A.told = 0.001; SPK.scene.say('Crumb', J[0]); } if (!A.told) { if (t > 6) enough(); return; } const was = A.told; A.told += dt; const T = A.told, on = s => T > s && was <= s; if (on(2.3) && !A.used) SPK.scene.say(A.joke === 'fish' ? 'Thud' : 'Bramble', J[1]);
     A.can = T > 0.8 && T < 5 && !A.used; if (A.can) { if ((S.breath > 0.4 && (A.held = (A.held || 0) + dt) > 0.22) || (S.tribe === 'rain' && S.hide > 0.7)) react(); } if (T > (A.used ? A.used + 2.6 : 5.6)) enough();
   }
+  /* ---------- "Snowball!" The way is easy here, so for once the camera looks back: your own dragon from the front, Crumb on its back, and the two behind you. Every tap on the button is a ball. The first is much too small, the second meets a nose, the third puts out both lanterns. Whoever does nothing sees it all the same. (Two children: whoever does not carry Crumb splashes with the tail) ---------- */
+  const WHITE = [0.85, 0.95, 1.0], hit3 = [0, 0, 0];
+  function snow() { A.snowed = true; A.joke = 'snow'; A.jt = 0; A.sn = { t: 0, n: 0, rest: 0, wait: 0, spit: 0, ball: null, crash: 0, end: 0, was: true, tries: 0, white: [0, 0] }; fly.gift = 'none'; for (const k of K) { k.mode = 'snow'; k.t = 0; } }
+  function melted() { A.sn = null; fly.gift = GIFTS[S.tribe][0]; kit.ui.pulse('power', false); enough(); A.next = kit.brave ? 1.5 : 2.5; }
+  function balls(dt) {
+    const q = A.sn, me = mine(), press = !!fly.input.power, tap = press && !q.was; q.was = press; q.t += dt; q.rest -= dt; q.spit = Math.max(0, q.spit - dt); A.calm = 2; const ready = q.t > 1.5 && !q.ball && q.rest <= 0 && !q.end; if (q.t > 1.3 && !q.told) { q.told = true; if (me) { SPK.scene.say('Crumb', 'Snowball!'); squeak(1); } } if (ready) q.wait += dt; A.can = ready;
+    if (ready && (tap || q.wait > (q.n ? 2.6 : 2.2))) {
+      q.wait = 0; q.spit = 1.1; q.tries++; const big = q.n === 0 ? 0.35 : q.n === 1 ? 0.8 : 1.7, k = q.n < 2 ? K[0] : K[1]; q.ball = { t: 0, big, k, miss: 0, puff: q.n === 0 }; if (me) { const b = H.crumb; b.open = 0.8; squeak(3); } else { fly.cam.shake = 0.15; sound.play('splash', { at: [S.x, S.y, S.z], loud: 0.5 }); }
+    }
+    if (q.ball) {   // it leaves his mouth after a moment (he has to turn round first) and flies in a bow
+      const b = q.ball, k = b.k, u = ((b.t += dt) - 0.35) / 0.62; if (u > 0) {
+        const m = me ? H.crumb.p : S, s = Math.sin(S.yaw), c = Math.cos(S.yaw), x0 = m.x + s * 1.5, y0 = m.y + (me ? 1.4 : 0.5), z0 = m.z + c * 1.5, x = me && kit.brave && b.big < 1 ? S.x + s * 14 : k.from[0], z = me && kit.brave && b.big < 1 ? S.z + c * 14 : k.from[2], e = Math.min(1, u) * (b.puff ? 0.45 : 1); q0[0] = lerp(x0, x, e); q0[1] = lerp(y0, k.from[1] + 0.6, e) + 7.5 * e * (1 - e); q0[2] = lerp(z0, z, e);
+        fx.glow(q0, 0.55 + 0.75 * b.big, WHITE, 0.95); if (Math.floor(b.t * 18) !== Math.floor((b.t - dt) * 18)) fx.burst(me ? 'snow' : 'drip', q0, { size: 0.3 + 0.3 * b.big, n: 2 });
+        if (u >= 1) { q.ball = null; q.rest = 0.75; hit3[0] = q0[0]; hit3[1] = q0[1]; hit3[2] = q0[2]; land(q, b, me); }
+      }
+    }
+    for (const k of K) if (q.white[k.i] > 0) { q.white[k.i] -= dt; const m = dragon.spot(k.d, 'mouth').p; hit3[0] = m[0]; hit3[1] = m[1] + 0.5; hit3[2] = m[2]; fx.glow(hit3, 1.35, WHITE, 0.6 * Math.min(1, q.white[k.i])); if (Math.floor(S.t * 7) !== Math.floor((S.t - dt) * 7)) fx.burst('snow', hit3, { size: 0.4, n: 1 }); }
+    if (q.end) { q.end += dt; q.crash = sst(0.35, 0.8, q.end) * (1 - sst(1.3, 1.9, q.end)); if (q.end > 0.8 && !q.bonk) { q.bonk = true; hit3[0] = (K[0].p.x + K[1].p.x) / 2; hit3[1] = K[0].p.y + 4; hit3[2] = (K[0].p.z + K[1].p.z) / 2; boing(hit3); fx.burst('star', hit3, { size: 1.6, n: 14 }); SPK.scene.say('Thud', 'Who turned out the light?'); H.crumb.glad = 2.4; for (const k of K) k.jaw = 1; } if (q.end > 3.1) melted(); }
+    else if (q.t > 15 || A.i > A.gates[2].i - 34) melted();
+  }
+  function land(q, b, me) {
+    const k = b.k; if (b.puff) { fx.burst('snow', hit3, { size: 0.5, n: 5 }); sound.play('pop', { n: 3, at: hit3, loud: 0.4 }); H.crumb.mood = 'surprised'; q.n = 1; return; }
+    const side = (k.p.x - S.x) * Math.cos(S.yaw) - (k.p.z - S.z) * Math.sin(S.yaw); if (kit.brave && me && b.big < 1 && Math.min(...K.map(o => Math.abs((o.p.x - S.x) * Math.cos(S.yaw) - (o.p.z - S.z) * Math.sin(S.yaw)))) > 3 && q.tries < 5) { fx.burst('snow', hit3, { size: 0.6, n: 6 }); k.mood = 'laugh'; sound.play('grunt', { n: k.i, at: k.from }); return; }   // (brave: they sway to and fro, and it only meets whoever is just in the middle)
+    fx.burst(me ? 'snow' : 'splash', hit3, { size: 1 + b.big * 0.5, n: 16 }); sound.play(me ? 'freeze' : 'splash', { at: hit3 }); q.n++; k.jaw = 1;
+    if (q.n === 2) { k.daze = 1.8; k.how = 'frost'; q.white[k.i] = 2.4; SPK.scene.say('Bramble', 'Brrr! My nose!'); H.crumb.glad = 1.6; }
+    else { q.end = 0.001; fly.cam.shake = 0.35; for (const o of K) { o.out = 3.4; o.daze = 2.6; o.how = 'frost'; q.white[o.i] = 3; o.jaw = 1; } }
+  }
   const SAYS = { fire: ['Thud', 'Oh! Nice and warm!'], frost: ['Bramble', 'Brrr! My nose!'], flash: ['Thud', 'I see stars!'], venom: ['Bramble', 'Eww! Sticky!'], hide: ['Bramble', 'Where did they go?'], mud: ['Thud', 'Oof! Sorry!'] };
   function react() {   // what each tribe can do to them. (Nobody needs it, and nobody is hurt: they blink, sneeze, slide and see stars)
-    A.used = A.told; const how = S.tribe === 'mud' ? 'mud' : S.tribe === 'rain' && S.breath === 0 ? 'hide' : GIFTS[S.tribe][0], say = SAYS[how]; SPK.scene.say(say[0], say[1]);
+    A.used = A.told; const how = S.tribe === 'mud' ? 'mud' : S.tribe === 'rain' && S.breath === 0 ? 'hide' : GIFTS[S.tribe][0], say = A.joke === 'gull' ? ['Bramble', 'Shoo! Shoo!'] : SAYS[how]; SPK.scene.say(say[0], say[1]);
     for (const k of K) { k.daze = how === 'hide' ? 0 : 2.4; k.how = how; k.t = 0; const at = k.from; if (how === 'fire') { k.flare = 1.4; fx.burst('star', at, { size: 1, n: 8 }); fx.burst('smoke', at, { size: 0.7, n: 3 }); } else if (how === 'frost') { k.out = 2.6; k.ice = 2.6; fx.burst('snow', at, { size: 0.8, n: 9 }); sound.play('freeze', { at }); } else if (how === 'flash') { fx.burst('star', at, { size: 1.6, n: 12 }); } else if (how === 'venom') { k.out = 2.4; fx.burst('drip', at, { size: 1.4, n: 10 }); sound.play('sizzle', { at }); } else if (how === 'mud') { fx.burst('dust', at, { size: 1.6 }); boing(at); } k.jaw = 1; }
     if (how === 'fire' || how === 'mud') sound.play('hey', { n: 1, at: K[1].from }); H.crumb.glad = 2;
   }
-  function enough() { A.joke = ''; A.told = 0; A.used = false; A.held = 0; A.can = false; A.next = kit.brave ? 0.4 : 1.2; for (const k of K) { k.mode = 'drop'; k.t = 0; if (k.fish) { k.fish = false; } k.gull = false; } }
+  function enough() { A.sn = null; A.joke = ''; A.told = 0; A.used = false; A.held = 0; A.can = false; A.next = kit.brave ? 0.4 : 1.2; for (const k of K) { k.mode = 'drop'; k.t = 0; if (k.fish) { k.fish = false; } k.gull = false; } }
   /* the fish in the lamp, the gull on the nose: where they are just now (drawn by the second half of this file) */
   function extras_(k) { if (A.joke === 'fish' && k.i === 1) k.fish = true; if (A.joke === 'gull' && k.i === 0) k.gull = true; }
 
@@ -186,10 +215,10 @@
     },
     step(dt, t) {
       A.t = t; trace(dt); if (H.crumb.at === 'net') H.hop('me'); if (N.s === 'end') { crumb(dt, false); pal(dt); wobble(dt); after(dt); return; } crumb(dt, false); pal(dt); wobble(dt); if (A.film) return;
-      if (t > 95) { finale(); return; } const w = A.w; A.i = near(w, S.x, S.z, A.i, A.i + 26); if (t > 0.8) once('net', 'Bramble', 'The net! The big one!'); const kind = N.kind || KINDS[Math.min(2, N.n)], come = N.s === 'come', away = N.at - A.i, y = SEA + (come && away < 62 && away > -3 ? LEVEL[kind] : 7), brave = kit.brave; hold(dt, w, y, brave ? 0.35 : 1.15, brave ? 5 : 3);
+      if (N.theirs) N.late = (N.late || 0) + dt; if (t > 95 || (N.late > 7 && N.n < 3)) { finale(); return; } const w = A.w; A.i = near(w, S.x, S.z, A.i, A.i + 26); if (t > 0.8) once('net', 'Bramble', 'The net! The big one!'); const kind = N.kind || KINDS[Math.min(2, N.n)], come = N.s === 'come', away = N.at - A.i, y = SEA + (come && away < 62 && away > -3 ? LEVEL[kind] : 7), brave = kit.brave; hold(dt, w, y, brave ? 0.35 : 1.15, brave ? 5 : 3);
       N.t += dt; steps(dt, come, away, kind, brave); hands(dt, w, kind); if (S.mode !== 'fly' && S.mode !== 'tumble') return; if (come && away > 0) signs(w, kind); else lead(w, SEA + 8);
     },
-    stop() { if (home.tumbles === 0 && !kit.brave) kit.feat(); net.on = false; if (N && N.s !== 'end') rest(); tidy(); },
+    stop() { if (A && A.film) SPK.scene.stop(); if (home.tumbles === 0 && !kit.brave && N && N.s === 'end') kit.feat(); net.on = false; if (N && N.s !== 'end') rest(); if (H.crumb && H.crumb.at === 'down') H.hop(H.crumb.on === 'mate' && kit.mate ? 'mate' : 'me'); tidy(); },
     share: () => ({ s: N && N.told ? 1 : 0 }), heard(v) { if (v && v.s === 1 && N) N.theirs = true; }, news(m) { if (m.k === 'wrap' && N) N.theirs = true; else if (m.k === 'pull' && N) { if (N.s === 'end') pull(false); else N.pulled = true; } }, alone() { if (N) N.theirs = true; } });
 
   /* one after the other: they get ready, they come, you are past them, they turn round too quickly */
@@ -233,7 +262,7 @@
       { secs: 3.0, soft: 0.4, cam: (t, u, asp) => { const T = H.tallOf(asp), c = place(22 + 9 * T, -4, 5); return { pos: c, at: [lerp(BEACH[0], net.mid[0], 0.6), g + 2.5 + net.mid[1] * 0.75, lerp(BEACH[2], net.mid[2], 0.6)], fov: 50 + 12 * T }; }, cues: [[0.1, k => { if (!k) { sound.play('hey', { n: 0, at: BEACH }); sound.play('gust', { at: BEACH }); } }], [0.7, k => { if (!k) sound.play('hey', { n: 1, at: BEACH }); }]],
         step(t, dt) { const u = clamp(t / 1.75, 0, 1), b = t > 1.75 ? Math.abs(Math.sin((t - 1.75) * 6.5)) * 2.2 * Math.exp(-(t - 1.75) * 3.2) : 0; seat(); net.mid[0] += (1 - u) * (r[0] * 13 - f[0] * 12); net.mid[2] += (1 - u) * (r[1] * 13 - f[1] * 12); net.mid[1] = 15 * (1 - u * u) + b; net.wrap = sst(-0.4, 1.2, t); net.spin = -7 * (1 - sst(0, 2.1, t)) * 2.2; net.on = true; net.open = 0; for (const k of K) k.mood = 'surprised'; ball(dt, t); for (const k of K) { const a = net.spin, x = k.d.pose.x - net.mid[0], z = k.d.pose.z - net.mid[2]; k.d.pose.yaw += a; k.d.pose.x = net.mid[0] + x * Math.cos(a) + z * Math.sin(a); k.d.pose.z = net.mid[2] - x * Math.sin(a) + z * Math.cos(a); k.d.pose.fold = lerp(0.2, 1, sst(0.6, 1.7, t)); }
           if (!fell && t > 1.75) { fell = true; fx.burst('dust', place(0, 0, 0.4), { size: 2.6, n: 16 }); sound.play('land', { at: BEACH }); boing(place(0, 0, 2)); fly.cam.shake = 0.6; } H.pose({ x: P[0] + f[0] * 22 + r[0] * 6, y: P[1] + 6, z: P[2] + f[1] * 22 + r[1] * 6, yaw, legs: 1, fold: 0, beat: 1 }); } },
-      { secs: 4.4, soft: 0.8, cam: (t, u, asp) => { const T = H.tallOf(asp); return { pos: place(11.5 + 5 * T - 1.4 * u, 1.2, 3.6), at: place(0, 0, 3.0), fov: 40 + 12 * T }; }, say: [0.5, 'Bramble', 'Nobody ... gets ... us ... out.'], cues: [[3.6, k => { if (!k) sound.play('huff', { at: BEACH }); }]],
+      { secs: 4.4, soft: 0.8, cam: (t, u, asp) => { const T = H.tallOf(asp); return { pos: place(13.5 + 5 * T - 1.4 * u, 1.2, 4.2), at: place(0, 0, 3.7), fov: 42 + 12 * T }; }, say: [0.5, 'Bramble', 'Nobody ... gets ... us ... out.'], cues: [[3.6, k => { if (!k) sound.play('huff', { at: BEACH }); }]],
         step(t, dt) { seat(); net.wrap = 1; net.spin = 0; net.mid[1] = 0.05 * Math.abs(Math.sin(t * 5)) * sst(1, 0, t); for (const k of K) k.mood = t < 0.6 || t > 3.2 ? 'surprised' : 'cross'; ball(dt, t); if (t > n * 0.7 && t < 2.4) { n++; fx.burst('star', place(0.5, n % 2 ? 2 : -2, 7), { size: 0.8, n: 3 }); } H.pose({ x: P[0], y: P[1], z: P[2], yaw, legs: 1, fold: 0, beat: 1 }); } },
     ] }, over);
   }
@@ -252,7 +281,7 @@
   home.k = () => K;
   home.peek = function (t, M) {   // (two big heads come in at the right edge of the picture, wherever that is on this iPad)
     const a = window.innerWidth / Math.max(1, window.innerHeight) || 1.4, T = H.tallOf(a), D = 13 * (1 + 0.5 * T) * (kit.mate ? 1.3 : 1) - 5.5, fov = Math.min(84, (42 + 12 * T)), edge = M[0] - 2.9 + D * Math.tan(fov * PI / 360) * a, u = sst(2.6, 3.6, t);
-    for (const k of K) { if (!H.guards.includes(k.g)) return; const q = k.d.pose, i = k.i, m = SPK.scene.mouth ? SPK.scene.mouth(mouthOf(k)) : 0; q.x = edge + 9 - 6.4 * u + (i ? 0 : 1.0); q.z = M[1] + 5.5 - (i ? 0 : 3.4); q.y = fly.floor(q.x, q.z) + 0.02 - (i ? 0.9 * (1 - u) : 0); q.yaw = PI / 2 + (i ? 0.12 : -0.05); q.pitch = q.roll = q.turn = q.glide = q.flap = q.legs = 0; q.walk = (t * 0.8) % 1; q.walkAmt = 0.5 * u * (1 - u) * 4; q.fold = 1; q.sit = 0; q.t = S.t + i * 3; q.lookYaw = -0.25 * u + 0.12 * Math.sin(t * 2 + i); q.lookPitch = (i ? -0.25 : 0.1); q.scale = 1.22; q.jaw = Math.max(0.05, m); q.mood = t > 3.6 ? 'happy' : 'calm'; q.moodK = 1; k.d.shown = t > 2.4; k.g.lamp.shown = false; }
+    for (const k of K) { if (!H.guards.includes(k.g)) return; const q = k.d.pose, i = k.i, m = SPK.scene.mouth ? SPK.scene.mouth(mouthOf(k)) : 0; q.x = edge + 9 - 4.9 * u + (i ? 0 : 1.0); q.z = M[1] + 5.5 - (i ? 0 : 3.4); q.y = fly.floor(q.x, q.z) + 0.02 - (i ? 0.9 * (1 - u) : 0); q.yaw = PI / 2 + (i ? 0.12 : -0.05); q.pitch = q.roll = q.turn = q.glide = q.flap = q.legs = 0; q.walk = (t * 0.8) % 1; q.walkAmt = 0.5 * u * (1 - u) * 4; q.fold = 1; q.sit = 0; q.t = S.t + i * 3; q.lookYaw = -0.25 * u + 0.12 * Math.sin(t * 2 + i); q.lookPitch = (i ? -0.25 : 0.1); q.scale = 1.22; q.jaw = Math.max(0.05, m); q.mood = t > 3.6 ? 'happy' : 'calm'; q.moodK = 1; k.d.shown = t > 2.4; k.g.lamp.shown = false; }
   };
   /* three good places for the lost sparks near this way: behind the waterfall, on the back of the great arch beside the little tree, on top of the tall eastern rock. (kit.sparks belongs to whoever starts the chapter) */
   home.sparks = [[-90, SEA + 11, 38.5], [ARCH.at[0] + 5, SEA + 31, ARCH.at[2]], [100, SEA + 27, 60]];
@@ -358,6 +387,7 @@
   SPK.extras.push({ id: 'way home',
     ready(dt) {
       if (!built) return; const on = story.which === 2, act = acts.now && (acts.now.id === 'flight' || acts.now.id === 'net'); loading = !!(window.FLYTEST && FLYTEST.state === 'load'); home.arch.shown = home.trunks.shown = on; if (on && K.length && (story.phase === 'landed' || (story.phase === 'landing' && story.clock > 1.4)) && !SPK.scene.on) for (const k of K) k.d.shown = false;   // (they would sit in front of the camera)
+      if (on && K.length && story.phase === 'after' && !SPK.scene.on) for (const k of K) { const q = k.d.pose; if (k.i && !k.apart) { k.apart = true; q.x += 4; q.y = fly.floor(q.x, q.z) + 0.02; } q.t = S.t + k.i * 3; q.lookYaw = clamp(turnTo(q.yaw, Math.atan2(-(S.x - q.x), -(S.z - q.z))), -1.3, 1.3); q.walkAmt = 0; q.sit = 1; q.jaw = 0; }   // (they stay a while: they breathe and look after you)
       const f = home.fish, g = home.gull; f.shown = g.shown = false;
       if (act && K.length) {
         const b = K[1], a = K[0], t = S.t; if (b.fish) { f.shown = true; for (let e = 0; e < 3; e++) f.at[e] = b.g.lamp.at[e]; f.at[1] -= 0.88; f.size = 1.35; turn(f, b.p.yaw + PI / 2 + 0.35 * Math.sin(t * 16), 0.15 * Math.sin(t * 7), 0.25 * Math.sin(t * 11)); fishAt.x = f.at[0]; fishAt.y = f.at[1]; fishAt.z = f.at[2]; fishAt.vx = -Math.sin(S.yaw) * 24 + Math.cos(S.yaw) * 9; fishAt.vz = -Math.cos(S.yaw) * 24 - Math.sin(S.yaw) * 9; fishAt.vy = 8; fishAt.t = 2.2; } else if (fishAt.t > 0 && act) { fishAt.t -= dt; fishAt.vy -= 14 * dt; fishAt.x += fishAt.vx * dt; fishAt.y += fishAt.vy * dt; fishAt.z += fishAt.vz * dt; f.shown = true; f.at[0] = fishAt.x; f.at[1] = fishAt.y; f.at[2] = fishAt.z; turn(f, Math.atan2(-fishAt.vx, -fishAt.vz), clamp(fishAt.vy * 0.09, -1.2, 1), 0.3 * Math.sin(t * 20)); if (fishAt.y < SEA) { fishAt.t = 0; q0[0] = fishAt.x; q0[1] = SEA + 0.3; q0[2] = fishAt.z; fx.burst('splash', q0, { size: 0.8, n: 8 }); } }
@@ -370,7 +400,7 @@
   const far_ = o => Math.hypot(o.at[0] - S.x, o.at[2] - S.z) > SPK.reach + 36;
   function solid(p, q, sh) {
     let on = false; const c = SPK.cam; for (const o of items) { if (sh ? !(loading || (o.shown && !far_(o))) : !o.seen) continue; if (!on) { on = true; SPK.use(p); if (!sh) SPK.bindNoise(p, 4); gl.bindVertexArray(vao); } gl.uniform3f(p.u('uAt'), o.at[0] - c[0], o.at[1] - c[1], o.at[2] - c[2]); gl.uniformMatrix3fv(p.u('uTurn'), false, o.turn); gl.uniform1f(p.u('uSize'), o.size); gl.drawElements(gl.TRIANGLES, o.p[1], gl.UNSIGNED_SHORT, o.p[0] * 2); }
-    if (loading || net.on && net.k > 0.01) { const l = net.l, r = net.r, b = net.bill; SPK.use(q); gl.uniform4f(q.u('uL'), l[0] - c[0], l[1] - c[1], l[2] - c[2], net.high); gl.uniform4f(q.u('uR'), r[0] - c[0], r[1] - c[1], r[2] - c[2], net.sag); gl.uniform4f(q.u('uB'), b[0], b[1], b[2], 0); gl.uniform4f(q.u('uW'), net.wrap, net.mid[0] - c[0], net.ground + net.mid[1] - c[1], net.mid[2] - c[2]); gl.uniform4f(q.u('uO'), net.open, net.yaw + net.spin, 1 - 0.85 * net.wrap, net.k * (1 - 0.52 * net.wrap)); gl.disable(gl.CULL_FACE); gl.bindVertexArray(netV); gl.drawElements(gl.TRIANGLES, netN, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE); on = true; }
+    if (netSeen) { const l = net.l, r = net.r, b = net.bill; SPK.use(q); gl.uniform4f(q.u('uL'), l[0] - c[0], l[1] - c[1], l[2] - c[2], net.high); gl.uniform4f(q.u('uR'), r[0] - c[0], r[1] - c[1], r[2] - c[2], net.sag); gl.uniform4f(q.u('uB'), b[0], b[1], b[2], 0); gl.uniform4f(q.u('uW'), net.wrap, net.mid[0] - c[0], net.ground + net.mid[1] - c[1], net.mid[2] - c[2]); gl.uniform4f(q.u('uO'), net.open, net.yaw + net.spin, 1 - 0.85 * net.wrap, net.k * (1 - 0.52 * net.wrap)); gl.disable(gl.CULL_FACE); gl.bindVertexArray(netV); gl.drawElements(gl.TRIANGLES, netN, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE); on = true; }
     if (on) gl.bindVertexArray(null);
   }
   if (story.prepare) story.prepare.push(build);
