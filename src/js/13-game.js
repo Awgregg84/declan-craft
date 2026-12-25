@@ -531,7 +531,7 @@ const game = {
     this.startMenuWorld();
     el('splash').textContent = SPLASHES[randInt(0, SPLASHES.length - 1)];
     showScreen('scr-title');
-    if (lost) showMsg('Your world was not saved', this.saveBad === NO_ROOM ? "There is no room left for saved worlds, so what you did since the last save is gone. To make room, choose a world you don't need any more and start a new one in its place." : NO_STORE);
+    if (lost) showMsg('Your world was not saved', this.saveBad === NO_ROOM ? "There is no room left for saved worlds, so what you did since the last save is gone. To make room, choose a world you don't need any more and start a new one in its place." : "This browser won't let the game save, so this world could not be kept.");
   },
   /* true: saved. false: it could not be (the player is told, again and again until it works) */
   save() {
