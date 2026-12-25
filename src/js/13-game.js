@@ -6,6 +6,8 @@ const DEFAULT_SETTINGS = {
 };
 function loadSettings() { try { return JSON.parse(store.get(SETTINGS_KEY) || '{}') || {}; } catch (e) { return {}; } }
 const saveKey = map => 'declancraft:v1:world:' + map;
+const NO_STORE = "This browser won't let the game save, so your world will reset when you leave.";
+const NO_ROOM = "There is no room left to save! What you do now will be gone when you leave. To make room, quit and start a new world in place of one you don't need.";
 /* chunks where a saved player stands, sleeps or starts (a new village must not appear on top of them) */
 function savedSpots(data) {
   const p = data.player || {}, xz = [[p.x, p.z], p.spawn && [p.spawn[0], p.spawn[2]], data.worldSpawn && [data.worldSpawn[0], data.worldSpawn[2]]];
@@ -57,7 +59,7 @@ const game = {
   input: { fwd: false, back: false, left: false, right: false, jump: false, sneak: false, sprint: false, mine: false, use: false, minePressed: false, usePressed: false, useOnce: false, joyX: 0, joyY: 0, joySprint: false, lookX: 0, lookY: 0 },
   view: 0, uiOpen: false, paused: false, pool: null, sky: null, t: 0, lastT: 0, hurtFlash: 0, hurtTilt: 0, shake: 0, stats: {}, day: 1,
   ui, gen: null, locked: false, dragLook: false, hideHud: false, debug: false, saveT: 0, spawnT: 0, debugT: 0, loadT: 0, sleeping: 0,
-  lastJumpT: 0, lastFwdT: 0, touchOn: false, fov: 70, warnedSave: false, titleYaw: 0, menuSpawn: [0, 80, 0], net: null, hostAfterLoad: false,
+  lastJumpT: 0, lastFwdT: 0, touchOn: false, fov: 70, saveBad: '', saveWarnT: -1e9, titleYaw: 0, menuSpawn: [0, 80, 0], net: null, hostAfterLoad: false,
   // dimensions: the live world is this.dim ('over', 'nether' or 'moon'); the others wait here, saved as block changes
   dim: 'over', dims: { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null }, portals: [], netherSpawn: null, arrival: null, overVB: [],
   moonSpawn: null, pSpawn: {}, rocketPad: null, prevDim: 'over', viewBefore: undefined,   // where you landed on the Moon, and where you took off from at home
@@ -129,6 +131,7 @@ const game = {
     const s = this.stats;
     el('pause-stats').textContent = 'Day ' + this.day + ' - blocks mined ' + (s.mined || 0) + ', placed ' + (s.placed || 0) + ', crafted ' + (s.crafted || 0);
     showScreen('scr-pause');
+    el('pause-save').hidden = true;
     this.save();
   },
   resume() {
@@ -510,8 +513,9 @@ const game = {
   },
   /* disconnected: the connection code already cleaned up; just go back to the title */
   quitToTitle(disconnected) {
+    let lost = false;
     if (MP.role === 'guest') MP.leave();
-    else if (!disconnected) { this.save(); if (MP.role) MP.stop(); }
+    else if (!disconnected) { lost = this.save() === false; if (MP.role) MP.stop(); }
     this.closeTalks();
     if (this.uiOpen) closeInv();
     if (this.chatOpen) this.hideChat();
@@ -521,7 +525,9 @@ const game = {
     this.startMenuWorld();
     el('splash').textContent = SPLASHES[randInt(0, SPLASHES.length - 1)];
     showScreen('scr-title');
+    if (lost) showMsg('Your world was not saved', this.saveBad === NO_ROOM ? "There is no room left for saved worlds, so what you did since the last save is gone. To make room, choose a world you don't need any more and start a new one in its place." : NO_STORE);
   },
+  /* true: saved. false: it could not be (the player is told, again and again until it works) */
   save() {
     if (!this.world || this.world.remote) { if (MP.role === 'guest') MP.sendSave(); return; }
     if (this.state === 'title' || this.state === 'boot' || this.state === 'loading' || !this.mapId || !this.slot || this.hcOver) return;   // (a Hardcore world that is over is gone)
@@ -542,7 +548,11 @@ const game = {
     for (const d of SPACE_DIMS) if (all[d]) data[d] = all[d];
     if (!pl.alive) { const sp = this.spawnPos(); data.player.x = sp[0]; data.player.y = sp[1]; data.player.z = sp[2]; }
     const ok = store.set(saveKey(this.slot), JSON.stringify(data));
-    if (!ok && !this.warnedSave) { this.warnedSave = true; toast("This browser won't let the game save, so your world will reset when you leave.", 6); }
+    this.saveBad = ok ? '' : Object.keys(SLOTS).some(s => store.get(saveKey(s))) ? NO_ROOM : NO_STORE;   // (worlds are kept here, so saving does work: it is full)
+    el('pause-save').textContent = this.saveBad; el('pause-save').hidden = ok;
+    if (ok) this.saveWarnT = -1e9;
+    else if (!this.paused && nowS() - this.saveWarnT > 100) { this.saveWarnT = nowS(); toast(this.saveBad, 8); }   // (behind the pause menu it could not be read: the menu says it)
+    return ok;
   },
   spawnPos() {
     const pl = this.player;
