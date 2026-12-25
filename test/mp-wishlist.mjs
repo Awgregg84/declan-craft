@@ -108,7 +108,7 @@ const HOST = { skin: 'declan', name: 'Declan', pid: 'hostpid0001' }, GUEST = { s
     T.aim(L.x + 0.5, L.y + 1.2, L.z + 0.5); T.tap();
   }, L);
   check("her lever lights the host's Party TNT", await waitFor(H, L => game.world.getBlock(L.x - 1, L.y, L.z) === B.AIR && T.ents('tnt').some(e => e.kind === 'party'), 6000, L));
-  check('she hears the lever click on the host', await waitFor(H, () => window.__fx.size >= 0 && true, 100));
+  check('she hears the lever click on the host', await waitFor(H, () => window.__fx.has('sfx:leverClick'), 5000));
   check('the party reaches her: confetti and a bounce, and no harm', await waitFor(G, () => game.player.partyT > 0 && window.__fx.has('party'), 9000), await G.evaluate(() => ({ partyT: game.player.partyT, fx: Array.from(window.__fx) })));
   await sleep(2500);
   check('she lands without getting hurt', await G.evaluate(() => game.player.health === 20 && game.player.onGround));

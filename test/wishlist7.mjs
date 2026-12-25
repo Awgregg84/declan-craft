@@ -191,7 +191,7 @@ const want = process.argv.slice(2), on = k => !want.length || want.includes(k);
     check('a tap switches the tractor beam on: it lifts the sheep below up under the saucer', lift.on && lift.held && lift.up > 2 && lift.under < 0.6 && lift.below > 0.5 && sheep.beamable && !sheep.big && sheep.martian, { lift, sheep });
     await shot('beam');
     await E(() => { const v = game.player.riding; window.__mv = setInterval(() => { v.x += 0.12; }, 16); });
-    await sleep(2500);
+    await waitFor(x => game.player.riding.x > x + 9, 20000, spot[0]);   // (slow when the machine is busy)
     const carry = await E(nid => { clearInterval(window.__mv); const v = game.player.riding, e = game.entities.find(q => q.nid === nid); return { moved: v.x, under: Math.hypot(e.x - v.x, e.z - v.z), held: e.beamV === v }; }, sheep.nid);
     check('fly along, and the sheep comes too', carry.held && carry.moved > spot[0] + 8 && carry.under < 4, carry);
     await sleep(800);
