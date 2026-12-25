@@ -315,13 +315,13 @@
   void main() {
     float x = vU.x * vU.w, t = vU.y - uTime, foam = vU.z, n1 = nzF(vec2(x * 0.55, t * 0.80)), n2 = nzF(vec2(x * 1.5 + 5.0, t * 1.5 + n1 * 0.6)), n3 = nzV(vec2(x * 4.2 + 3.0, t * 2.3)), s = n1 * 0.42 + n2 * 0.38 + n3 * 0.20;
     float white = smoothstep(0.64 - 0.52 * foam, 0.98 - 0.42 * foam, s + 0.10 + 0.10 * n3), rag = abs(vU.x) + (n2 - 0.5) * 0.75 * (0.35 + foam * 0.65), edge = 1.0 - smoothstep(0.62, 0.98, rag); float a = edge * mix(0.66, 0.46 + 0.60 * smoothstep(0.30, 0.56, s), foam);
-    vec3 L = uSunCol * 0.27 + uHor * 0.62, c = mix(vec3(0.10, 0.30, 0.34) * (uSunCol * 0.22 + uHor) * (0.55 + 1.1 * n2), vec3(0.88, 0.95, 1.0) * L * (0.42 + 1.15 * s), white); c += vec3(0.5) * L * smoothstep(0.80, 0.95, n3) * 0.4; c = mix(film(c), vH.rgb, vH.a); a *= smoothstep(${(SEA - 0.05).toFixed(3)}, ${(SEA + 1.1).toFixed(3)}, vRp.y + uCam.y); outColor = vec4(c * a, a);   // (it ends in the foam, not with an edge)
+    vec3 L = uSunCol * 0.27 + uHor * 0.62, c = mix(vec3(0.10, 0.30, 0.34) * (uSunCol * 0.22 + uHor) * (0.55 + 1.1 * n2), vec3(0.88, 0.95, 1.0) * L * (0.42 + 1.15 * s), white); c += vec3(0.5) * L * smoothstep(0.80, 0.95, n3) * 0.4; c = mix(film(c), vH.rgb, vH.a); a *= smoothstep(${(SEA - 0.05).toFixed(3)}, ${(SEA + 1.1).toFixed(3)}, vRp.y + uCam.y) * smoothstep(0.0, 1.3, vU.y); outColor = vec4(c * a, a);   // (it ends in the foam, not with an edge)
   }`;
   /* where they are: the spring and the way of the stream above, [x, z] each; the last one is the edge. go: which way it leaps, how fast; wide: half its width at the edge */
   const FALLS = [
     { way: [[-103, 13], [-101, 19], [-97.5, 25], [-94, 30], [-91.0, 34.3]], go: [0.5, 0.866], fast: 4.4, wide: 2.9, to: SEA, bow: 1 },
     { way: [[-20, 143], [-13, 142.5], [-6, 145], [-1, 147.5]], go: [0.86, 0.50], fast: 5.5, wide: 2.2, to: SEA, bow: 0 },
-    { way: [[27.5, -207], [26.6, -204], [26, -202]], go: [-0.25, 0.97], fast: 4.0, wide: 2.3, to: 0, bow: 0 } ];
+    { way: [[27.5, -207], [26.6, -204], [26, -202]], go: [-0.25, 0.97], fast: 4.0, wide: 1.2, to: 0, bow: 0 } ];
   let fallP = null, fallV = null, fallN = 0, foamV = [];
   function buildFalls() {
     const V = [], I = [], S = [], C = 7;
@@ -504,7 +504,7 @@
     const D = SPK.fly.pose, sr = Math.sin(D.roll), cr_ = Math.cos(D.roll), gl_ = clamp(D.glide || 0, 0, 1), tipY = lerp(3.35 + 4.4 * Math.cos(((D.flap || 0) - 0.083) * TAU), 3.5, gl_) + (D.fold < 0.4 ? 0 : 9), span = lerp(5.5, 6.3, gl_) * (1 - 0.7 * (D.fold || 0));   // (where the wing tips are, as measured on the real dragon)
     for (let q = 1; q < 3; q++) { const e = q === 1 ? 1 : -1, y = you.high + e * span * sr + tipY * cr_, x = e * span * cr_ - tipY * sr, on = sea && y < 3.4 ? sst(3.4, 1.2, y) * sst(5, 10, you.v) : 0, px = you.x + c * x + s * 1.0, pz = you.z - s * x + c * 1.0; touch(tracks[q], px, pz, on); if (on > 0.25 && rnd() < dt * 34 * on) float_(DROP, px, SEA + 0.05, pz, you.vx * 0.35 + any(-1, 1), any(2, 5), you.vz * 0.35 + any(-1, 1), any(0.5, 0.9), 0.07, 0.05, 0.92, 0.97, 1.0, 0.9); }
     /* leaves: when you brush over the tops of the trees, or roar through between them */
-    if (you.flying && !you.wet && you.v > 7 && you.floor > SEA + 1 && you.y - you.floor < 24) { const x = you.x - s * 1.5, z = you.z - c * 1.5, g = ground(x, z); if (you.y - g < 22 && g > SEA + 1) { const top = SPK.fly.tops(x, z), wood = top - g > 6, h = you.y - top, n = wood ? sst(8.5, 2.0, h) * sst(7, 16, you.v) : 0; if (n > 0.02) for (leafN += dt * 42 * n; leafN >= 1; leafN--) { const e = any(-4.5, 4.5), b = any(-1, 6), r = rnd(), col = LEAVES[r < 0.62 ? 0 : r < 0.85 ? 1 : 2]; float_(LEAF, x + c * e + s * b, top - any(0.5, 2.5), z - s * e + c * b, you.vx * any(0.15, 0.55) + c * e * 0.5 + any(-2, 2), any(3, 8), you.vz * any(0.15, 0.55) - s * e * 0.5 + any(-2, 2), any(2.4, 4.6), 0.24, 0.24, col[0], col[1], col[2], 1); } } }
+    if (you.flying && !you.wet && you.v > 7 && you.floor > SEA + 1 && you.y - you.floor < 24) { const x = you.x - s * 1.5, z = you.z - c * 1.5, g = ground(x, z); if (you.y - g < 22 && g > SEA + 1) { const top = SPK.fly.tops(x, z), wood = top - g > 6, h = you.y - top, n = wood ? sst(8.5, 2.0, h) * sst(7, 16, you.v) : 0; if (n > 0.02 && !(SPK.snow > 0)) for (leafN += dt * 42 * n; leafN >= 1; leafN--) { const e = any(-4.5, 4.5), b = any(-1, 6), r = rnd(), col = LEAVES[r < 0.62 ? 0 : r < 0.85 ? 1 : 2]; float_(LEAF, x + c * e + s * b, top - any(0.5, 2.5), z - s * e + c * b, you.vx * any(0.15, 0.55) + c * e * 0.5 + any(-2, 2), any(3, 8), you.vz * any(0.15, 0.55) - s * e * 0.5 + any(-2, 2), any(2.4, 4.6), 0.24, 0.24, col[0], col[1], col[2], 1); } } }
   }
 
   /* ================================================= the village: "A home for everybody" =================================================
@@ -716,16 +716,18 @@
     const E = SPK.E, name = SPK.sky.name; night = ease(night, SPK.sky.hours ? +SPK.sky.dark || 0 : 1 - clamp((E.sunCol[0] + E.sunCol[1] - 0.7) / 2.6, 0, 1), 2.5, dt || 1); rough = name === 'storm' ? 1 : 0; dusk = clamp(night * 1.15 + (name === 'sunset' || name === 'dawn' ? 0.45 : name === 'gold' ? 0.2 : 0), 0, 1);
   }
   let dusk = 0, made = false;
-  life.build = function () {
+  /* made in small steps, one after the other (start.js takes them one by one, so that nothing stands still for long) */
+  const making = [() => {
     quadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); instB = [0, 1, 2].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, AD.byteLength, gl.DYNAMIC_DRAW); return b; });
-    species('gull', gull(), 46, 210, false); species('butterfly', butterfly(), 42, 70, true); species('dolphin', dolphin(), 8, 260, false); species('whale', whale(), 2, 460, false); species('fish', fish(), 14, 110, false); species('goat', goat(), 12, 190, false); species('deer', deer(), 6, 190, false);
-    animalP = SPK.program(ANIMAL_VS, ANIMAL_FS); animalS = SPK.program(ANIMAL_VS, SHADE_FS); airP = SPK.program(AIR_VS, AIR_FS); wakeP = SPK.program(WAKE_VS, WAKE_FS); fallP = SPK.program(FALL_VS, FALL_FS);
+  }, () => { species('gull', gull(), 46, 210, false); species('butterfly', butterfly(), 42, 70, true); }, () => species('dolphin', dolphin(), 8, 260, false), () => species('whale', whale(), 2, 460, false), () => { species('fish', fish(), 14, 110, false); species('goat', goat(), 12, 190, false); }, () => species('deer', deer(), 6, 190, false), () => {
+    animalP = SPK.program(ANIMAL_VS, ANIMAL_FS); animalS = SPK.program(ANIMAL_VS, SHADE_FS); airP = SPK.program(AIR_VS, AIR_FS); wakeP = SPK.program(WAKE_VS, WAKE_FS); fallP = SPK.program(FALL_VS, FALL_FS); }, () => {
     airB = [0, 1, 2].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, OUT.byteLength, gl.DYNAMIC_DRAW); return b; }); airV = airB.map(b => spriteVao(b, 0)); wakeB = [0, 1, 2].map(() => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, WD.byteLength, gl.DYNAMIC_DRAW); return b; });
     const strip = gl.createBuffer(), q = []; for (let v = 0; v < 2; v++) for (let i = 0; i <= 8; i++) q.push(i / 4 - 1, v); const ix = []; for (let i = 0; i < 8; i++) ix.push(i, i + 9, i + 1, i + 1, i + 9, i + 10); gl.bindBuffer(gl.ARRAY_BUFFER, strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STATIC_DRAW); const ib = gl.createBuffer();
     wakeV = wakeB.map((b, k) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); if (!k) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, strip); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let e = 0; e < 4; e++) { gl.enableVertexAttribArray(1 + e); gl.vertexAttribPointer(1 + e, 4, gl.FLOAT, false, AN * 4, e * 16); gl.vertexAttribDivisor(1 + e, 1); } gl.bindVertexArray(null); return v; });
-    buildFalls(); buildVillage(); gl.bindBuffer(gl.ARRAY_BUFFER, null); flat.fill(0); airy.fill(0); for (let i = 0; i < FLATS; i++) { flat[i * AN + 3] = -99; flat[i * AN + 7] = 1; } for (let i = 0; i < AIRS; i++) { airy[i * AN + 3] = -99; airy[i * AN + 7] = 1; }
+  }, () => buildFalls(), () => buildVillage(), () => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, null); flat.fill(0); airy.fill(0); for (let i = 0; i < FLATS; i++) { flat[i * AN + 3] = -99; flat[i * AN + 7] = 1; } for (let i = 0; i < AIRS; i++) { airy[i * AN + 3] = -99; airy[i * AN + 7] = 1; }
     hatch(); settleHerds(); flutter(); for (let i = 0; i < pod.n; i++) dolphins.push({ x: 0, z: 0, y: SEA - 2, yaw: 0, pitch: 0, roll: 0, bend: 0, beat: rnd(), kick: 1, u: i / pod.n, pace: any(0.92, 1.1), jump: any(0.8, 1.2), twist: 0, out: false, wait: 0, dark: 0, shallow: false, side: 0, on: 0, s0: (i - 3) * 2.6 + any(-0.8, 0.8), a0: any(-6, 6), s1: (i % 2 ? 1 : -1) * [7.2, 5.4, 9.6, 3.6][i >> 1], a1: [0.5, 9, 13, 20][i >> 1] + (i % 2) * 2.6, big: any(0.92, 1.12) }); dolphins[3].big = 0.66; made = true;
-  };
+  }]; life.build = function () { for (const f of life.build.steps) f(); }; life.build.steps = making.map((f, i) => () => { if (making[i]) { const g = making[i]; making[i] = null; g(); } });
   let airB = [], wakeB = [];
   life.step = function (dt) { if (!made || !(dt > 0)) return; if (SPK.place !== 'bay') { while (guests.length) leave_(guests[guests.length - 1]); return; } dt = Math.min(dt, 0.1); lookAround(dt); stepGulls(dt); stepDolphins(dt); stepWhales(dt); stepFish(dt); stepBeasts(dt); stepFlies(dt); stepGlows(); stir(dt); stepVillage(dt); };
   /* what lives, copied close together, for the chip */
@@ -751,5 +753,5 @@
     gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); life.stats.draws += n;
   };
   life.clean = function () { life.quiet = 0; for (const g of guests.slice()) leave_(g); };
-  life.seats = HOUSES; life.guests = guests; life.dolphins = dolphins; life.beasts = beasts; life.gulls = gulls; life.toy = toy; life.wakeData = WD; life.herd = HERD; life.pod = pod; life.mum = mum; life.flocks = flocks; life.falls = FALLS; life.tracks = tracks;
+  life.seats = HOUSES; life.guests = guests; life.dolphins = dolphins; life.beasts = beasts; life.gulls = gulls; life.toy = toy; life.wakeData = WD; life.herd = HERD; life.pod = pod; life.mum = mum; life.calf = calf; life.flocks = flocks; life.falls = FALLS; life.tracks = tracks;
 })();

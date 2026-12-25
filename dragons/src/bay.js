@@ -31,7 +31,7 @@ function bayModule() {
   const ISLES = [[70, 74, 24, 11, 0.8], [-34, 128, 34, 19, 0.85], [104, 46, 7.5, 19, 0.42], [119, 60, 5.5, 13, 0.42], [92, 66, 4.5, 9, 0.42], [-120, 190, 60, 24, 0.9],
     [-30, 58, 7.6, 27, 0.42, 25], [-56, 66, 7.8, 17.5, 0.42, 15.5], [-8, 76, 7.8, 19.5, 0.42, 17.5]];   // (the last three are the tall sea rocks of the second mission: cut off flat at the last number, so that a nest and two guards can sit on them)
   /* open places without trees: where you start, the five great lamps, the three sea rocks. [x, z, how far] */
-  const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14]];
+  const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14], [138, 58, 42]];
   const open = (x, z) => { let o = 0; for (const c of CLEAR) { const d = Math.hypot(x - c[0], z - c[1]); if (d < c[2]) o = Math.max(o, 1 - sst(c[2] * 0.6, c[2], d)); } return o; };
   /* ---- the deep in the south: a reef, a canyon that winds down through it, and a wide dark basin with the sunken lamp at its bottom. Only south of z = 175: not one block north of it is touched ---- */
   const SOUTH = 175, DEEP = -31.5, POOL = [72, 297, 38], FOOT = [71, 300];
@@ -58,7 +58,7 @@ function bayModule() {
     const coast = 8 + 92 * sst(48, 170, Math.abs(wx - 14)) - 30 * sst(170, 420, Math.abs(wx - 14)), e = coast - wz, hill = fbm(nM, x * 0.011, z * 0.011, 4), fine = fbm(nC, x * 0.045, z * 0.045, 3);
     let h;
     if (e < 0) h = SEA + 0.4 + Math.max(-27, e * 0.17 - 0.0011 * e * e) + fine * Math.min(1.6, -e * 0.05);
-    else h = SEA + 0.4 + 2.4 * sst(0, 16, e) + e * 0.045 + (hill * 7 + 2.2) * sst(12, 70, e) + fine * 1.1 * sst(8, 40, e);
+    else h = SEA + 0.4 + 2.4 * sst(0, 16, e) + Math.min(e, 700) * 0.045 + (hill * 7 + 2.2) * sst(12, 70, e) + fine * 1.1 * sst(8, 40, e);
     const cl = sst(-52, -96, wx) * (1 - sst(150, 260, e)); h += cl * (13 + 5 * hill) * sst(1.5, 8.5, e);
     const m = sst(40, 168, e);
     if (m > 0) {
