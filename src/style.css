@@ -166,7 +166,7 @@ kbd { font: inherit; font-size: 0.9em; background: #3a3a3a; border: 1px solid #1
 .falls-chars small { font-size: 12px; opacity: 0.85; line-height: 1.2; }
 #plan-hud { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 4px 12px; background: rgba(10, 12, 24, 0.6); border-radius: 6px; font-size: 16px; text-shadow: 1px 1px 0 #222; white-space: nowrap; }
 #plan-pic { width: 100%; height: auto; max-height: 34vh; background: #e8dfc4; border-radius: 6px; }
-#big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; white-space: nowrap; }
+#big-text { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 96px; color: #fff; text-shadow: 4px 4px 0 #222, -2px -2px 0 #222; pointer-events: none; width: max-content; max-width: 96vw; text-align: center; line-height: 1.1; }
 #big-text.pop { animation: bigpop 0.9s ease-out; }
 @keyframes bigpop { from { transform: translate(-50%, -50%) scale(1.6); opacity: 0.2; } 30% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @media (max-width: 700px) { #big-text { font-size: 64px; } }
