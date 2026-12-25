@@ -306,7 +306,7 @@ function explode(game, x, y, z, power) {
     if (!b || b === B.UNLOADED || LIQUID[b] || BLOCKS[b].blast >= 1e9) continue;
     if (BLOCKS[b].tnt) { igniteTNT(game, bx, by, bz, randRange(0.4, 1.2)); continue; }
     world.setBlock(bx, by, bz, B.AIR, 0, true);
-    if (game.mode === 'survival' && Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropItem(game, bx + 0.5, by + 0.5, bz + 0.5, id, n);
+    if (game.mode === 'survival' && Math.random() < (r > 5 ? 0.12 : 0.3)) for (const [id, n] of blockDrops(b, toolId(3, 0))) dropForNearest(game, bx + 0.5, by + 0.5, bz + 0.5, id, n);
   }
   world.endBlast();
   const reach = r * 2;
@@ -369,7 +369,7 @@ function updateEntities(game, dt) {
       if ((e.onGround && !(e.floatT > 0)) || e.age > 20) {
         e.removed = true;
         const bx = Math.floor(e.x), by = Math.floor(e.y + 0.2), bz = Math.floor(e.z), cur = world.getBlock(bx, by, bz);
-        if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) world.setBlock(bx, by, bz, e.id, 0, true);
+        if (cur === B.AIR || LIQUID[cur] || (!SOLID[cur] && cur !== B.UNLOADED)) { if (cur !== B.AIR && !LIQUID[cur] && world.onBreak) world.onBreak(bx, by, bz, cur); world.setBlock(bx, by, bz, e.id, 0, true); }   // (a torch, a rail or a sign it lands on pops off)
         else dropItem(game, e.x, e.y + 0.5, e.z, e.id, 1);
       }
       if (e.y < -40) e.removed = true;
@@ -521,8 +521,9 @@ function updateMob(game, e, dt) {
     e.yaw = Math.atan2(-dxp, -dzp);
     if (dist > 0.6) { mx = dxp / dist; mz = dzp / dist; }
     if (e.type === 'creeper') {
-      if (dist < 2.8) { if (!e.fuse) sfx('hiss', e.x, e.y + 1, e.z); e.fuse += dt; mx = mz = 0; }
-      else if (dist > 6 && e.fuse > 0) e.fuse = Math.max(0, e.fuse - dt);
+      const level = Math.abs(tp.y - e.y) < 3;   // (not from the roof, or from a cave below)
+      if (dist < 2.8 && level) { if (!e.fuse) sfx('hiss', e.x, e.y + 1, e.z); e.fuse += dt; mx = mz = 0; }
+      else if ((dist > 6 || !level) && e.fuse > 0) e.fuse = Math.max(0, e.fuse - dt);
       else if (e.fuse > 0) { e.fuse += dt; mx *= 0.3; mz *= 0.3; }
       if (e.fuse >= 1.5) { e.removed = true; explode(game, e.x, e.y + 0.8, e.z, 3); return; }
     } else if (dist < 1.25 && Math.abs(tp.y - e.y) < 1.6 && e.attackCd <= 0) {
@@ -613,6 +614,14 @@ function updateMob(game, e, dt) {
 }
 
 /* ---- mob spawning ---- */
+/* there are plenty of animals already: the farthest one left behind where nobody can see it makes room (its part of the
+   world brings animals again when someone comes back; animals from spawn eggs stay) */
+function dropFarAnimal(game) {
+  let far = null, fd = 0;
+  for (const e of game.entities) if (e.wild && !e.removed && !e.dead && !game.world.getChunk(Math.floor(e.x) >> 4, Math.floor(e.z) >> 4)) { const d = nearestPlayerDist(game, e); if (d > fd) { fd = d; far = e; } }
+  if (far) far.removed = true;
+  return !!far;
+}
 function spawnTick(game) {
   const world = game.world;
   if (MP.role === 'guest') { world.spawnQueue.length = 0; return; }
@@ -623,10 +632,12 @@ function spawnTick(game) {
     const sp = world.spawnQueue.shift(), [type, x, y, z, count] = sp;
     if (type === 'villager') { spawnVillagers(game, sp); continue; }
     if (type === 'shop') { spawnShop(game, sp); continue; }
-    if (passive >= 36 || !game.settings.animals) continue;
+    if (!game.settings.animals) continue;
+    while (passive >= 36 && dropFarAnimal(game)) passive--;
+    if (passive >= 36) continue;
     for (let i = 0; i < count; i++) {
       const sx = x + randRange(-1.5, 1.5), sz = z + randRange(-1.5, 1.5);
-      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { spawnMob(game, type, sx, y, sz); passive++; }
+      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { const m = spawnMob(game, type, sx, y, sz); if (m) m.wild = true; passive++; }
     }
   }
   if (world.map === 'nether') { netherSpawnTick(game); return; }

@@ -1,0 +1,18 @@
+// Check-up: two players. Sections can be picked: node test/checkup-mp.mjs drops
+import { pair, sleep, check, done, waitFor, on } from './kit.mjs';
+const { H, G } = await pair();
+const at = await H.evaluate(() => { game.settings.difficulty = 0; return T.floor(24); });
+await G.evaluate(([x, y, z]) => T.put(x + 18.5, y + 1.05, z + 0.5), at);
+await waitFor(G, ([x, y, z]) => game.world.getBlock(x + 18, y, z) === B.STONE && game.player.onGround, 20000, at);
+await sleep(500);
+if (on('drops')) {
+  await H.evaluate(([x, y, z]) => { const w = game.world; w.setBlock(x + 20, y + 1, z + 2, B.DIRT, 0); w.setBlock(x + 20, y + 2, z + 2, B.TORCH, 0); }, at);
+  await waitFor(G, ([x, y, z]) => game.world.getBlock(x + 20, y + 2, z + 2) === B.TORCH, 8000, at);
+  await G.evaluate(([x, y, z]) => { game.world.setBlock(x + 20, y + 1, z + 2, B.AIR, 0, true); }, at);
+  const torch = await waitFor(G, () => T.ents('item').some(e => e.id === B.TORCH) || T.count(B.TORCH) > 0, 6000);
+  check('what pops off where the guest digs falls for the guest', torch && await H.evaluate(() => !T.ents('item').some(e => e.id === B.TORCH)));
+  await H.evaluate(([x, y, z]) => { const w = game.world; w.setBlock(x + 21, y + 1, z - 3, B.CHEST, 0); w.getTile(x + 21, y + 1, z - 3, 'chest').slots[0] = { id: I.DIAMOND, count: 5 }; explode(game, x + 21.5, y + 1.5, z - 1.5, 3); }, at);
+  const d = await waitFor(G, () => T.ents('item').filter(e => e.id === I.DIAMOND).reduce((n, e) => n + e.count, 0) + T.count(I.DIAMOND) === 5, 6000);
+  check('a chest blown up beside the guest drops its things for the guest', d, await H.evaluate(() => T.ents('item').filter(e => e.id === I.DIAMOND).length));
+}
+await done(H, G);

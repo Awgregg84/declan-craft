@@ -435,9 +435,9 @@ const game = {
   },
   wireWorld() {
     const w = this.world;
-    w.onBreak = (x, y, z, id) => { if (this.mode === 'survival') for (const [d, n] of blockDrops(id, 0)) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n); blockParticles(x, y, z, id, 6, true); };
+    w.onBreak = (x, y, z, id) => { if (this.mode === 'survival') for (const [d, n] of blockDrops(id, 0)) dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n); blockParticles(x, y, z, id, 6, true); };
     w.onFall = (x, y, z, id) => { const e = new Entity('falling', x + 0.5, y, z + 0.5); e.id = id; e.w = 0.49; e.h = 0.98; this.entities.push(e); };
-    w.onDrop = (x, y, z, st) => dropItem(this, x, y, z, st.id, st.count, true, st);
+    w.onDrop = (x, y, z, st) => dropForNearest(this, x, y, z, st.id, st.count, st);
     w.onSound = (n, x, y, z) => sfx(n, x, y, z);
     w.onTileGone = t => { if (ui.inv && ui.inv.tile === t) this.closeUI(); };   // its things just fell out: shut its screen
   },
@@ -592,7 +592,8 @@ const game = {
   respawn() {
     const pl = this.player, w = this.world;
     let [x, y, z] = this.spawnPos();
-    if (this.dim === 'over' && pl.spawn && w.getBlock(pl.spawn[0], pl.spawn[1], pl.spawn[2]) !== B.BED) { pl.spawn = null; chat('Your bed was missing, so you woke up at the world spawn.'); [x, y, z] = this.worldSpawn; }
+    const bed = this.dim === 'over' && pl.spawn ? w.knownBlock(pl.spawn[0], pl.spawn[1], pl.spawn[2]) : B.UNLOADED;   // (not known: it is far away, in a part of the world that isn't loaded here)
+    if (bed !== B.UNLOADED && bed !== B.BED) { pl.spawn = null; chat('Your bed was missing, so you woke up at the world spawn.'); [x, y, z] = this.worldSpawn; }
     Object.assign(pl, { x, y, z, vx: 0, vy: 0, vz: 0, health: 20, food: 20, air: 10, alive: true, fallDist: 0, invuln: 2, portalT: 0, portalLock: true, effects: {} });   // the Nether spawn is inside a portal
     this.state = 'playing'; this.paused = false;
     showScreen(null);
@@ -609,7 +610,7 @@ const game = {
     pl.spawn = [x, y, z];
     const night = t > 0.53 && t < 0.97;
     if (!night) { chat('Respawn point set. You can only sleep at night.'); return; }
-    for (const e of this.entities) if (e.mob && MOB_DEFS[e.type].hostile && !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 8) { chat('You may not rest now, there are monsters nearby.'); return; }
+    for (const e of this.entities) if (e.mob && MOB_DEFS[e.type].hostile && !e.dead && Math.hypot(e.x - pl.x, e.z - pl.z) < 8 && Math.abs(e.y - pl.y) < 5) { chat('You may not rest now, there are monsters nearby.'); return; }
     this.sleeping = 2.2;
     el('fx-fade').style.opacity = 1;
     sfx('sleep');
