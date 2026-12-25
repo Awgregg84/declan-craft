@@ -339,7 +339,7 @@ function setupMaker() {
     if (!m.del) { m.del = true; b.textContent = 'Tap again to delete'; return; }
     PROFILE.chars.splice(m.idx, 1);
     if (PROFILE.skin === 'custom_me') {
-      if (PROFILE.cur === m.idx) { PROFILE.skin = 'declan'; PROFILE.cur = 0; }
+      if (PROFILE.cur === m.idx) { ownNameBack(); PROFILE.skin = 'declan'; PROFILE.cur = 0; }
       else if (PROFILE.cur > m.idx) PROFILE.cur--;
     }
     saveProfile(); applyMyLook(); updateCharButtons();
