@@ -204,16 +204,19 @@
   const hand = S => { if (!S.n) return; S.k = (S.k + 1) % 3; gl.bindBuffer(gl.ARRAY_BUFFER, S.b[S.k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, S.d, 0, S.n * S.per); };
   const show = S => { gl.bindVertexArray(S.v[S.k]); if (S.strip) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, S.count, S.n); else gl.drawElementsInstanced(gl.TRIANGLES, S.count, gl.UNSIGNED_SHORT, 0, S.n); rocks.stats.draws++; rocks.stats.tris += (S.strip ? S.count - 2 : S.count / 3) * S.n; };
   let rockP, rockM, rockS, iceP, iceS, eyeP, wayP, ghostP, dustP, big, away2, bits, shelf, pillar, spike, eye, way, ghost, dust, drawnBy = 0, pictures = 0;
-  rocks.build = function () {
-    paintFrost(); rockP = SPK.program(ROCK_MAIN, ROCK_FS.replace('if (q < 0.0) discard;', '')); rockM = SPK.program(ROCK_MAIN, ROCK_FS);   /* (rockM: only while a frozen one crumbles. A recipe that may leave out dots has to paint everything that lies behind something else too: an iPad's chip sorts that out by itself only without it) */ const none = 'out vec4 outColor; void main() { outColor = vec4(1.0); }'; rockS = SPK.program(ROCK_VS + ' }', none); iceP = SPK.program(ICE_MAIN, ICE_FS); iceS = SPK.program(ICE_VS + ' }', none); eyeP = SPK.program(EYE_VS, EYE_FS); wayP = SPK.program(WAY_VS, WAY_FS); ghostP = SPK.program(GHOST_VS, GHOST_FS); dustP = SPK.program(DUST_VS, DUST_FS);
-    const A = new Pile(), A2 = new Pile(), B = new Pile(), W = [1, 1, 1]; for (const [M, l] of [[A, 3], [A2, 2]]) { seed = 4242; stone(M, 0, l, 13, 15, 0.16, [1.12, 0.90, 1.0], W); stone(M, 1, l, 10, 18, 0.13, [0.92, 1.14, 0.98], W); stone(M, 2, l, 17, 12, 0.22, [1.18, 0.86, 0.92], W); } seed = 90; stone(B, 3, 1, 8, 15, 0.20, [1.12, 0.86, 0.95], W);
-    const plainer = cage(A2), oct = [], strip = []; big = many(cage(A), 12, 12); away2 = many(plainer, 12, 168); ghost = many(plainer, 12, 10); bits = many(cage(B), 12, BITS); shelf = many(cage(ledgeMesh()), 12, 10);
-    pillar = many(sleeve(11, Array.from({ length: 23 }, (_, i) => [1, i / 22]), true), 16, 40); spike = many(sleeve(6, [[0, -0.16], [0.92, 0.0], [1, 0.10], [0.80, 0.74], [0.0, 1.0]], true), 16, 190);
+  /* in little pieces, one after the other (build.steps), or everything at once. `big` comes last: as long as it is not there, nothing at all is drawn */
+  const none = 'out vec4 outColor; void main() { outColor = vec4(1.0); }', W = [1, 1, 1], three = (M, l) => { seed = 4242; stone(M, 0, l, 13, 15, 0.16, [1.12, 0.90, 1.0], W); stone(M, 1, l, 10, 18, 0.13, [0.92, 1.14, 0.98], W); stone(M, 2, l, 17, 12, 0.22, [1.18, 0.86, 0.92], W); return cage(M); }; let near = null, made = 0;
+  const making = [() => paintFrost(), () => {
+    rockP = SPK.program(ROCK_MAIN, ROCK_FS.replace('if (q < 0.0) discard;', '')); rockM = SPK.program(ROCK_MAIN, ROCK_FS);   /* (rockM: only while a frozen one crumbles. A recipe that may leave out dots has to paint everything that lies behind something else too: an iPad's chip sorts that out by itself only without it) */ rockS = SPK.program(ROCK_VS + ' }', none); }, () => { iceP = SPK.program(ICE_MAIN, ICE_FS); iceS = SPK.program(ICE_VS + ' }', none); eyeP = SPK.program(EYE_VS, EYE_FS); }, () => { wayP = SPK.program(WAY_VS, WAY_FS); ghostP = SPK.program(GHOST_VS, GHOST_FS); dustP = SPK.program(DUST_VS, DUST_FS); }, () => { near = many(three(new Pile(), 3), 12, 12); }, () => {
+    const plainer = three(new Pile(), 2); away2 = many(plainer, 12, 168); ghost = many(plainer, 12, 10); }, () => { const B = new Pile(); seed = 90; stone(B, 3, 1, 8, 15, 0.20, [1.12, 0.86, 0.95], W); bits = many(cage(B), 12, BITS); shelf = many(cage(ledgeMesh()), 12, 10); }, () => {
+    const oct = [], strip = []; pillar = many(sleeve(11, Array.from({ length: 23 }, (_, i) => [1, i / 22]), true), 16, 40); spike = many(sleeve(6, [[0, -0.16], [0.92, 0.0], [1, 0.10], [0.80, 0.74], [0.0, 1.0]], true), 16, 190);
     for (const k of [0, 1, 7, 2, 6, 3, 5, 4]) { const a = (k + 0.5) * TAU / 8, r = 1 / Math.cos(Math.PI / 8); oct.push(Math.cos(a) * r, Math.sin(a) * r); } for (let k = 0; k <= 24; k++) strip.push(-1, k / 24, 1, k / 24);
     eye = many(flat(oct, 2, true), 16, 36); way = many(flat(strip, 2, true), 12, 14); dust = many(flat(oct, 2, true), 16, MOTES);
     /* what is see-through has to come after the land and the sky. Nobody calls a part a second time for that, so it goes along with the breath and the flames. (If start.js calls rocks.over() itself one day, that one counts) */
-    const fx = SPK.fx, draw = fx.draw; fx.draw = function () { if (drawnBy !== pictures) rocks.over(); draw(); };
-  };
+    const fx = SPK.fx, draw = fx.draw; fx.draw = function () { if (drawnBy !== pictures) rocks.over(); draw(); }; big = near;
+  }];
+  const one = () => { if (made < making.length) try { making[made++](); } catch (e) { made = making.length; throw e; } };
+  rocks.build = function () { while (made < making.length) one(); }; rocks.build.steps = making.map(() => one);
 
   /* ================================================= dust, powder, sparks, glitter ================================================= */
   const MOTES = 900, over = new Float32Array(MOTES).fill(-9); let mote = 0, motes = 0, fresh = false, until = -9;   // (over: when each has faded)
