@@ -104,8 +104,9 @@ class Player {
     const inp = game.input, world = game.world, creative = game.mode === 'creative';
     if (this.invuln > 0) this.invuln -= dt;
     if (this.jumpCd > 0) this.jumpCd -= dt;
-    let fx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + inp.joyX;
-    let fz = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0) + inp.joyY;
+    const stick = game.uiOpen || game.chatOpen || game.paused ? 0 : 1;   // (a thumb still on the stick does not walk you on behind an open window)
+    let fx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) + inp.joyX * stick;
+    let fz = (inp.fwd ? 1 : 0) - (inp.back ? 1 : 0) + inp.joyY * stick;
     const len = Math.hypot(fx, fz);
     if (len > 1) { fx /= len; fz /= len; }
     this.sneaking = !!inp.sneak && !this.flying && !this.riding;
