@@ -261,7 +261,7 @@ function quaffleReach(game) {
 function qmatchHud(game) {
   const b = game.entities.find(e => e.type === 'quaffle' && !e.removed), pl = game.player;
   let d = el('qscore');
-  if (!d) { d = document.createElement('div'); d.id = 'qscore'; d.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);padding:4px 12px;background:rgba(0,0,0,0.55);color:#fff;font:600 18px "Pixelify Sans",monospace;border-radius:6px;pointer-events:none;z-index:5;display:none;white-space:nowrap'; document.body.appendChild(d); }
+  if (!d) { d = document.createElement('div'); d.id = 'qscore'; d.style.display = 'none'; el('hud').appendChild(d); }
   const show = !!b && onPitch(pl.x, pl.y, pl.z, 1.8);
   if (!show) { if (d.style.display !== 'none') d.style.display = 'none'; game.qPrev = null; return; }
   const info = MP.role === 'guest' ? qDecode(b.qx | 0) : { home: game.qm.home, away: game.qm.away, s: game.qm.score.slice() };
