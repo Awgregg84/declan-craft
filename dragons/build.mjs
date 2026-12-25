@@ -35,9 +35,13 @@ export function buildDragons(out = path.join(dir, '..', 'dist', 'site', 'dragons
     '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
   ].join('\n') + '\n';
   const tail = `<script>
-/* the offline copy; the music follows a little later, one file after the other, when the game itself is ready */
+/* the offline copy; the music follows a little later, one file after the other, when the game itself is ready. And a page that was left open notices when a newer one is online: it opens itself again as soon as only the book is there (start.js, renew) */
 if ('serviceWorker' in navigator) window.addEventListener('load', function () {
-  navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('keep the music'); }, 20000); }).catch(function () {});
+  var S = navigator.serviceWorker, mine = 'dragon-missions-__MINE__', ask = function () { S.getRegistration().then(function (r) { return r && r.update(); }).catch(function () {}); };
+  function look() { caches.keys().then(function (k) { k = k.filter(function (x) { return x.indexOf('dragon-missions-') === 0; }); if (k.length && k.indexOf(mine) < 0 && window.FLYTEST && FLYTEST.renew) FLYTEST.renew(true); }).catch(function () {}); }
+  S.addEventListener('controllerchange', function () { setTimeout(look, 2500); setTimeout(look, 9000); });   /* (a moment later: the older copy is just being cleared away) */
+  S.register('sw.js').then(function () { return S.ready; }).then(function (r) { setTimeout(function () { if (r.active) r.active.postMessage('keep the music'); }, 20000); }).catch(function () {});
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ask(); }); window.addEventListener('online', ask);
 });
 </script>
 `;
@@ -50,10 +54,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', function () {
   for (const i of ICONS) hash.update(fs.readFileSync(path.join(dir, 'site', i)));
   const sounds = path.join(dir, 'audio'), audio = fs.existsSync(sounds) ? fs.readdirSync(sounds).filter(f => /\.(mp3|m4a)$/.test(f)).sort() : [], heard = crypto.createHash('sha256');
   for (const f of audio) heard.update(f).update(fs.readFileSync(path.join(sounds, f)));
+  const mine = hash.digest('hex').slice(0, 12); html = once(html, '__MINE__', mine);   // (the number of this version: worked out before it is written into the page itself)
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'index.html'), html);
-  fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(dir, 'site', 'sw.js'), 'utf8').replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__SOUNDS__', heard.digest('hex').slice(0, 12)).replace('__AUDIO__', JSON.stringify(audio.map(f => 'audio/' + f))));
+  fs.writeFileSync(path.join(out, 'sw.js'), fs.readFileSync(path.join(dir, 'site', 'sw.js'), 'utf8').replace('__VERSION__', mine).replace('__SOUNDS__', heard.digest('hex').slice(0, 12)).replace('__AUDIO__', JSON.stringify(audio.map(f => 'audio/' + f))));
   if (audio.length) { fs.mkdirSync(path.join(out, 'audio')); for (const f of audio) fs.copyFileSync(path.join(sounds, f), path.join(out, 'audio', f)); }
   fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify(man, null, 2) + '\n');
   for (const i of ICONS) fs.copyFileSync(path.join(dir, 'site', i), path.join(out, i));
