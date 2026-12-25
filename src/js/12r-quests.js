@@ -172,7 +172,7 @@ function questTick(game, dt) {
   const S = game.stats, q = S.quest, pl = game.player;
   let d = el('quest-hud');
   if (q && q !== QUESTS.seen && game.state === 'playing') { QUESTS.seen = q; questMend(q); }   // (one just read back from a save, or just taken)
-  if (!d) { d = h('div', { id: 'quest-hud', role: 'status' }); el('hud').appendChild(d); }
+  if (!d) { d = h('div', { id: 'quest-hud', role: 'status' }); el('hud-left').prepend(d); }
   if (!q || game.state !== 'playing') { if (!d.hidden) d.hidden = true; }
   else {
     const p = questProgress(q), done = p[0] >= p[1], text = done ? 'Quest done! Go back to ' + QUEST_KINDS[q.g] + ' for your reward.' : 'Quest: ' + questTask(q).replace('bring me', 'bring') + ' (' + p[0] + ' of ' + p[1] + ')';
