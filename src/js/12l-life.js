@@ -39,7 +39,7 @@ function lifeCan(what, quiet) {
 /* ---- arriving: your birthday, and the family car ---- */
 function lifeWelcome(game) {
   if (!game.stats.born) { game.stats.born = game.day | 0; game.stats.lifeSeen = 0; game.stats.placedAt = game.stats.placed | 0; game.stats.minedAt = game.stats.mined | 0; }
-  if (!game.stats.lifeHi) { game.stats.lifeHi = 1; chat('Welcome to Life Cycle! You are a brand new baby. Every day you grow up a little. What will your life be like?', '#ffd8f0'); }
+  if (!game.stats.lifeHi && !game.stats.lifeSeen) { game.stats.lifeHi = 1; chat('Welcome to Life Cycle! You are a brand new baby. Every day you grow up a little. What will your life be like?', '#ffd8f0'); }
   if (MP.role === 'guest') MP.sendSave();
 }
 function lifeSpawnTick(game) {

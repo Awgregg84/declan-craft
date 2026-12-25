@@ -919,7 +919,7 @@ const MP = {
         e.fuse = +a[10] || 0;
         const x = a[11] | 0;
         if (e.type === 'sheep' && e.wool !== x) { e.wool = clamp(x, 0, 15); e.color = hexRGB(WOOL_COLORS[e.wool]).map(v => v / 255); }
-        if (e.type === 'villager') { e.prof = VILLAGER_PROFS[Math.floor(x / 100000)] || 'farmer'; e.vseed = x % 100000; }
+        if (e.type === 'villager') { e.prof = VILLAGER_PROFS[Math.floor(x / 100000)] || 'farmer'; e.vseed = x % 100000; e.caretaker = atLife() && (e.vseed === 7 || e.vseed === 8); }   // (the two grown-ups at home in Life Cycle)
         if (e.type === 'magma') { e.size = clamp(x, 1, 2); e.w = 0.3 * e.size; e.h = 0.6 * e.size; }
         if (e.type === 'piglin') e.angry = x === 1;
         if (e.type === 'enderman') { e.carry = itemDef(x & 1023) ? x & 1023 : 0; e.angry = !!(x & 1024); }
