@@ -171,7 +171,7 @@
 
   /* ---------- a friend of yours, when you are alone: it keeps the other captain busy, and helps when you cannot get on ---------- */
   const CHAT = ['I nearly had him! Nearly!', 'Whoa! So many dragons!', 'He is quick, that little one!', 'After him! Faster!', 'My wings need a snack.'];
-  function hire() { const tribe = S.tribe === 'sky' ? 'rain' : 'sky'; pal = { d: kit.add({ tribe, light: 1 }), name: tribe === 'sky' ? 'Waffle' : 'Pickle', p: pilot(S.x + 16, S.y + 4, S.z - 6, PI), with: null, t: 0, breath: 0, puff: 3, help: 0, lines: 0 }; }
+  function hire() { const tribe = S.tribe === 'sky' ? 'rain' : 'sky'; pal = { d: kit.add({ tribe, light: 1 }), name: tribe === 'sky' ? 'Waffle' : 'Pickle', p: pilot(S.x + 16, S.y + 4, S.z - 6, PI), with: null, t: 0, breath: 0, puff: 3, help: 0, lines: 0 }; put(pal.d, pal.p, 1); }
   function friend(dt) {
     const f = pal, p = f.p, d = f.d, [r, b] = caps, c = r.off ? (b.off ? null : b) : b.off ? r : aimed === r ? b : r; f.with = c; f.t += dt; f.puff -= dt; f.help = Math.max(0, f.help - dt); let blow = false; p.spin = 0; p.look = 0; p.face = null;
     if (c && kit.phase_ === 'chase') {

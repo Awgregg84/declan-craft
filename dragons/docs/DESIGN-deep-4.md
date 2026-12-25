@@ -19,7 +19,7 @@ Numbers: easy way / brave way. Every picture must work without reading: a sign o
 * The mask falls: Rumble (film as now).
 ## 3. The Blue Captain (60 s): **towers of evening cloud**
 * Strap 1: the loop over your nose, "Where did he go?", "BOO!" (as now)
-* Strap 2: hide and seek between seven towers of cloud as high as mountains, lit gold and pink. A blue shine and "hee hee" behind one of them, a tail that sticks out. Go round it: "BOO!" he pops out, laughs so much that he hangs in the air: now the strap. Brave: he slips from tower to tower, two towers giggle and one of them is a gull.
+* Strap 2: round and round a tower of cloud, as high as a mountain, lit gold and pink. Whoever flies after him never gets him, for he is as quick as you. "Fly round the OTHER way!": then he runs straight into you, "Oh! Where did YOU come from?", and laughs so much that he can only hang there: now the strap. Brave: he notices when you turn, and has to be caught twice.
 * Strap 3: **now YOU hide.** Into the hollow of the big cloud. It is quiet. He comes: "Where are you?" nearer ... nearer ... (a ring closes round him) the button: BOO! He turns over with fright and laughter, spins, is dizzy. Too early: "I heard something ..." and he comes once more. The strap.
 * The mask falls: Tumble (film as now).
 ## 4. The dance of the sky (80 s): the heart of the chapter. Beat: 138.5 a minute, bars of four (1.73 s)
@@ -33,3 +33,10 @@ Without their captains both armies are crosser than ever. Two walls of dragons, 
 ## 5. Reunion, fire in the sky, the mountain (as now; from here on every scarf has one red and one blue end)
 
 Feats: easy "Your ribbon never slips"; brave "Twelve beats in a row". Sparks: on the friends' rock by the sea; in a hollow of a cloud tower; high in the hole of the wheel of dragons (brave: under the rock arch, behind another tower, above the clouds).
+
+## As it was built
+* The loop of strap 1 keeps the old film with his "BOO!"; the great BOO is the child's own, in strap 3.
+* The two rows meet in a film before the setting sun; the armies stay cross (a horn: "Back in line!"), and only the dance melts them.
+* The dance ends flying straight at the sun: a wheel of ninety dragons that breathe fire, the two friends dancing in its middle. The music stops, and the old film begins with the same picture.
+* Alone, your friend copies whatever you do, also what is wrong ("I meant that!"). For two, both iPads keep the same place on the way and the same bar; the same step at the same moment gives the rainbow.
+* The dance learns how late a child hears and presses (wireless loudspeakers too) and judges by that; the picture is never moved.
