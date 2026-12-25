@@ -94,4 +94,8 @@ await part('home: two iPads, both see it, and each keeps its own parcel', () => 
     L.part(); B.leave(); L.run(6); ok(own === plain(B.V), name + ': its own village again'); B.enter(); once(B, name + ' at home'); once(B, name + ' at home b'); if (bad > 12) return;
   }
 });
+await part('home: one comes home with a parcel while the other is building there', () => { for (let k = 0; k < 6 * LONG; k++) {
+  const L = pair({ delay: 0.5, twice: 0.2 }), A = L.A, B = L.B, name = 'late home ' + k; athome(A); athome(B); fill(A, 20); fill(B, 6); const own = plain(B.V); L.meet(); B.enter(); L.run(6, (w, i) => { if (i && B.V.guest && rnd() < 0.05) fill(B, 1); }); A.SPK.book.done[1] = A.SPK.book.done[2] = A.SPK.book.done[3] = 1; if (k % 2) B.SPK.book.done[1] = 1; A.enter(); let built = 0;
+  L.run(26, (w, i) => { if (i) { if (rnd() < 0.04 && B.V.add('post', ...spot(B.V))) built++; } else if (A.V.home.step === 'ready' && A.V.home.scene.t > 1) A.put(...spot(A.V)); }); L.run(8); same(L, name); ok(built > 3, name + ': the other one goes on building'); ok(gifts(A.V) === '1,2' && A.V.home.waiting().join() === '3', name + ': two parcels, the third next time: ' + gifts(A.V)); ok(B.V.home.waiting().length === k % 2, name + ': its own still waits'); L.part(); B.leave(); L.run(6); ok(plain(B.V) === own, name + ': own village untouched'); A.quiet(name); B.quiet(name);
+} });
 console.log(`${bad ? 'WRONG ' + bad : 'all good'}: ${good} checks, ${files.join(' ')}, ${((Date.now() - T0) / 1000).toFixed(1)} s`); process.exit(bad ? 1 : 0);
