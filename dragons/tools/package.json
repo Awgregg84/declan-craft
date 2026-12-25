@@ -1,0 +1,9 @@
+{
+  "name": "dragon-tools",
+  "private": true,
+  "description": "Tools for making and testing the dragon story (not part of the page)",
+  "dependencies": {
+    "jsdom": "^24.0.0",
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}

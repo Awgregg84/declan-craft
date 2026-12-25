@@ -92,7 +92,7 @@ var gl = null;   // (the graphics context, made in start.js)
   /* '#rrggbb' to linear light */
   SPK.lin = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }); };
   const FULL = SPK.FULL = `out vec2 vUv; void main() { int k = int(gl_VertexID); vec2 p = vec2(k == 1 ? 2.0 : 0.0, k == 2 ? 2.0 : 0.0); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
-  SPK.vp = M4.create(); SPK.cam = [0, 0, 0]; SPK.time = 0; SPK.pass = 'main'; SPK.place = 'bay'; SPK.shVP = M4.create(); const wave = SPK.wave = { x: 0, z: 0, r: 0, k: 0 }, sea = SPK.sea = { on: 0, net: 0, x: 0, y: 0, z: 0, r: 0, k: 0, tex: null };   // (sea: the light under water, see deep.js: on when the camera is under water, how strong the moving net of light is, the sunken lamp's flame, how far its light has run and how bright it is)
+  SPK.vp = M4.create(); SPK.cam = [0, 0, 0]; SPK.time = 0; SPK.pass = 'main'; SPK.place = 'bay'; SPK.shVP = M4.create(); const wave = SPK.wave = { x: 0, z: 0, r: 0, k: 0 }, sea = SPK.sea = { on: 0, net: 0, x: 0, y: 0, z: 0, r: 0, k: 0, tex: null }; SPK.snow = 0; SPK.frost = -1;   // (snow: how much of it lies on everything, 0..1: only on a day in the snow, see snow.js. frost: the same for one thing alone, a dragon that has caught a snowball; below 0: as on everything.   sea: the light under water, see deep.js: on when the camera is under water, how strong the moving net of light is, the sunken lamp's flame, how far its light has run and how bright it is)
 
   /* ---- the shader text everyone shares ---- */
   SPK.GLSL = `#version 300 es
@@ -109,6 +109,7 @@ uniform vec3 uSunCol;      // sunlight (linear)
 uniform vec3 uZen, uHor, uGnd;   // sky overhead, sky at the horizon, light bounced off the ground (linear)
 uniform vec4 uAir;         // haze: density, how fast it thins with height, starts at, most
 uniform float uExpo;       // exposure
+uniform float uSnow;       // a day in the snow: how much lies on everything (0 at every other hour: then nothing of it is worked out)
 uniform vec4 uDeepA;       // under the sea: 1 when the camera is under water (0 above: then nothing of all this is worked out), how high the surface is above the camera, how strong the moving net of light is, how high the sunken lamp's flame is (seen from the camera)
 uniform vec4 uDeepB;       // that lamp: x and z seen from the camera, how far its light has run out over the sea floor, how bright it is
 uniform highp sampler2D uDeepN;      // the net of light that waves throw on the sea floor, twice (red and green)
@@ -170,8 +171,11 @@ float shadowAt(vec3 rp, vec3 n) {
   float edge = smoothstep(0.495, 0.42, max(e.x, e.y));
   return mix(1.0, s / 6.0, edge);
 }
+/* snow on a thing: whatever looks upwards turns white, with a soft edge that is not quite even. When it melts it goes from the steep places first. (Not on what is wet or like glass: eyes, dolphins) */
+void snowOn(inout vec3 alb, vec3 n, inout float rough, inout float f0) { float k = smoothstep(1.06 - 0.84 * uSnow, 1.36 - 0.80 * uSnow, n.y + 0.11 * sin(n.x * 19.0 + 1.0) * sin(n.z * 15.0)); alb = mix(alb, vec3(0.80, 0.865, 0.95), k); rough = mix(rough, 0.80, k); f0 = mix(f0, 0.03, k); }
 /* light on a surface. n: normal, v: towards the camera (both unit); rough 0..1; f0: shine head-on (0.04 plain, 0.1 scales); ao 0..1 */
 vec3 lit(vec3 alb, vec3 n, vec3 v, vec3 rp, float rough, float f0, float ao, float sh) {
+  if (uSnow > 0.0 && rough > 0.34 && uDeepA.x < 0.5) snowOn(alb, n, rough, f0);
   float nl = max(dot(n, uSun), 0.0), nv = max(dot(n, v), 0.001);
   vec3 h = normalize(uSun + v + 0.00001);
   float nh = max(dot(n, h), 0.0), vh = max(dot(v, h), 0.0);
@@ -236,7 +240,7 @@ float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a
     gl.uniformMatrix4fv(P.u('uVP'), false, sh ? SPK.shVP : SPK.vp);
     gl.uniform3fv(P.u('uCam'), SPK.cam); gl.uniform1f(P.u('uTime'), SPK.time);
     gl.uniform3fv(P.u('uSun'), E.sun); gl.uniform3fv(P.u('uSunCol'), E.sunCol); gl.uniform3fv(P.u('uZen'), E.zen); gl.uniform3fv(P.u('uHor'), E.hor); gl.uniform3fv(P.u('uGnd'), E.gnd);
-    gl.uniform4fv(P.u('uAir'), E.air); gl.uniform1f(P.u('uExpo'), E.expo); gl.uniform4f(P.u('uDeepA'), sea.on, 28.9 - SPK.cam[1], sea.net, sea.y - SPK.cam[1]); gl.uniform4f(P.u('uDeepB'), sea.x - SPK.cam[0], sea.z - SPK.cam[2], sea.r, sea.k);
+    gl.uniform4fv(P.u('uAir'), E.air); gl.uniform1f(P.u('uExpo'), E.expo); gl.uniform1f(P.u('uSnow'), SPK.frost < 0 ? SPK.snow : SPK.frost); gl.uniform4f(P.u('uDeepA'), sea.on, 28.9 - SPK.cam[1], sea.net, sea.y - SPK.cam[1]); gl.uniform4f(P.u('uDeepB'), sea.x - SPK.cam[0], sea.z - SPK.cam[2], sea.r, sea.k);
     if (!sh) { gl.uniform4f(P.u('uWave'), wave.x - SPK.cam[0], wave.z - SPK.cam[2], wave.r, wave.k); gl.uniformMatrix4fv(P.u('uShMat'), false, SPK.shVP); gl.uniform1f(P.u('uShOn'), shTex ? 1 : 0); for (let i = 0; i < 4; i++) { const l = LT[i]; gl.uniform4f(P.u(LN[i]), l.x - SPK.cam[0], l.y - SPK.cam[1], l.z - SPK.cam[2], l.r); if (l.r > 0) gl.uniform3f(P.u(LC[i]), l.a, l.b, l.c); } gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, shTex || none()); gl.uniform1i(P.u('uShMap'), 15); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, sea.tex || noNet()); gl.uniform1i(P.u('uDeepN'), 13); gl.activeTexture(gl.TEXTURE0); }
   };
   let grey = null; const noNet = () => { if (!grey) { grey = gl.createTexture(); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, grey); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([34, 34, 34, 255])); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); } return grey; };   // (as long as the real net is not made yet)

@@ -4,3 +4,5 @@ test/*.png
 test/*.ppm
 test/bundle.js
 tools/node_modules/
+dragons/tools/node_modules/
+dragons/tools/out/

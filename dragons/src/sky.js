@@ -37,7 +37,7 @@
     cave: { sunCol: [0.030, 0.036, 0.060], zen: [0.0060, 0.0075, 0.0170], hor: [0.0110, 0.0130, 0.0270], glo: [0.0110, 0.0130, 0.0270], top: [0.0060, 0.0075, 0.0170], gnd: [0.0060, 0.0062, 0.0110], expo: 1.55, thin: 0, air: [0.0040, 0.0, 26, 0.80], mid: [0, 0, 0], near: [0, 0, 0], far: [0, 0, 0], dark: [0, 0, 0], rim: [0, 0, 0],
       cover: [0.9, 1.0, 0, 0], shade: [0.42, 0.80, 0.75, 0], disc: [0, 0, 0], size: 2.5, low: -14, high: 24, moon: 0, stars: 0, milk: 0, veil: 0, scud: 0, night: 1, speed: 0 },
   };
-  DIR.dusk = BAY; DIR.clearing = EAST;
+  DIR.dusk = BAY; DIR.clearing = EAST; const dirOf = name => (HOURS[name] && (HOURS[name].dir || DIR[name])) || DIR.noon;
   /* on the way from one hour to another: what lies between them, and when. (Straight from orange to dark blue would be a muddy grey) */
   const VIA = { 'sunset>night': ['dusk', 0.46], 'night>sunset': ['dusk', 0.5], 'storm>dawn': ['clearing', 0.5], 'dawn>storm': ['clearing', 0.5], 'night>dawn': ['clearing', 0.5] };
   /* all numbers of an hour in one row. The first ones are light: on the way from one hour to the next they are mixed as the eye sees them, not as they are */
@@ -53,10 +53,10 @@
   const soft = { aurora: 0, rain: 0, stars: 0, wind: 0, figure: 0, rainbow: 0 }, drift = [0, 0, 0, 0];   // (what sky.aurora and the others have really got to; how far the clouds have come)
   const sky = SPK.sky = {
     name: 'noon', murk: 0, aurora: 0, rain: 0, stars: 0, wind: 0, figure: null, rainbow: null, windDir: [0.82, 0.57], auto: true, gentle: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), hours: HOURS, moon: unit(0.12 * Math.cos(15 * RAD), Math.sin(15 * RAD) * 0.9972, 0.99 * Math.cos(15 * RAD)), sunAt: DIR.noon.slice(), dark: 0, light: 0, moving: 0,
-    sun: name => (HOURS[name] ? DIR[name] : DIR.noon),
+    sun: name => dirOf(name),   // (an hour of another file may bring its own direction: SPK.sky.hours.<name> = { ..., dir: [x, y, z] })
     set(name, secs) {
       if (!HOURS[name]) name = 'noon'; const old = sky.name; sky.name = name; sky.rain = name === 'storm' ? 1 : 0; sky.wind = name === 'storm' ? 1 : 0; sky.auto = true;
-      if (!(secs > 0)) { plain = name === 'noon'; fill(name); now.set(row(name)); glide = sky.moving = 0; snap = true; sky.stars = 0; itself.figure = itself.rainbow = 0; tale.left = 0; strike.next = 0; strike.wait = any(2.5, 5); for (let i = 0; i < 3; i++) dir[i] = DIR[name][i]; strike.t = 9; star.t = 9; return; }
+      if (!(secs > 0)) { plain = name === 'noon'; fill(name); now.set(row(name)); glide = sky.moving = 0; snap = true; sky.stars = 0; itself.figure = itself.rainbow = 0; tale.left = 0; strike.next = 0; strike.wait = any(2.5, 5); for (let i = 0; i < 3; i++) dir[i] = dirOf(name)[i]; strike.t = 9; star.t = 9; return; }
       if (old === name && !glide) return; from.set(now); for (let i = 0; i < 3; i++) dir0[i] = dir[i]; const v = VIA[(glide ? was : old) + '>' + name]; via = v && !glide ? row(v[0]) : null; viaAt = v ? v[1] : 0.5; was = old; glide = secs; glideT = 0; fill(name); row(name);
     },
     step, draw, over, flash, shoot, build,
@@ -71,7 +71,7 @@
     dt = dt > 0 ? Math.min(dt, 0.25) : 0; const E = SPK.E;
     if (glide) {
       glideT += dt; const u = Math.min(1, glideT / glide), t = u * u * (3 - 2 * u) * 0.4 + u * 0.6, to = row(sky.name); if (via) { if (t < viaAt) mixTo(now, from, via, t / viaAt); else mixTo(now, via, to, (t - viaAt) / (1 - viaAt)); } else mixTo(now, from, to, t);
-      const b = DIR[sky.name]; for (let i = 0; i < 3; i++) dir[i] = dir0[i] + (b[i] - dir0[i]) * t; const l = Math.hypot(dir[0], dir[1], dir[2]) || 1; for (let i = 0; i < 3; i++) dir[i] /= l; sky.moving = 1 - u; if (u >= 1) { glide = 0; now.set(to); sky.moving = 0; }
+      const b = dirOf(sky.name); for (let i = 0; i < 3; i++) dir[i] = dir0[i] + (b[i] - dir0[i]) * t; const l = Math.hypot(dir[0], dir[1], dir[2]) || 1; for (let i = 0; i < 3; i++) dir[i] /= l; sky.moving = 1 - u; if (u >= 1) { glide = 0; now.set(to); sky.moving = 0; }
     }
     const e = snap ? 1 : 1 - Math.exp(-dt * 0.7); for (const k in soft) { soft[k] += (clamp(+(sky[k] === null ? itself[k] : sky[k]) || 0, 0, 3) - soft[k]) * e; if (Math.abs(soft[k]) < 0.0005) soft[k] = 0; } snap = false;
     /* the light, from the numbers of the hour */
@@ -143,7 +143,7 @@
         if (uDisc.r > 0.0) { float q = dot(d, uDiscAt); if (q > 0.92) c += uDisc.rgb * (smoothstep(uDisc.w, uDisc.w + 0.00020, q) + uHalo * (0.050 * pow(q, 900.0) + 0.012 * pow(q, 110.0))); }
         if (uCv.z > 0.0) {
           vec2 p = where(d, e); float w = nzF(p * 0.9) * 0.9, n = nzF(p * 1.7 + w), u = nzF(p * 1.7 + uSun.xz * 0.22 + w), rise = smoothstep(0.015, 0.16, d.y); vec3 lit_ = mix(uFar, uNear, s2 * side);
-          if (uCv.w > 0.0) { vec2 q = d.xz / (e + 0.24); float f = nzF(vec2(dot(q, uSide) * 0.50, (uSide.x * q.y - uSide.y * q.x) * 2.4) + w * 0.7 + uOff * 0.5 + 4.0); c = mix(c, lit_ * 0.85, smoothstep(0.50, 0.86, f) * uCv.w * smoothstep(0.0, 0.10, d.y)); }
+          if (uCv.w > 0.0) { vec2 q = d.xz / (e + 0.24); q = vec2(q.x * 0.34 - q.y * 0.94, q.x * 0.94 + q.y * 0.34); float f = nzF(vec2(dot(q, uSide) * 0.62, (uSide.x * q.y - uSide.y * q.x) * 2.4) + w * 0.9 + uOff * 0.5 + 4.0); c = mix(c, lit_ * 0.85, smoothstep(0.50, 0.86, f) * uCv.w * smoothstep(0.0, 0.10, d.y)); }
           float cov = smoothstep(uCv.x, uCv.y, n) * rise, li = clamp(1.0 - smoothstep(uLi.x, uLi.y, u) * uLi.z * (0.45 + 0.55 * side) + uLi.w * (n - u), 0.0, 1.0); vec3 cc = mix(uDark, lit_, li);
           float r = max(dot(d, uRimAt), 0.0); r *= r; r *= r; r *= r * r; cc += uRim * r * (1.0 - cov * uEdge);
           if (uScud > 0.0) { vec2 q = d.xz / (e + 0.17) * 0.9 + uOff2; float a = nzF(q * 1.1 + 7.0), b = nzF(q * 2.6 + a * 1.3); cc = mix(cc, uDark * 0.85 + uFar * 0.10, smoothstep(0.50, 0.78, b) * 0.80 * uScud); }
@@ -171,7 +171,9 @@
         p.x = a * (1350.0 + 260.0 * k) + 150.0 * sin(u * 8.0 + k * 2.1 + t * 0.050) + 112.0 * sin(u * 25.0 - t * 0.110 + k);
         p.z = -(640.0 + 330.0 * k) + 260.0 * a * a + 210.0 * sin(u * 6.3 + k * 1.7 - t * 0.060) + 96.0 * sin(u * 23.0 + 1.4 + t * 0.130 + k * 3.0); p.y = 150.0 + 70.0 * k + 45.0 * sin(u * 5.0 + k * 1.3 + t * 0.070);
         if (back > 0.5) { p.z = 330.0 + 200.0 * sin(u * 7.0 + t * 0.05) + 60.0 * sin(u * 23.0 - t * 0.12); p.y = 820.0 + 80.0 * sin(u * 4.0 + t * 0.06); }
-        p.y += (400.0 + 90.0 * k + 120.0 * sin(u * 7.0 + k * 2.7 - t * 0.080)) * aP.y; vU = vec4(u, aP.y, k, smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u) * mix(1.0 - 0.13 * k, 0.45, back)); vW = vec2(u * (38.0 + 5.0 * k) + k * 5.3 + t * 0.012, u * 2.3 + k * 3.1 - t * 0.022); gl_Position = farAway(p * 0.001); }`,
+        p.y += (400.0 + 90.0 * k + 120.0 * sin(u * 7.0 + k * 2.7 - t * 0.080)) * aP.y; vec2 g = vec2(2700.0 + 520.0 * k + 1200.0 * cos(u * 8.0 + k * 2.1 + t * 0.050) + 2800.0 * cos(u * 25.0 - t * 0.110 + k), back > 0.5 ? 1400.0 * cos(u * 7.0 + t * 0.05) + 1380.0 * cos(u * 23.0 - t * 0.12) : 1040.0 * a + 1323.0 * cos(u * 6.3 + k * 1.7 - t * 0.060) + 2208.0 * cos(u * 23.0 + 1.4 + t * 0.130 + k * 3.0));
+        float turned = abs(g.y * p.x - g.x * p.z) / (length(g) * length(p.xz) + 1.0); vU = vec4(u, aP.y, k, smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.84, u) * mix(1.0 - 0.13 * k, 0.45, back) * 1.12 * smoothstep(0.0, 0.85, turned));   // (turned: how much of the cloth's face you see here. Where a fold turns away it thins out, or its rim would stand in the sky as a hard line)
+        vW = vec2(u * (38.0 + 5.0 * k) + k * 5.3 + t * 0.012, u * 2.3 + k * 3.1 - t * 0.022); gl_Position = farAway(p * 0.001); }`,
     `uniform highp sampler2D uNz; uniform float uK; in vec4 vU; in vec2 vW; out vec4 outColor;
       void main() { float ray = texture(uNz, vec2(vW.x, uTime * 0.020 + vU.z * 2.0) / 16.0).g, fine = texture(uNz, vec2(vW.x * 4.0, uTime * 0.05 + vU.z) / 16.0).g, wide = texture(uNz, vec2(vW.y, uTime * 0.012 + vU.z * 4.0) / 16.0).r, v = vU.y;
         float r = 0.16 + 0.84 * ray * ray + 0.30 * (fine - 0.5), tall = 0.18 + 0.66 * ray * ray + 0.20 * wide, h = v / tall, a = smoothstep(0.0, 0.055, v) * exp(-h * h * 1.1) * r * smoothstep(0.26, 0.62, wide) * vU.w * smoothstep(1.0, 0.75, v);

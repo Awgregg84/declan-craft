@@ -62,7 +62,7 @@
     float cs = cos(aV.w), sn = sin(aV.w); mat2 m = mat2(cs, sn, -sn, cs); vec2 g = m * vec2(aQ.x * lg, aQ.y), o = fract(aK.y * vec2(7.13, 13.7)) * 16.0;
     vQ = aQ; vL = vec2(0.0); vK = vec4(0.0, aE.y, look, aE.x); vN = vec4(g * 1.15 + o, g * 2.5 + o.yx); vA.a = aC.a; vec4 hz = haze(c); vec3 H = film(hz.rgb);
     if (look < 1.5) {
-      vK.x = 1.9 * u * u - 0.25 * (1.0 - u); vK.y = aE.y + mix(0.68, -0.30, smoothstep(-0.05, 0.93, u)) + 0.35 * max(1.0 - u * 7.0, 0.0); vA.rgb = H; vB = vec4(1.18 - 0.55 * dim() * (1.0 - min(uIn.x * 9.0, 1.0)), mix(0.42, 1.0, smoothstep(0.0, 0.20, u)), 0.0, hz.a * 0.5);   // (eaten away, and cooler, as it gets older. At the lips it is smooth and even, further on it gets wilder)
+      vK.x = 1.9 * u * u - 0.25 * (1.0 - u); vK.y = aE.y + mix(0.68, -0.30, smoothstep(-0.05, 0.93, u)) + 0.35 * max(1.0 - u * 7.0, 0.0); vA.rgb = H; vB = vec4(1.01 - 0.11 * dim() * (1.0 - min(uIn.x * 9.0, 1.0)), mix(0.42, 1.0, smoothstep(0.0, 0.20, u)), 0.0, hz.a * 0.5);   // (eaten away, and cooler, as it gets older. At the lips it is smooth and even, further on it gets wilder)
       /* All puffs of one breath are windows onto one and the same flowing pattern (along: when that bit of fire left the mouth; across: how far from the middle of the stream).
          So they melt together into one body of fire, drawn out where it is fast and rolling where it slows down, instead of looking like a heap of balls */
       float R = max(aE.w, 0.05), si = l / max(length(aV.xyz), 0.0001), co = sqrt(max(1.0 - si * si, 0.0)), x = aQ.x * s * lg, y = aQ.y * s; vec2 t = vec2(dot(C, uRt), dot(C, uUp)); y += dot(t, vec2(-e.y, e.x)); float v = (x + dot(t, e)) * co;

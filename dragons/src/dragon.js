@@ -895,7 +895,7 @@ ${h ? `  float cell = mix(m2, rnd, near * 0.7); if (past > 0.0) { vec3 k = hues(
 ` : ''}  alb = mix(alb, vec3(0.40, 0.055, 0.04), mouth); rough = mix(mix(0.46, 0.60, rnd * near), 0.38, mouth);
   float sh = shadowAt(vRp, N); vec3 c = lit(alb, n, V, vRp, rough, f0, ao * (1.0 - groove * 0.35), sh);
   c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * ao * uHor;   // light that soaks into the skin keeps its colour in the shade
-  { float e = 1.0 - max(dot(N, V), 0.0); c += alb * alb * uSunCol * 0.10 * sh * e * e; }
+  { float e = 1.0 - max(dot(N, V), 0.0), dk = 1.0 - smoothstep(0.7, 2.6, uSunCol.r + uSunCol.g); c += alb * alb * uSunCol * 0.10 * sh * e * e + (uHor + uZen) * dk * (alb * 0.60 + (alb * 2.4 + 0.08) * e * e * (0.9 + 0.7 * N.y)); }
   c *= dim; if (uWarm.w > 0.0) c += alb * warmth(vRp, n, 0.15) * (0.35 + 0.65 * ao);
   c = mix(c, vec3(0.30, 0.035, 0.025) * (0.25 + dot(c, vec3(0.9))), mouth * 0.75);
   ${h ? 'outColor = veil(finish(air(c + glow, vRp)), 1.0 - smoothstep(0.50, 0.95, past + (cell - 0.5) * 0.5), ghost(N, V, line, soft, 0.15, 0.0, tone));   // (it goes scale by scale)' : 'outColor = vec4(finish(air(c + glow, vRp)), 1.0);'}

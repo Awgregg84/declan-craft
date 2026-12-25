@@ -193,7 +193,7 @@
     const f = d < 0.6 ? 0.5 : 0.22; push[0] = eyeP[0] += (tx - eyeP[0]) * f; push[1] = eyeP[1] += (tz - eyeP[1]) * f; return push;
   }
   const cave = SPK.cave = {
-    mid: [MX, MZ], R, LAKE, DROP, spots, heart, gate, colors: HUE, now, glow: [0, 0, 0, 0, 0, 0, 0], mend: [0, 0, 0, 0, 0, 0, 0], light: 0, sag: 0, shake: 0, warm: 0, stats: {},
+    mid: [MX, MZ], R, LAKE, DROP, spots, heart, gate, colors: HUE, now, glow: [0, 0, 0, 0, 0, 0, 0], mend: [0, 0, 0, 0, 0, 0, 0], light: 0, sag: 0, shake: 0, warm: 0, pulse: -1, stats: {},   // (pulse 0..1: the chapter lets the heart beat itself; -1: it beats by itself)
     /* y (may be left out: then your own height counts): the hall has arches and galleries, so floor and roof depend on where you are */
     block(i) { const s = spots[i]; s.roof[1] = UP - DROP * (1 - now.mend[i]); return s.roof; },   // (the middle of the underside of the loose piece over lamp i, where it is just now)
     floor(x, z, y) { x -= MX; z -= MZ; if (!G) return 5; const h = low(x, z, rest(y === undefined ? me(x, z) : y)); return h === h ? Math.max(h, LAKE) : Math.max(ground(x, z), LAKE); },
@@ -258,7 +258,7 @@
         float rim = 0.0; if (piece > 16.5) { float k = piece - 17.0, s = fract(k * 0.618); p.y -= uM1.w * (1.0 + 3.4 * s) * (0.62 + 0.38 * sin(uTime * (0.45 + 0.4 * s) + k * 2.4)) + uS.x * 0.55 * abs(sin(uTime * (11.0 + 5.0 * s) + k * 1.7)); } else if (piece > 8.5) rim = 1.0 - pick(uM0, uM1, piece - 9.0); else if (piece > 0.5) { up = pick(uM0, uM1, piece - 1.0); float k = 1.0 - up; p.y -= ${DROP.toFixed(1)} * k; p += vec3(sin(uTime * 27.0 + piece), 1.4 * sin(uTime * 33.0 + piece * 2.0), sin(uTime * 29.0 + piece * 3.0)) * 0.09 * uS.x * k; p.y += 0.22 * k * sin(uTime * 1.7 + piece * 1.9); }
         vec3 rp = p + uO; vRp = rp; vP = q; vN = aN.xyz; gl_Position = uVP * vec4(rp, 1.0);
         vec4 g = aG * aG * 4.0 * uG0, h = aH * aH * 4.0; h.xyz *= uG1.xyz; float w = aP.w / 32767.0, on = smoothstep(0.0, 0.10, uG1.w - w), fl = uS.w * exp(-sq((uG1.w - w - 0.035) / 0.035)); vec3 st = lamps(g, h.xyz), cr = aC.rgb * aC.rgb * 4.0 * (on + fl * 3.0), he = ${v(GOLD)} * h.w * uS.z * (0.25 + 0.75 * smoothstep(0.0, 0.2, uG1.w * 1.3 - w));
-        vec3 all = st * 1.05 + cr * 1.25 + he * 0.72; all *= 1.0 - 0.18 * uS.y; float lum = dot(all, vec3(0.3, 0.5, 0.2)); all = mix(all, lum * vec3(1.75, 0.90, 0.32), uS.y * 0.84); vC = vec4(all + vec3(0.30, 0.50, 1.0) * (1.3 * exp(-dot(p.xz, p.xz) / 120.0) * max(vN.y, 0.0) * step(p.y, 24.0) * (1.0 - min(uG1.w * 3.0, 1.0))), q.y * 0.62 + 2.6 * sin(q.x * 0.061 + q.y * 0.05) + 2.6 * sin(q.z * 0.053 - q.y * 0.04));   // (a cold ray from high above falls on the heart while it is out)
+        vec3 all = st * 1.05 + cr * 1.25 + he * 0.72 + vec3(1.0, 0.62, 0.22) * (fl * 1.5); all *= 1.0 - 0.18 * uS.y; float lum = dot(all, vec3(0.3, 0.5, 0.2)); all = mix(all, lum * vec3(1.75, 0.90, 0.32), uS.y * 0.84); vC = vec4(all + vec3(0.30, 0.50, 1.0) * (1.3 * exp(-dot(p.xz, p.xz) / 120.0) * max(vN.y, 0.0) * step(p.y, 24.0) * (1.0 - min(uG1.w * 3.0, 1.0))), q.y * 0.62 + 2.6 * sin(q.x * 0.061 + q.y * 0.05) + 2.6 * sin(q.z * 0.053 - q.y * 0.04));   // (a cold ray from high above falls on the heart while it is out)
         vec3 d = vN * (0.15 + dot(cr, vec3(0.33)) * 0.6) + normalize(vec3(-p.x, 14.0 - p.y, -p.z) + 0.001) * (h.w * uS.z * 1.5); ${P_.map((s, i) => `d += normalize(${v(s)} - p) * ${i < 4 ? 'g.' + 'xyzw'[i] : 'h.' + 'xyz'[i - 4]};`).join(' ')} vD = d;
         vK = vec4(aN.w, aC.w, aK.x - rim, aK.y); vHz = mist(p, rp);
       }`, `${HEAD}
@@ -288,7 +288,7 @@
         vec3 rp = p + uO; vRp = rp; gl_Position = uVP * vec4(rp, 1.0); vN = turn(iB, n); vL = n; vQ = a / max(rad, 0.05); vE = turn(vec4(-iB.xyz, iB.w), -rp);
         float st = iE.x * 255.0, g = pick(uG0, uG1, st), on = smoothstep(0.0, 0.10, uG1.w - iD.x), fl = uS.w * exp(-sq((uG1.w - iD.x - 0.035) / 0.035)), mine = smoothstep(0.0, 0.22, g * 1.25 - iD.y), breath = 0.5 + 0.5 * sin(uTime * 0.8 + own * 9.0 + iD.x * 6.0);
         float me = uMe.w * near(iA.xyz + turn(iB, vec3(0.0, len * 0.4, 0.0)), uMe.xyz, 17.0 + len * 0.6); vec3 c = iC.rgb * iC.rgb; if (st > 7.5 && iE.z < 0.5) c = mix(vec3(0.22, 0.40, 0.80), c, smoothstep(0.0, 0.08, uG1.w)); if (st > 7.5) mine = uS.z * (1.0 + 2.6 * iE.z * (1.0 - min(uG1.w * 4.0, 1.0)));
-        float e = max(mine * 0.80, on) + iE.y * (0.055 + 0.055 * breath) + me * 0.42 + uRang * exp(-sq((length(iA.xyz - uPing.xyz) - uPing.w) * 0.42)); e *= 1.0 - uS.y * (0.24 + 0.26 * breath); c = mix(c, vec3(1.0, 0.86, 0.62), clamp(fl * 0.9, 0.0, 0.9)); c = mix(c, vec3(1.0, 0.47, 0.12) * (0.78 + 0.35 * c), uS.y * 0.86); e += fl * 1.6;
+        float e = max(mine * 0.80, on) + iE.y * (0.055 + 0.055 * breath) + me * 0.42 + uRang * exp(-sq((length(iA.xyz - uPing.xyz) - uPing.w) * 0.42)); e *= 1.0 - uS.y * (0.24 + 0.26 * breath); c = mix(c, vec3(1.0, 0.86, 0.62), clamp(fl * 0.9, 0.0, 0.9)); float own_ = st > 7.5 ? smoothstep(0.0, 0.12, uG1.w) * (1.0 - iE.z * 0.6) : 0.0; c = mix(c, vec3(1.0, 0.47, 0.12) * (0.78 + 0.35 * c), max(uS.y * 0.86, own_ * 0.80)); e *= 1.0 - own_ * (1.0 - uS.y) * 0.30; e += fl * 1.6;
         vC = c; vK = vec4(e, mix(aV.z * 0.5, 0.55, iE.z), aV.w, own); vHz = mist(p, rp);
       }`, `${HEAD}
       in vec3 vRp, vN, vL, vQ, vE, vC; in vec4 vK, vHz; in float vUp; out vec4 outColor;
@@ -375,11 +375,11 @@
   const WATER = [[-50, -50, 0, 0], [0, -50, 50, 0], [-50, 0, 0, 48], [0, 0, 50, 48], [-46, -88, -20, -48], [20, -88, 46, -48]], water = b => boxInFrustum(planes, b[0] + MX - SPK.cam[0], LAKE - 0.1 - SPK.cam[1], b[1] + MZ - SPK.cam[2], b[2] + MX - SPK.cam[0], LAKE + 0.1 - SPK.cam[1], b[3] + MZ - SPK.cam[2]);
   cave.ready = function (dt) {
     if (!rockV) return; const S = SPK.fly.s, n = now, jump = SPK.time - n.last > 1.5; n.last = SPK.time; const q = jump ? 1e9 : 1, l0 = n.light;
-    for (let i = 0; i < 7; i++) { n.glow[i] = soft(n.glow[i], cave.glow[i], 0.7 * q, 1.2 * q, dt || (jump ? 1 : 0)); n.mend[i] = soft(n.mend[i], cave.mend[i], 0.8 * q, 0.8 * q, dt || (jump ? 1 : 0)); }
+    for (let i = 0; i < 7; i++) { n.glow[i] = soft(n.glow[i], cave.glow[i], (cave.pulse < 0 ? 0.7 : 2.6) * q, (cave.pulse < 0 ? 1.2 : 2.6) * q, dt || (jump ? 1 : 0)); n.mend[i] = soft(n.mend[i], cave.mend[i], 0.8 * q, 0.8 * q, dt || (jump ? 1 : 0)); }
     n.light = soft(n.light, cave.light, 0.22 * q, 0.8 * q, dt || (jump ? 1 : 0)); n.sag = soft(n.sag, cave.sag, 0.4 * q, 0.4 * q, dt || (jump ? 1 : 0)); n.shake = soft(n.shake, cave.shake, 5 * q, 2 * q, dt || (jump ? 1 : 0)); n.warm = soft(n.warm, cave.warm, 0.4 * q, 1 * q, dt || (jump ? 1 : 0));
     if (jump) n.flash = 0; else if (dt) n.flash = soft(n.flash, n.light - l0 > 0.0002 && n.light < 0.995 ? 1 : 0, 6, 0.9, dt);
     /* the heart beats, slowly and faintly, as long as it is cold; once it burns it only breathes */
-    const t = SPK.time, b = t * 0.42 % 1, beat = Math.exp(-sq((b - 0.12) / 0.045)) + 0.7 * Math.exp(-sq((b - 0.30) / 0.055)), lit = sst(0, 0.10, n.light); n.beat = (1 - lit) * (0.035 + 0.17 * beat) + lit * (1 + 0.05 * Math.sin(t * 2.1)) * (1 - 0.35 * n.warm * (0.5 + 0.5 * Math.sin(t * 0.8)));
+    const t = SPK.time, b = t * 0.42 % 1, beat = cave.pulse >= 0 ? cave.pulse * 1.5 : Math.exp(-sq((b - 0.12) / 0.045)) + 0.7 * Math.exp(-sq((b - 0.30) / 0.055)), lit = sst(0, 0.10, n.light); n.beat = (1 - lit) * (0.035 + 0.17 * beat) + lit * (1 + 0.05 * Math.sin(t * 2.1)) * (1 - 0.35 * n.warm * (0.5 + 0.5 * Math.sin(t * 0.8)));
     let sum = 0; tmp[0] = tmp[1] = tmp[2] = 0; const hx = S.x - MX, hz = S.z - MZ; for (let i = 0; i < 7; i++) { const s = P_[i], d2 = (hx - s[0]) ** 2 + (hz - s[2]) ** 2, k = n.glow[i] * (0.05 + 0.32 * Math.max(0, 1 - d2 / 3000) ** 2); sum += n.glow[i]; for (let j = 0; j < 3; j++) tmp[j] += HUE[i][j] * k; } n.all = sum / 7;
     /* the light here, for the dragons and all other things too */
     const E = SPK.E, L1 = n.light, w = n.warm, few = n.all; for (let i = 0; i < 3; i++) {
@@ -420,5 +420,5 @@
     SPK.use(fallP); put(fallP); SPK.bindNoise(fallP, 2); gl.bindVertexArray(fallV); gl.drawElements(gl.TRIANGLES, fallV.n, gl.UNSIGNED_SHORT, 0); shines(0, airV.n); if (U.g1[3] > 1.02 || fresh > 0) { fresh--; SPK.use(rayP); put(rayP); SPK.bindNoise(rayP, 2); gl.bindVertexArray(rayV); gl.drawElements(gl.TRIANGLES, rayV.n, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null); mixing(false);
   };
   /* everything as it is when somebody comes in: cold and dark */
-  cave.clean = function () { for (let i = 0; i < 7; i++) cave.glow[i] = cave.mend[i] = 0; cave.light = cave.sag = cave.shake = cave.warm = 0; now.last = -9; };
+  cave.clean = function () { for (let i = 0; i < 7; i++) cave.glow[i] = cave.mend[i] = 0; cave.light = cave.sag = cave.shake = cave.warm = 0; cave.pulse = -1; now.last = -9; };
 })();
