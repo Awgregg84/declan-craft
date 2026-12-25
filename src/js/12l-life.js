@@ -94,6 +94,8 @@ function lifeTick(game, dt) {
 /* the ending: a few things you did, then a new life */
 function lifeEnd(game) {
   const s = game.stats, built = Math.max(0, (s.placed | 0) - (s.placedAt | 0)), dug = Math.max(0, (s.mined | 0) - (s.minedAt | 0));
+  game.closeTalks(); game.closeWriting();   // (whatever was open is closed first: from the Bag, what is on your finger goes back in it)
+  if (ui.inv) { closeInv(); showScreen(null); }
   game.releasePointer();
   game.uiOpen = true;
   const box = h('div', { id: 'life-end', class: 'life-end', role: 'dialog', 'aria-label': 'The End' });
