@@ -409,6 +409,7 @@ const MP = {
       case 'robot': {   // a guest gave their robot a new job
         const e = game.entities.find(q => q.nid === m.e && q.type === 'robot' && !q.removed);
         if (e && e.owner === r.id && ROBOT_MODES.includes(m.m)) e.mode = m.m;
+        if (e && e.owner === r.id && okXYZ(m.at) && Math.hypot(m.at[0] - r.tx, m.at[2] - r.tz) < 24) { e.want = m.at; e.wantT = game.t + 1.2; }   // (something lying on their iPad, to collect)
         break;
       }
       case 'trade': { const e = game.entities.find(q => q.nid === m.e && q.type === 'villager'); if (e) e.tradeT = m.end ? 0 : 20; break; }
@@ -1072,6 +1073,7 @@ const MP = {
         this.outBlocks = []; this.outFx = [];
       }
       if (this.boxes.length) this.tickBoxes(dt);
+      guestRobots(game, dt);
       this.snapT += dt;
       if (this.snapT >= 0.1) {
         this.snapT = 0;
