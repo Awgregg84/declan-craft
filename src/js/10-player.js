@@ -268,7 +268,7 @@ class Player {
     if (this.breakCd > 0) this.breakCd -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.blockJolt > 0) this.blockJolt -= dt;
-    if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.blocking = false; this.blockT = 0; return; }
+    if (!this.alive || game.uiOpen) { this.mining = null; this.eatT = 0; this.drawT = 0; this.blocking = false; this.blockT = 0; return; }
     this.pickTarget();
     if (carnInteract(game, this, inp)) { this.mining = null; return; }   // (playing a game at the carnival: a tap throws, or bops)
     const held = this.held(), hid = held ? held.id : 0;
