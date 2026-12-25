@@ -32,6 +32,7 @@
   let shape = 1.44, seeing = 0, hushed = false, caps = [], armies = [], pal = null, crack = null, began = 0, idle = 0, told = {}, meeting = false, answers = 0, reply = 0, blew = false, since = 0, rockT = 0, night = false, whoosh = 0, streak = 0, roarT = 0, crowdT = 0, boomed = false, sleepy = 0; const A = [0, 0, 0], B = [0, 0, 0], O = fly.orbit, HEAD = { p: [0, 0, 0], f: [0, 0, 0], u: [0, 0, 0] }, MOUTH = { p: [0, 0, 0], f: [0, 0, 0], u: [0, 0, 0] };
 
   /* ---------- who says what. One after the other, never two at once, never the same line twice in a row; what comes too late is not said at all ---------- */
+  const X = {};   // (what a4.js puts in here: the new tricks of the longer chapter. Each may say true: I have done it)
   const talk = []; let busy = 0, last = '';
   function say(who, text, secs, now) { if (now) { talk.length = 0; busy = 0; } if (text !== last && !talk.some(o => o.text === text)) talk.push({ who, text, secs: secs || 2.4, till: S.t + 4 }); }
   const tell = (text, secs, now) => say(null, text, secs || 3, now), mouthOf = who => caps.find(c => who === c.K.mask || who === c.K.name);
@@ -62,7 +63,7 @@
 
   /* how a masked captain flies */
   function flee(c, dt) {
-    const p = c.p, K = c.K, w = K.way, q = hunter(c), gap = gapTo(q, p), alone = !kit.mate && target() !== c && gap > 45; c.t += dt; c.dash = Math.max(0, c.dash - dt); p.face = null; p.spin = 0; p.look = 0; p.lookUp = 0;
+    const p = c.p, K = c.K, w = K.way, q = hunter(c), gap = gapTo(q, p), alone = !kit.mate && target() !== c && gap > 45; c.t += dt; c.dash = Math.max(0, c.dash - dt); p.face = null; p.spin = 0; p.look = 0; p.lookUp = 0; if (X.flee && X.flee(c, q, gap, dt)) return;
     if (c.how === 'wait') {   // he hangs in the air, looks at whoever comes, and is rude
       steer(p, c.hold[0], c.hold[1] + 1.2 * Math.sin(c.t * 1.3), c.hold[2], 9, 1.8, dt); p.face = bearing(p, q); if (alone) { run(c); return; } if (gap < 60 && !c.rude && S.mode === 'fly' && mine(c)) { c.rude = 1; say(K.mask, c.i ? 'Too slow! Too slow!' : 'You? So small? Ha ha!', 2.4); }
       if (gap < 46 && q.mode !== 'film') { run(c); if (mine(c)) { say(K.mask, c.i ? 'Catch me? Never!' : 'Nobody catches me!', 2.2); sound.play('roar', { n: VOICE[K.tribe], at: c.at }); } }
@@ -94,7 +95,7 @@
   function run(c) { c.how = 'run'; c.ran = true; c.t = 0; c.dash = 1.8; c.lost = 0; c.s = c.fresh ? nearest(c.K.way, c.p) : 0; c.fresh = true; }
   /* a strap is open: he squeals, and tries something new to get rid of you */
   function trick(c) {
-    const p = c.p, w = c.K.way; c.dash = (c.n === 1 ? 2.5 : 1.9) - 1.5 * c.easy; if (c.n === 1) { const [a, b] = c.K.low, s = ((c.s % w.L) + w.L) % w.L; c.how = 'run'; if (s < w.mark[a] || s > w.mark[b]) c.s = w.mark[a]; if (c.i) { c.loop = 0.001; c.dash = 3.4 - 2 * c.easy; } } else if (c.i === 0) { const q = hunter(c), a = armies[0].at, dx = a[0] - q.x, dz = a[2] - q.z, l = hyp(dx, dz) || 1, far = Math.max(95, l), x = q.x + dx / l * far, z = q.z + dz / l * far; c.how = 'hide'; c.t = 0; c.hid = 0; c.hold = [x, Math.max(90, fly.tops(x, z) + 34), z]; }   /* (far enough away that nobody has to climb straight up) */ else { c.how = 'spin'; c.t = c.turnA = 0; c.yaw0 = p.yaw; c.hold = [p.x + Math.cos(p.yaw) * 8.5, Math.max(p.y + 3, 48), p.z - Math.sin(p.yaw) * 8.5]; }
+    const p = c.p, w = c.K.way; c.dash = (c.n === 1 ? 2.5 : 1.9) - 1.5 * c.easy; if (X.trick && X.trick(c)) return; if (c.n === 1) { const [a, b] = c.K.low, s = ((c.s % w.L) + w.L) % w.L; c.how = 'run'; if (s < w.mark[a] || s > w.mark[b]) c.s = w.mark[a]; if (c.i) { c.loop = 0.001; c.dash = 3.4 - 2 * c.easy; } } else if (c.i === 0) { const q = hunter(c), a = armies[0].at, dx = a[0] - q.x, dz = a[2] - q.z, l = hyp(dx, dz) || 1, far = Math.max(95, l), x = q.x + dx / l * far, z = q.z + dz / l * far; c.how = 'hide'; c.t = 0; c.hid = 0; c.hold = [x, Math.max(90, fly.tops(x, z) + 34), z]; }   /* (far enough away that nobody has to climb straight up) */ else { c.how = 'spin'; c.t = c.turnA = 0; c.yaw0 = p.yaw; c.hold = [p.x + Math.cos(p.yaw) * 8.5, Math.max(p.y + 3, 48), p.z - Math.sin(p.yaw) * 8.5]; }
   }
 
   /* the mouth goes with the words. (A single word is over at once: then the mouth stays open a moment longer) */
@@ -109,7 +110,7 @@
     if ((c.tailT += dt) > 0.24) { c.tailT = 0; const t = c.tail, z = t[0]; for (let k = 0; k < 11; k++) t[k] = t[k + 1]; t[11] = z; } const e = c.tail[11]; e[0] = q.x + Math.sin(q.yaw) * 2 * K.size; e[1] = q.y + 2.2 * K.size; e[2] = q.z + Math.cos(q.yaw) * 2 * K.size;
   }
   /* his colour in the air: a long trail of little lights from his scarf, a soft shine round him, and real light on whoever is near */
-  function shine(c) { const film = SPK.scene.on; if (!c.off) { if (!film) { fx.trail(c.tail, c.K.col, 0.85); fx.glow(c.at, 6.5 * c.K.size, c.K.col, 0.42 + 0.10 * Math.sin(S.t * 5)); fx.glow(c.buckle, 1.1 * c.K.size, HOT[c.i], 0.9); } SPK.light(c.at, 22, c.K.col, 0.8); } if (c.dizzy > 0.3 && !c.off && Math.random() < 0.05) { B[0] = c.buckle[0]; B[1] = c.buckle[1] + 1.4; B[2] = c.buckle[2]; fx.burst('star', B, { size: 0.75, n: 2 }); } }
+  function shine(c) { const film = SPK.scene.on; if (!c.off && !(c.how === 'which' && kit.brave)) { if (!film) { fx.trail(c.tail, c.K.col, 0.85); fx.glow(c.at, 6.5 * c.K.size, c.K.col, 0.42 + 0.10 * Math.sin(S.t * 5)); fx.glow(c.buckle, 1.1 * c.K.size, HOT[c.i], 0.9); } SPK.light(c.at, 22, c.K.col, 0.8); } if (c.dizzy > 0.3 && !c.off && Math.random() < 0.05) { B[0] = c.buckle[0]; B[1] = c.buckle[1] + 1.4; B[2] = c.buckle[2]; fx.burst('star', B, { size: 0.75, n: 2 }); } }
 
   /* ---------- the straps ---------- */
   const total = c => c.my + c.their, straps = () => caps.reduce((n, c) => n + c.n, 0), open = () => caps.filter(c => c.off).length;
@@ -133,7 +134,7 @@
   function story() { kit.count = straps(); if (aimed) kit.ui.marks('knot', aimed.n, 3); }
   function unmask(c, near) {
     c.off = true; c.offT = S.t; c.mood = 'surprised'; c.how = 'free'; c.loop = 0; c.friend = !kit.mate || near ? S : kit.mate.n; seats(armies[c.i], c.i);
-    if (near && S.mode !== 'film') unveil(c); else { if (dragon.toss) dragon.toss(c.d); c.d.mask = null; sound.play('mask', { at: c.at, n: 4 }); sound.play('gasp', { at: c.at }); tell(c.i ? 'The blue mask is off!' : 'The red mask is off!', 2.8); } choose(); if (aimed) { story(); if (!SPK.scene.on) next(); }
+    if (near && S.mode !== 'film') unveil(c); else { if (dragon.toss) dragon.toss(c.d); c.d.mask = null; sound.play('mask', { at: c.at, n: 4 }); sound.play('gasp', { at: c.at }); tell(c.i ? 'The blue mask is off!' : 'The red mask is off!', 2.8); } choose(); if (aimed) { kit.reach(2); story(); if (!SPK.scene.on) next(); }
   }
   /* an army that has stopped: it hangs in the air like the seats round a stage and stares at the middle. (Towards the sun there is a gap) */
   function seats(a, i) { if (!a) return; a.mood = 'rows'; a.to = MID; a.fire = 0; a.r = 40; a.at[0] = MID[0] + (i ? 66 : -66); a.at[1] = MID[1] + 2; a.at[2] = MID[2] + 35; }
@@ -141,7 +142,7 @@
 
   /* ---------- the child behind him ---------- */
   function chase(dt) {
-    const c = aimed, I = fly.input, push = hyp(I.x, I.y); idle = push < 0.12 ? idle + dt : 0; sleepy = push > 0.12 || I.power || I.flap || I.slow ? 0 : sleepy + dt; if (!c || S.mode !== 'fly') { fly.anchor = null; S.hang = false; return; }
+    const c = aimed, I = fly.input, push = hyp(I.x, I.y); idle = push < 0.12 ? idle + dt : 0; sleepy = push > 0.12 || I.power || I.flap || I.slow ? 0 : sleepy + dt; if (!c || S.mode !== 'fly') { fly.anchor = null; S.hang = false; return; } if (X.chase && X.chase(c, dt)) return;
     const still = (c.how === 'hide' && gapTo(c.p, { x: c.hold[0], y: c.hold[1], z: c.hold[2] }) < 9) || c.how === 'spin', p = c.how === 'spin' ? middle : c.p; if (still && c.how === 'spin') { p.x = heart[0] = c.hold[0]; p.y = c.hold[1]; heart[1] = p.y + 2; p.z = heart[2] = c.hold[2]; }   // (while he goes round and round you look at the middle, or you would get dizzy too)
     const d = gapTo(S, p), want = bearing(S, p), off = turnTo(S.yaw, want), kind = GIFTS[S.tribe], b = c.buckle; kit.lead(c.how === 'spin' ? heart : c.at, dt, c.K.col, 70); S.hang = still && d < 17 && !I.flap;
     /* the wind behind him carries you along, a little; and a thumb off the stick means: follow him */
@@ -196,7 +197,7 @@
     const t = aimed, on_ = kit.phase_ === 'chase' && t && !t.off, still = on_ && (t.how === 'hide' || t.how === 'spin'), runs = on_ && (t.ran || t.how === 'run'); if (runs) { if (!keep(t)) t.s = nearest(t.K.way, t.p); const to = t.s - Math.min(gapTo(S, t.p), 70); if (road.w !== t.K.way || Math.abs(to - road.s) > 40) { road.w = t.K.way; road.s = to; } road.s = ease(road.s, to, 3, dt); road.v = ease(road.v, S.speed, 2, dt); }
     if (on_ && !SPK.scene.on && S.mode === 'fly') part(SPK.cam, t.at, 2, 6, 3); else if (!SPK.scene.on) part(null);   // (nobody gets between you and him)
     /* (now and then somebody breathes a flame into the sky, to look dangerous.) Until he runs the two armies wheel over the bay. Round a captain who hides his army draws close together, and the other one goes round them all in a wide ring. The army of a captain who has lost his mask flies with you from then on: a lane of dragons to your left and right */
-    if (kit.phase_ === 'chase' && !hushed) for (let i = 0; i < armies.length; i++) {
+    if (kit.phase_ === 'chase' && !hushed && !(X.crowd && X.crowd(on_ ? t : null, dt))) for (let i = 0; i < armies.length; i++) {
       const a = armies[i], c = caps[i], K = KIND[i], h = on_ ? t.hold : c.hold; a.gasp = Math.max(0, (a.gasp || 0) - dt); a.fire = ease(a.fire || 0, runs && !SPK.scene.on && !c.off ? 0.09 : 0, 1.5, dt); if (a.fire < 0.01) a.fire = 0; a.wide = clamp(shape / 1.44, 0.55, 1.1);
       if (c.off && !still) { if (on_ && !SPK.scene.on && S.mode !== 'film') { a.mood = 'escort'; a.at[0] = S.x; a.at[1] = S.y; a.at[2] = S.z; a.yaw = S.yaw; } else if (a.mood === 'escort' && !on_) seats(a, i); continue; }
       if (still) { const came = a.still === t; a.still = t; a.mood = 'circle'; a.r = c === t ? (t.how === 'hide' ? 25 : 42) : 62; a.at[0] = h[0]; a.at[1] = h[1] + (c === t ? (t.how === 'spin' ? 24 : 3) : 16); a.at[2] = h[2]; if (!came && SPK.army.gather) SPK.army.gather(a); continue; }   // (they are there before you)
@@ -365,13 +366,25 @@
     for (const c of caps) {
       if (c.off) { if (S.mode !== 'film') { c.t += dt; c.mood = 'happy'; beside(c.p, c.friend || S, S.hang || S.park > 0.02 ? 3 : c.i + 1, dt, S.t); dress(c, dt); } } else if (c.how !== 'film') { if (keep(c)) { if (c.far) seize(c); flee(c, dt); } else watch(c, dt); dress(c, dt); skim(c, dt); }
     }
-    if (pal && S.mode !== 'film') friend(dt); crowd(dt); const [r, b] = caps; if (r.off && b.off && !SPK.scene.on && S.mode !== 'film') { const ago = S.t - Math.max(r.offT, b.offT); if (ago > 0.9 && (meeting || ago > 11 || !(kit.mate && kit.mate.n.seen && kit.mate.n.mode === 'film'))) reunion(); }   // (with two children the film begins for both at the same moment)
+    if (pal && S.mode !== 'film') friend(dt); crowd(dt); const [r, b] = caps; if (r.off && b.off && !SPK.scene.on && S.mode !== 'film') { const ago = S.t - Math.max(r.offT, b.offT); if (ago > 0.9 && (meeting || ago > 11 || !(kit.mate && kit.mate.n.seen && kit.mate.n.mode === 'film'))) dance(); }   // (with two children the film begins for both at the same moment)
   }
+  /* both masks are off, but the armies are crosser than ever: the great dance (a4.js), and out of the dance the two friends see each other */
+  function dance() { fly.anchor = null; S.hang = false; S.aim = null; S.near = false; talk.length = 0; kit.reach(3); if (SPK.acts.done.dance) { reunion(); return; } kit.act('dance', () => { kit.reach(4); reunion(); }); }
   /* a captain who is flown on the other iPad */
   function watch(c, dt) { const n = c.g.show(S.t), p = c.p; if (!n.seen) return; if (hyp(n.x - p.x, n.z - p.z) > 60) { p.x = n.x; p.y = n.y; p.z = n.z; } p.x = ease(p.x, n.x, 16, dt); p.y = ease(p.y, n.y, 16, dt); p.z = ease(p.z, n.z, 16, dt); p.yaw += turnTo(p.yaw, n.yaw) * (1 - Math.exp(-16 * dt)); p.pitch = n.pitch; p.roll = n.roll; p.flap = n.flap; p.glide = n.glide; p.turn = n.turn; p.look = n.lookYaw; p.lookUp = n.lookPitch; p.fold = 0; p.legs = 1; p.spin = 0; p.t += dt; c.loop = c.loopTo || 0; if (Math.floor(c.skipTo || 0) > Math.floor(c.skip)) bounce(c); c.skip = c.skipTo || 0; c.hide = ease(c.hide, c.how === 'hide' ? 1 : 0, 2, dt); c.dizzy = ease(c.dizzy, c.dizzyTo || 0, 3, dt); c.far = true; }
   /* the other iPad has gone quiet: from now on he is flown here, from where he is just now */
   function seize(c) { const p = c.p, a = p.yaw; c.far = false; c.t = 0; c.v = 14; c.lost = c.hid = 0; c.s = nearest(c.K.way, p); c.yaw0 = a; c.turnA = c.dizzy > 0.3 ? 9 : 0; if (c.how === 'wait' || c.how === 'hide') c.hold = [p.x, Math.max(p.y, 46), p.z]; else if (c.how === 'spin') c.hold = c.turnA ? [p.x, p.y, p.z] : [p.x + Math.cos(a) * 8.5, p.y, p.z - Math.sin(a) * 8.5]; }
-  const r3 = v => Math.round(v * 1000) / 1000, num = v => typeof v === 'number' && Number.isFinite(v), HOWS = ['wait', 'run', 'hide', 'spin', 'dizzy'];
+  const r3 = v => Math.round(v * 1000) / 1000, num = v => typeof v === 'number' && Number.isFinite(v), HOWS = ['wait', 'run', 'hide', 'spin', 'dizzy', 'which', 'cloud', 'boo', 'seek'];
+
+  /* the hunt begins: the captains hang in the air and wait (h: where you are) */
+  function hunt(k) { kit.reach(k); const h = home(); off_(h[0], h[1], h[2], PI, 15); for (const c of caps) if (!c.off) { c.how = 'wait'; c.fresh = !kit.mate && c.i === 1; const w = c.K.way.p, x = kit.mate || !c.i ? w[0] : c.K.home[0] + 20; Object.assign(c.p, { x, y: w[1], z: w[2] }); c.hold = [x, w[1], w[2]]; } kit.phase('chase'); choose(); story(); tell(aimed.i ? 'Catch the Blue Captain!' : 'Catch the Red Captain!', 3.4, true); sound.play('horn', { at: MID }); if (pal) { Object.assign(pal.p, { x: h[0] + 30, y: h[1] + 8, z: h[2] + 8, yaw: PI - 0.9 }); say(pal.name, 'I will keep the blue one busy!', 2.6); } }
+  /* going on another day. 1: the Red Captain, 2: the Blue Captain, 3: the dance, 4: the two friends see each other */
+  let came = 0, called = 0; const beckon = dt => { if (called > 0 && two.on && Math.floor(called) !== Math.floor(called -= dt)) kit.send({ t: 'from4', k: came }); };   // (two children: the other one is asked to begin at the same place)
+  function again(k) {
+    came = k; called = two.on ? 14.01 : 0;
+    SPK.acts.done.row = 1; const h = home(); off_(h[0], h[1], h[2], PI, 15); if (k < 3 && kit.mate) k = 1; const bare = c => { c.off = true; c.offT = S.t; c.n = 3; c.my = 3; c.how = 'free'; c.mood = 'happy'; c.friend = S; c.d.mask = null; c.d.loose = 0; Object.assign(c.p, { x: h[0] + (c.i ? 13 : -14), y: h[1] + 2, z: h[2] + 12, yaw: PI }); };
+    if (k === 1) { hunt(1); return; } bare(caps[0]); if (k === 2) { hunt(2); return; } bare(caps[1]); kit.count = 6; kit.phase('chase'); if (pal) Object.assign(pal.p, { x: h[0] + 20, y: h[1] + 8, z: h[2] - 6, yaw: PI }); if (k === 3) { dance(); return; } SPK.acts.done.dance = 1; reunion();
+  }
 
   /* chapter 2 has four knots, this one has three straps, and both look the same: so before and after this chapter the little pictures at the top have to be drawn anew */
   function icons() { const tag = typeof document === 'undefined' ? null : document.getElementById('marks'); if (tag && tag.dataset) tag.dataset.kind = ''; }
@@ -379,16 +392,16 @@
   SPK.chapters[4] = {
     name: 'The Two Captains', short: 'Stop the last battle', hour: 'sunset',
     job: (tribe, other) => (other ? 'You each chase a captain' : 'Catch the two captains'),
-    prepare: [() => dragon.prepare('mud', { light: 1, gear: 1 }), () => dragon.prepare('sand', { light: 1, gear: 1 }), () => dragon.prepare('mud', { light: 1, baby: 1 }), () => dragon.prepare('sand', { light: 1, baby: 1 }), () => dragon.prepare('ice', { light: 1, baby: 1, gear: 1 })], T: { get caps() { return caps; }, get armies() { return armies; }, get kids() { return kids; } },   // (T: for the tests)
+    prepare: [() => dragon.prepare('mud', { light: 1, gear: 1 }), () => dragon.prepare('sand', { light: 1, gear: 1 }), () => dragon.prepare('mud', { light: 1, baby: 1 }), () => dragon.prepare('sand', { light: 1, baby: 1 }), () => dragon.prepare('ice', { light: 1, baby: 1, gear: 1 })], T: { get caps() { return caps; }, get armies() { return armies; }, get kids() { return kids; }, X, get pal() { return pal; }, get aimed() { return aimed; }, get night() { return night; }, get busy() { return busy; }, get road() { return road; }, beckon, KIND, pave, on, nearest, say, tell, chat, hover, dress, shine, film, part, home, off_, feel, beside, bearing, gapTo, mine, keep, hunter, shy, bounce, lips, wide, against, face, seats, rockets, rocket, music, cap, ROCK, MID, clean(b) { armies = b; } },   // (T: for the tests)
     begin() { const h = home(); off_(h[0], h[1], h[2], PI, 14); fly.wet = false; },
-    start() {
-      began = S.t; hushed = false; idle = sleepy = since = 0; told = {}; talk.length = 0; busy = 0; last = ''; answers = 0; meeting = false; imp = null; seeing = 0; crack = null; night = false; boomed = false; aimed = null; pal = null;  fly.dive = false; kit.murk(0, 1);
+    start(from) {
+      came = called = 0; began = S.t; hushed = false; idle = sleepy = since = 0; told = {}; talk.length = 0; busy = 0; last = ''; answers = 0; meeting = false; imp = null; seeing = 0; crack = null; night = false; boomed = false; aimed = null; pal = null;  fly.dive = false; kit.murk(0, 1);
       icons();
       armies = KIND.map((K, i) => SPK.army.add({ n: 45, side: i, at: K.home.slice(), r: 42, mood: 'circle', fire: 0, lights: 0, to: MID })); caps = [cap(0), cap(1)]; if (!kit.mate) hire(); music('battle'); kit.phase('film');
-      quarrel(() => { const h = home(); off_(h[0], h[1], h[2], PI, 15); for (const c of caps) { c.how = 'wait'; c.fresh = !kit.mate && c.i === 1; const w = c.K.way.p, x = kit.mate || !c.i ? w[0] : c.K.home[0] + 20; Object.assign(c.p, { x, y: w[1], z: w[2] }); c.hold = [x, w[1], w[2]]; } kit.phase('chase'); choose(); story(); tell(aimed.i ? 'Catch the Blue Captain!' : 'Catch the Red Captain!', 3.4, true); sound.play('horn', { at: MID }); if (pal) { Object.assign(pal.p, { x: h[0] + 30, y: h[1] + 8, z: h[2] + 8, yaw: PI - 0.9 }); say(pal.name, 'I will keep the blue one busy!', 2.6); } });
+      if (from > 0) { again(from); return; } quarrel(() => { const h = home(); off_(h[0], h[1], h[2], PI, 15); kit.act('row', () => hunt(1)); });
     },
     step(dt) {
-      const ph = kit.phase_, c = kit.clock; if (!caps.length) return; if (!SPK.scene.on) chat(dt); for (const o of caps) shine(o);
+      const ph = kit.phase_, c = kit.clock; if (!caps.length) return; beckon(dt); if (!SPK.scene.on) chat(dt); for (const o of caps) shine(o);
       if (ph === 'chase') stepChase(dt); else if (ph === 'film') { if (pal) { pal.t += dt; hover(pal.p, home()[0] + 15, home()[1] + 3, home()[2] + 5, PI, dt, 1); put(pal.d, pal.p, 1); pal.d.shown = false; } } if (pal && ph !== 'film') pal.d.shown = ph !== 'film2'; if (ph === 'film2' && pal) { beside(pal.p, { x: MID[0] - 16, y: MID[1] - 6, z: MID[2] - 14, yaw: PI, speed: 0 }, 0, dt, S.t); put(pal.d, pal.p, 1); }
       if (ph === 'party') {
         party(dt); if (pal) friend(dt); crowd(dt); if (!crack) crack = kit.thing('crack', [HILL[0], kit.ground(HILL[0], HILL[1]), HILL[1]], { open: 0, yaw: 0.6 }); if (kit.at(0.7, dt)) tell('Breathe! They all answer you!', 3.6, true); kit.ui.pulse('power', S.breath === 0 && answers < 3 && c > 0.8); if (kit.at(9.5, dt)) say('Tumble', 'I will catch you ten fish!', 2.6); if (kit.at(12.5, dt)) say('Rumble', 'This is the best day!', 2.4); if ((c > 16 && answers >= 4 && reply < 0) || c > 26) { kit.ui.pulse('power', false); tremble(); }
@@ -396,7 +409,7 @@
       else if (ph === 'after') { if (kit.at(6, dt)) say('Tumble', 'Here comes fish number one!', 2.6); if (kit.at(9.5, dt)) say('Rumble', 'Good. Only nine more.', 2.4); party(dt); if (pal) friend(dt); crowd(dt); }
       if (ph === 'party' || imp) crumb(dt);
     },
-    stop() { icons(); part(null); imp = null; armies = []; caps = []; kids = []; feel(); pal = crack = aimed = null; talk.length = 0; fly.dive = true; S.beat = undefined; },
+    stop() { if (X.stop) X.stop(); icons(); part(null); imp = null; armies = []; caps = []; kids = []; feel(); pal = crack = aimed = null; talk.length = 0; fly.dive = true; S.beat = undefined; },
     more() { off_(S.x, S.y, S.z, S.yaw, 14); fly.dive = true; cheers(); kit.phase('after'); music('friends'); for (const c of caps) { c.t = 0; c.gasp = 0; } rockT = 1; since = 0; },
     share() { const o = { q: [0, 0], c: [], f: kit.phase_ === 'chase' || kit.phase_ === 'film' ? 0 : 1 }; for (const c of caps) { o.q[c.i] = r3(c.my); if (!c.off && kit.phase_ === 'chase' && mine(c)) o.c.push([c.i, HOWS.indexOf(c.dizzy > 0.3 ? 'dizzy' : c.how), r3(c.loop), two.pack(c.base.pose, 0, 0), r3(c.skip), c.how === 'hide' || c.how === 'spin' ? c.hold.map(Math.round) : 0]); } return o; },
     heard(w, k) {
@@ -404,7 +417,7 @@
       if (w.f) meeting = true;
       for (const e of w.c) { if (!Array.isArray(e) || (e[0] !== 0 && e[0] !== 1)) continue; const c = caps[e[0]]; if (mine(c)) continue; if (!c.g) c.g = new two.Ghost(); c.g.put(k, e[3], 'fly', null, S.t); c.heard = S.t; if (!keep(c)) { const h = HOWS[e[1]] || 'run', q = e[5]; c.how = h === 'dizzy' ? 'spin' : h; c.dizzyTo = h === 'dizzy' ? 1 : 0; if (Array.isArray(q) && q.length === 3 && q.every(num)) for (let j = 0; j < 3; j++) c.hold[j] = clamp(q[j], -400, 400); } c.loopTo = num(e[2]) ? clamp(e[2], 0, 1) : 0; c.skipTo = num(e[4]) ? clamp(e[4], 0, 99) : 0; }
     },
-    news() { /* nothing here happens only once: what both children have done to the straps is told again and again */ },
+    news(m) { if (m.t !== 'from4' || came || !(m.k > 0 && m.k < 5) || S.t - began > 40) return; if (SPK.acts.now) { const a = SPK.acts.now; SPK.acts.now = null; a.stop(); } SPK.scene.stop(); again(m.k | 0); called = 0; },   // (else nothing here happens only once: what both children have done to the straps is told again and again)
     alone() { if (kit.phase_ === 'chase' && !pal) hire(); for (const c of caps) { c.friend = S; c.since = 0; } choose(); if (aimed && kit.phase_ === 'chase') story(); },
   };
 })();
