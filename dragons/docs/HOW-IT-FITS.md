@@ -21,8 +21,8 @@ from the books. Everything else (characters, places, story, look) must be our ow
 
 **Mission 1, "Five Cold Lamps".** Great stone lamps round the bay went out one night. Fly round and breathe fire into five of
 them; dark haze rolls off the land with each one; when the fifth burns, the mountain gives a small, funny cough. "What was THAT?"
-SkyWings, NightWings, SandWings and MudWings breathe fire. RainWings, SeaWings and IceWings have no fire (the boy knows the books and
-will complain otherwise), so they carry a burning branch in their claws and light the lamps with that.
+SkyWings, NightWings, SandWings and MudWings breathe fire. RainWings, SeaWings and IceWings have no fire (that is how it is with these tribes, and
+children notice), so they carry a burning branch in their claws and light the lamps with that.
 
 **Mission 2, "The Show-off and the Sneak".** A baby dragon (his name is Crumb) is caught in a rope net in a nest on top of a tall sea rock. Two
 grumpy guards sit on two rocks beside it and swing lanterns that they hold in their mouths. A RainWing is the sneak: it fades into the

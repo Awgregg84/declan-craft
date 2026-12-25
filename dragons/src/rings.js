@@ -13,23 +13,25 @@
   'use strict';
   const SPK = window.SPK, kit = SPK.kit, { S, fly, fx, sound, dragon, clamp, ease, sst, turnTo, GOLD } = kit, two = SPK.two, PI = Math.PI, TAU = PI * 2, SEA = fly.sea, page = typeof document === 'undefined' ? null : document;
   const DIVE = 1, LEAP = 2, WET = 3;
-  /* the course: the middle of every ring, and what is special about it */
-  const COURSE = [[28, 50, -42], [2, 67, -94], [15, 92, -164], [-8, 108, -222], [-70, 106, -226], [-110, 96, -166], [-104, 92, -98], [-85, 70, -20], [-68, 46, 29], [-43, 51, 63],
-    [-27, 64, 106], [10, 43, 136], [44, 38, 150], [64.5, 29.8, 177, DIVE], [66, 11, 211, WET], [96, 17, 224, WET], [112, 36.8, 184, LEAP], [108, 38, 134], [80, 64, 80], [32, 50, 4]], N = COURSE.length;
-  /* the first and the last place of the way: where you hang in the air before the start, and where you glide to after the last ring */
-  const FROM = [29.4, 43.5, -23], TO = [25, 55, -40];
+  /* the course: the middle of every ring, what is special about it, and what stands beside it (which of the five great lamps, or 7: the two guards) */
+  const COURSE = [[28, 50, -42, 0, -1], [2, 67, -94, 0, 0], [15, 92, -164, 0, -1], [-8, 108, -222, 0, -1], [-70, 106, -226, 0, -1], [-110, 96, -166, 0, 4], [-104, 92, -98, 0, -1], [-85, 70, -20, 0, 1], [-68, 46, 29, 0, -1], [-43, 51, 63, 0, 7],
+    [-27, 64, 106, 0, 2], [10, 43, 136, 0, -1], [44, 38, 150, 0, -1], [64.5, 29.8, 177, DIVE, -1], [66, 11, 211, WET, -1], [96, 17, 224, WET, -1], [112, 36.8, 184, LEAP, -1], [108, 38, 134, 0, -1], [80, 64, 80, 0, 3], [32, 50, 4, 0, -1]], N = COURSE.length;
+  /* the two ways round. from: where you hang in the air before the start; to: where you glide to after the last ring; here, yaw: where you stand in the air at the end, and where you look.
+     Backwards (chapter 9, the end card offers it) is the same bay and quite another flight: down where it went up, and out of the sea where one dived in */
+  const WAYS = { 7: { n: 7, list: COURSE, from: [29.4, 43.5, -23], to: [25, 55, -40], here: [26, 52, -34], yaw: 0.10, out: [-68, 24] },
+    9: { n: 9, list: COURSE.slice().reverse().map(c => (c[3] === LEAP ? [112, 29.8, 187, DIVE, -1] : c[3] === DIVE ? [64.5, 36.8, 175, LEAP, -1] : c[2] === 29 ? [-61, 50, 22, 0, -1] : c)), from: [29.4, 44, -24], to: [32, 55, -14], here: [31, 52, -20], yaw: PI - 0.25, out: [-27, 106] } };
   /* one gem each, once round the rainbow; and the notes: up the scale from a low A to the high D where all our music is at home */
   const COL = ['#ff3b30', '#ff5e2b', '#ff8126', '#ffa41f', '#ffc61a', '#f5e01e', '#c5e82a', '#8be534', '#46db46', '#1fd47a', '#14d2ae', '#15cfdc', '#1fb0f5', '#2f8bff', '#4a68ff', '#6d52ff', '#9346ff', '#bb40fa', '#e23fe0', '#ff45ae'], TINT = COL.map(SPK.lin), NOTE = [-3, -2, 0, 2, 4, 5, 7, 9, 10, 12, 14, 16, 17, 19, 21, 22, 24, 26, 28, 29];
   const R1 = 8.6, R2 = 11.6, set = (p, x, y, z) => { p[0] = x; p[1] = y; p[2] = z; return p; };
 
   /* ================================================= the way through the rings: a smooth line, cut into short pieces ================================================= */
-  const rings = COURSE.map((c, i) => ({ i, c: [c[0], c[1], c[2]], n: [0, 0, -1], kind: c[3] || 0, s: 0, r: R1, state: 0, t: 0, big: 1, bigTo: 1, wob: 0, wobT: 9, glow: 0, pop: 0, spin: i * 1.7 }));   // (state: 0 to come, 1 flown through, 2 missed)
-  const PX = [], PY = [], PZ = [], PS = []; let LONG = 0;
-  (function () {
-    const P = [FROM, ...COURSE, TO], q = [0, 0, 0], cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+  const rings = COURSE.map((c, i) => ({ i, c: [0, 0, 0], n: [0, 0, -1], kind: 0, tag: -1, s: 0, r: R1, state: 0, t: 0, big: 1, bigTo: 1, wob: 0, wobT: 9, glow: 0, pop: 0, spin: i * 1.7 }));   // (state: 0 to come, 1 flown through, 2 missed)
+  const PX = [], PY = [], PZ = [], PS = []; let LONG = 0, way = null;
+  function lay(w) {
+    if (way === w) return; way = w; const P = [w.from, ...w.list, w.to], q = [0, 0, 0], cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); PX.length = PY.length = PZ.length = PS.length = LONG = 0;
     for (let k = 0; k + 1 < P.length; k++) { const a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(P.length - 1, k + 2)], m = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]) / 2.5); for (let i = 0; i < m; i++) { for (let e = 0; e < 3; e++) q[e] = cr(a[e], b[e], c[e], d[e], i / m); const l = PS.length; if (l) LONG += Math.hypot(q[0] - PX[l - 1], q[1] - PY[l - 1], q[2] - PZ[l - 1]); if (k && !i) rings[k - 1].s = LONG; PX.push(q[0]); PY.push(q[1]); PZ.push(q[2]); PS.push(LONG); } }
-    for (const r of rings) { const a = at(r.s - 3, [0, 0, 0]), b = at(r.s + 3, [0, 0, 0]); let x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2]; const h = Math.hypot(x, z) || 1; if (r.kind === DIVE) y = -1.25 * h; else if (r.kind === LEAP) y = 0.45 * h; const l = Math.hypot(x, y, z); r.n = [x / l, y / l, z / l]; }
-  })();
+    for (const r of rings) { const o = w.list[r.i]; set(r.c, o[0], o[1], o[2]); r.kind = o[3]; r.tag = o[4]; const a = at(r.s - 3, [0, 0, 0]), b = at(r.s + 3, [0, 0, 0]); let x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2]; const h = Math.hypot(x, z) || 1; if (r.kind === DIVE) y = -1.25 * h; else if (r.kind === LEAP) y = 0.45 * h; const l = Math.hypot(x, y, z); r.n = [x / l, y / l, z / l]; }
+  }
   function find(s) { let a = 0, b = PS.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (PS[m] <= s) a = m; else b = m; } return a; }
   function at(s, out) { const i = find(clamp(s, 0, LONG - 0.01)), u = clamp((s - PS[i]) / Math.max(PS[i + 1] - PS[i], 0.001), 0, 1); return set(out, PX[i] + (PX[i + 1] - PX[i]) * u, PY[i] + (PY[i + 1] - PY[i]) * u, PZ[i] + (PZ[i + 1] - PZ[i]) * u); }
   /* how far along the way a place is, looked for between s0 and s1 */
@@ -38,61 +40,65 @@
   /* ================================================= the race ================================================= */
   let live = false, shown = false, phase = '', time = 0, next = 0, hits = 0, mask = 0, prog = 0, help = 0, zoom = 0, zoomTo = 33, since = 0, idleX = 0, idleY = 0, upT = 0, downT = 0, told = 0, best = null, fresh = false, card = false;
   const last = [0, 0, 0], goal = [0, 0, 0], tmp = [0, 0, 0], tmp2 = [0, 0, 0], mid = [0, 0, 0], mateS = { s: 0, m: 0, end: 0 };
-  const box = () => (SPK.book && SPK.book.box) || {}, mate = () => kit.mate, their = () => (kit.mate && kit.mate.n.seen ? kit.mate.n : null), lane = () => (mate() ? (fly.first ? -1 : 1) : 0), say = (t, ms) => kit.ui.say(t, ms || 3000);
+  const box = () => (SPK.book && SPK.book.box) || {}, bestOf = w => { const b = box().rings, o = w.n === 9 ? b && b.back : b; return o && o.t > 0 && Array.isArray(o.g) && o.g.length > 50 ? o : null; }, mate = () => kit.mate, their = () => (kit.mate && kit.mate.n.seen ? kit.mate.n : null), lane = () => (mate() ? (fly.first ? -1 : 1) : 0), say = (t, ms) => kit.ui.say(t, ms || 3000);
   const body = out => set(out, S.x, S.y + 1.6, S.z);
   function reset() {
-    time = hits = mask = prog = help = zoom = since = idleX = idleY = upT = downT = told = next = 0; fresh = card = false; mateS.s = mateS.m = mateS.end = 0; mateDone = 0; REC.length = 0; chute = null; for (const b of booms) b.t = 9; for (const g of gems) g.on = 0; const w = mate() ? R2 : R1;
+    time = hits = mask = prog = help = zoom = since = idleX = idleY = upT = downT = told = next = 0; fresh = card = false; mateS.s = mateS.m = mateS.end = 0; mateDone = 0; REC.length = 0; chute = null; flapWas = fly.input.flap; flapAt = -9; for (const b of booms) b.t = 9; for (const g of gems) g.on = 0; const w = mate() ? R2 : R1;
     for (const r of rings) { r.r = r.kind ? Math.min(w, 9.2) : w; r.state = r.t = r.glow = r.pop = 0; r.big = r.bigTo = 1; r.wob = 0; r.wobT = 9; }
   }
   /* what there is to win is a time. The best one is remembered together with its way through the bay */
   const REC = []; let ghost = null;
   function record() { if (REC.length / 5 <= time / 0.25 && REC.length < 3000) REC.push(Math.round(S.x * 10), Math.round(S.y * 10), Math.round(S.z * 10), Math.round((S.yaw % TAU) * 100), Math.round(S.roll * 50)); }
 
-  const chapter = SPK.chapters[7] = {
-    name: 'Ring race', short: 'Fly through the golden rings', needs: ['deep'], place: 'bay', get hour() { const h = SPK.book && SPK.book.hour; return ['dawn', 'gold', 'sunset', 'night', 'storm'].includes(h) ? h : 'noon'; }, prepare: [() => build(), () => { best = (box().rings && box().rings.g) ? box().rings : null; if (best && !two.on) dragon.prepare(best.k || 'sky', { light: 1 }); }],
+  const race_ = w => ({
+    name: w.n === 9 ? 'Backwards!' : 'Ring race', short: 'Fly through the golden rings', needs: ['deep'], place: 'bay', get hour() { const h = SPK.book && SPK.book.hour; return ['dawn', 'gold', 'sunset', 'night', 'storm'].includes(h) ? h : 'noon'; }, prepare: [() => build(), () => { best = bestOf(w); if (best && !two.on) dragon.prepare(best.k || 'sky', { light: 1 }); }],
     job: () => 'Fly through the golden rings',
-    begin() { live = shown = true; reset(); },
+    begin() { lay(w); live = shown = true; reset(); },
     start() {
-      live = shown = true; reset(); best = (box().rings && box().rings.g) ? box().rings : null; phase = 'count'; kit.phase('count'); kit.mood('hope'); SPK.music.play('soar'); fly.dive = false; ghost = null;
+      lay(w); live = shown = true; reset(); best = bestOf(w); phase = 'count'; kit.phase('count'); kit.mood('hope'); SPK.music.play('soar'); fly.dive = false; ghost = null;
       if (best && !mate()) { ghost = kit.add({ tribe: best.k || 'sky', light: 1 }); ghost.hide = 1; ghost.shown = false; ghostS = 0; } sign(true); digit(''); gates(); try { const six = SPK.chapters[6]; if (six && six.after && SPK.book.done && SPK.book.done[6]) six.after(); } catch (e) { /* the bay as it is, then */ }
-      if (!best && !mate() && !filmed) { filmed = true; opening(); } else for (const r of rings) r.pop = -0.10 * r.i;
+      if (!box().rings && !mate() && !filmed && w.n === 7) { filmed = true; opening(); } else for (const r of rings) r.pop = -0.10 * r.i;
     },
     stop() { live = shown = false; phase = ''; ghost = null; guard = []; if (SPK.sky) SPK.sky.rainbow = null; fly.dive = true; S.beat = undefined; if (chute) { chute = null; if (S.mode === 'film') S.mode = 'fly'; } sign(false); digit(''); result(null); },
     step(dt) { if (SPK.chapters[6] && SPK.chapters[6].after && SPK.book.done && SPK.book.done[6]) try { SPK.chapters[6].after(dt); } catch (e) { /* only for the looks */ } grumble(dt); if (phase === 'count') count(dt); else if (phase === 'race') race(dt); else if (phase === 'end') after(dt); if (phase !== 'free') lights(dt); follow(dt); gemStep(dt); boomStep(dt); board(dt); },
     share: () => ({ s: Math.round(prog), m: mask, e: Math.round(mateDone * 100) / 100 }),
     heard(w) { const n = v => typeof v === 'number' && Number.isFinite(v); if (time < 2.5) return; if (n(w.s)) mateS.s = clamp(w.s, 0, LONG); if (n(w.m)) mateS.m = w.m; if (n(w.e) && w.e > 0 && time > 20 && !mateS.end) friendHome(w.e); },   // (just after the start the other iPad may still tell about the race before)
     news(m) { if (m.t === 'ringsdone' && typeof m.e === 'number' && !mateS.end) friendHome(m.e); },
-    alone() { mateS.s = mateS.m = 0; for (const r of rings) if (!r.state) r.r = r.kind ? Math.min(R1, 9.2) : R1; },
+    alone() { mateS.s = mateS.m = 0; if (el.bar && !el.bar.hidden) sign(true); for (const r of rings) if (!r.state) r.r = r.kind ? Math.min(R1, 9.2) : R1; },
     more() { phase = 'free'; shown = false; result(null); sign(false); fly.dive = true; if (ghost) ghost.shown = false; kit.phase('free'); SPK.music.play('bay'); if (S.mode === 'film') { S.mode = 'fly'; S.speed = 14; S.beat = undefined; } },
-  };
+  });
+  SPK.chapters[7] = race_(WAYS[7]); SPK.chapters[9] = race_(WAYS[9]); lay(WAYS[7]);
   let mateDone = 0, filmed = false;
 
   /* only the very first time: the whole bay from above, and the rings appear one after the other, each with its note. So a child has heard the tune and seen the way before it flies */
   function opening() {
-    phase = 'film'; for (const r of rings) { r.pop = 0; r.big = r.bigTo = 1.9; } const show = i => { const r = rings[i]; if (r.pop > 0) return; r.pop = 0.01; r.wob = 0.8; r.wobT = 0; note(NOTE[i], 0, 0.8); boom(r.c, TINT[i], { r: r.r * 1.6, n: r.n, size: 9, life: 1.1 }); };
+    phase = 'film'; kit.phase('film'); for (const r of rings) { r.pop = 0; r.big = r.bigTo = 1.9; } const show = i => { const r = rings[i]; if (r.pop > 0) return; r.pop = 0.01; r.wob = 0.8; r.wobT = 0; note(NOTE[i], 0, 0.8); boom(r.c, TINT[i], { r: r.r * 1.6, n: r.n, size: 9, life: 1.1 }); };
     SPK.scene.play({ shots: [{ secs: 6.6, cam: (t, u, as) => { const f = Math.max(1, 1.15 / (as || 1.4)), e = u * u * (3 - 2 * u); return { pos: [118 - 74 * e, 152 - 46 * e, (238 - 130 * e) * f], at: [-12 + 20 * e, 52, -20 - 34 * e], fov: 52, roll: -0.03 * (1 - e) }; }, step(t) { for (let i = 0; i < N; i++) if (t > 0.7 + i * 0.235) show(i); }, say: [[0.3, '', 'Twenty golden rings! Can you catch them all?']] }] },
       () => { for (const r of rings) { r.bigTo = 1; if (r.i < N - 2) r.pop = 1; else r.pop = 0; } phase = 'count'; kit.phase('count'); fly.stand(); fly.takeOff(); });
   }
 
   /* three, two, one: your dragon jumps up from the grass, hangs in the air in front of the first ring, draws back like the string of a bow, and off */
-  const BEAT = 0.95, WHEN = 0.45, GO = WHEN + 3 * BEAT;
+  const BEAT = 0.90, WHEN = 0.95, GO = WHEN + 3 * BEAT;
   function count(dt) {
     const c = kit.clock, ph = t => c > t && c - dt <= t; for (let i = 0; i < 3; i++) if (ph(WHEN + i * BEAT)) { digit(String(3 - i), COL[[0, 4, 8][i]]); note(5, 0, 0.8); sound.play('tap', { loud: 1.2 }); }
     if (S.mode === 'fly') { S.mode = 'film'; S.speed = Math.min(S.speed, 12); }
     if (S.mode === 'film') {   // (it holds its place in the air)
-      const k = lane() * 5.5, r = rings[0], yaw = Math.atan2(-(r.c[0] - FROM[0]), -(r.c[2] - FROM[2])), cx = Math.cos(yaw), sx = -Math.sin(yaw), pull = sst(GO - 0.45, GO, c) * 4.5, gx = FROM[0] + cx * k - sx * pull, gz = FROM[2] + sx * k + Math.cos(yaw) * pull, e = 1 - Math.exp(-3.4 * dt);
+      const k = lane() * 5.5, r = rings[0], FROM = way.from, yaw = Math.atan2(-(r.c[0] - FROM[0]), -(r.c[2] - FROM[2])), cx = Math.cos(yaw), sx = -Math.sin(yaw), pull = sst(GO - 0.45, GO, c) * 4.5, gx = FROM[0] + cx * k - sx * pull, gz = FROM[2] + sx * k + Math.cos(yaw) * pull, e = 1 - Math.exp(-3.4 * dt);
       S.speed = ease(S.speed, 0, 6, dt); S.x += -Math.sin(S.yaw) * S.speed * dt + (gx - S.x) * e; S.z += -Math.cos(S.yaw) * S.speed * dt + (gz - S.z) * e; S.y += (FROM[1] + 0.35 * Math.sin(S.t * 5) - S.y) * e; S.yaw += turnTo(S.yaw, yaw) * (1 - Math.exp(-4 * dt)); S.pitch = ease(S.pitch, 0.10, 4, dt); S.roll = ease(S.roll, 0, 4, dt); S.turn = ease(S.turn, 0, 4, dt); S.slow = ease(S.slow, 0.9, 3, dt); S.glide = ease(S.glide, 0, 5, dt); S.fold = 0; S.legs = 1; S.lift = 0; S.beat = 1.25 + 0.6 * sst(GO - 1, GO, c); fly.shape();
     }
-    kit.ui.arrow(rings[0].c); if (c >= GO) { phase = 'race'; kit.phase('race'); digit('GO!', '#ffc61a'); sound.play('horn', { loud: 0.8 }); note(17, 0, 1); S.mode = 'fly'; S.speed = 20; S.slow = 0; S.push = 0.8; S.beat = undefined; zoom = 0.9; zoomTo = 34; body(last); boom(goalAt(4), COL_GOLD, { size: 13, life: 0.9, n: 1 }); if (!box().rings) say('Follow the little lights!', 2600); }
+    tapped(c - GO); kit.ui.arrow(rings[0].c); if (c >= GO) { phase = 'race'; kit.phase('race'); digit('GO!', '#ffc61a'); sound.play('horn', { loud: 0.8 }); note(17, 0, 1); S.mode = 'fly'; S.speed = 20; S.slow = 0; S.push = 0.8; S.beat = undefined; zoom = 0.9; zoomTo = 34; body(last); boom(goalAt(4), COL_GOLD, { size: 13, life: 0.9 }); }
   }
+  /* a secret for bigger children: whoever taps Flap just when it says GO shoots off with a roll. (Holding it down all the time does not count) */
+  let flapWas = false, flapAt = -9, turbos = 0; const tapped = t => { const f = fly.input.flap; if (f && !flapWas) flapAt = t; flapWas = f; };
+  function turbo() { turbos++; zoom = 2.0; zoomTo = 34; S.whirl = 0.001; digit('TURBO!', '#ff9a2e'); sound.play('gust', { loud: 1.2 }); note(17, 0, 0.7); note(21, 0.08, 0.7); note(24, 0.16, 0.7); note(29, 0.24, 0.9); boom(goalAt(3), COL_GOLD, { size: 15, vel: 0.9, life: 1.2 }); }
   const COL_GOLD = [1.0, 0.72, 0.24]; const goalAt = k => { const a = -Math.sin(S.yaw), b = -Math.cos(S.yaw); return set(tmp2, S.x + a * k, S.y + 1.6, S.z + b * k); };
 
   function race(dt) {
-    time += dt; since += dt; if (chute) sliding(dt); body(mid); const I = fly.input, r = rings[next]; if (!r) return;
+    time += dt; since += dt; if (time < 0.4) { tapped(time); if (time + dt >= 0.4 && flapAt > -0.35) turbo(); } if (time > 1.4 && time - dt <= 1.4) { digit(''); if (!best) say(way.n === 9 ? 'And now all of it backwards!' : 'Follow the little lights!', 2600); } if (chute) sliding(dt); body(mid); const I = fly.input, r = rings[next]; if (!r) return;
     prog = clamp(along(mid[0], mid[1], mid[2], Math.max(prog - 12, next ? rings[next - 1].s - 4 : 0), r.s + 3), 0, LONG); record(); if (ghost && told < 1 && time > 2.4 && (best.n || 0) < 4) { told = 0.5; say('See the glass dragon? That is you!', 3000); }
     /* flown through one, or past it? (Any of the next three counts: whoever cuts a corner just has one gem less) */
     for (let k = next; k < Math.min(N, next + 3); k++) { const o = rings[k], a = (last[0] - o.c[0]) * o.n[0] + (last[1] - o.c[1]) * o.n[1] + (last[2] - o.c[2]) * o.n[2], b = (mid[0] - o.c[0]) * o.n[0] + (mid[1] - o.c[1]) * o.n[1] + (mid[2] - o.c[2]) * o.n[2]; if ((a < 0) === (b < 0) || a === b) continue; const u = a / (a - b), x = last[0] + (mid[0] - last[0]) * u - o.c[0], y = last[1] + (mid[1] - last[1]) * u - o.c[1], z = last[2] + (mid[2] - last[2]) * u - o.c[2], q = Math.hypot(x, y, z), room = o.r * o.big; if (q < room + 1.2) { through(o, q); break; } if (k === next && b > a && q < 60 && prog > o.s - 14) { missed(o); break; } }
-    if (phase !== 'race') return; if (since > 26) { missed(rings[next]); if (phase !== 'race') return; }   // (somebody is somewhere else altogether: the next one, then)
+    if (phase !== 'race') return; if (since > 22) { missed(rings[next]); if (phase !== 'race') return; }   // (somebody is somewhere else altogether: the next one, then)
     last[0] = mid[0]; last[1] = mid[1]; last[2] = mid[2]; guide(dt, rings[next]); S.hang = false; kit.ui.arrow(rings[next].c);
     if (zoom > 0) { zoom -= dt; S.speed += (zoomTo - S.speed) * (1 - Math.exp(-6 * dt)); }
     const m = their(); if (m && !fly.wet && mateS.s > prog + 6) S.speed = Math.min(34, S.speed + 5.5 * sst(6, 70, mateS.s - prog) * dt);   // (whoever is behind has the wind at its back)
@@ -100,7 +106,7 @@
   /* the dragon knows the way too: the less somebody steers, the more it flies by itself, and close to a ring it is drawn in softly */
   function guide(dt, r) {
     const I = fly.input, x = Math.abs(I.x) < 0.15, wet = fly.wet; idleX = x ? Math.min(3, idleX + dt) : 0; idleY = Math.abs(I.y) < 0.15 ? Math.min(3, idleY + dt) : 0; upT = I.y > 0.3 ? Math.min(6, upT + dt) : Math.max(0, upT - 2 * dt); downT = I.y < -0.3 ? Math.min(6, downT + dt) : Math.max(0, downT - 2 * dt);
-    const kind = r.kind; if (kind === DIVE) dive(r); else if (kind === WET && !wet && S.mode === 'fly' && S.y < SEA + 14 && fly.bed(S.x, S.z) < SEA - 8) plunge(); else if (kind === LEAP && wet && S.mode === 'fly') leap(r); if (S.mode !== 'fly') return;
+    const kind = r.kind; if (kind === DIVE) dive(r); else if (kind === WET && !wet && S.mode === 'fly' && S.y < SEA + 14 && fly.bed(S.x, S.z) < SEA - 8) plunge(); else if (kind === LEAP && wet && S.mode === 'fly') leap(r); else if (!kind && wet && S.mode === 'fly' && S.y > SEA - 5) fly.leap(); if (S.mode !== 'fly') return;   // (whoever is still in the sea when the way goes on above it is lifted out)
     if (wet && (kind === WET || kind === LEAP)) S.y = Math.min(S.y, SEA - 2.6); S.air = Math.max(S.air, 0.3);   // (nobody pops up too early)
     const v = Math.max(S.speed, 9), near = r.s - prog, L = lane() * sst(70, 25, Math.abs((mateS.s || prog) - prog)) * (r.kind ? 3.4 : 4.6), hx = -r.n[2], hz = r.n[0], hl = Math.hypot(hx, hz) || 1, tx = r.c[0] + hx / hl * L, tz = r.c[2] + hz / hl * L;
     at(prog + clamp(v * 1.0, 11, 30), goal); let gx = goal[0], gy = goal[1], gz = goal[2]; if (near < 30) { const k = sst(30, 12, near); gx += (tx + r.n[0] * 4 - gx) * k; gy += (r.c[1] + r.n[1] * 4 - gy) * k; gz += (tz + r.n[2] * 4 - gz) * k; }
@@ -128,41 +134,41 @@
 
   function through(r, off) {
     for (let k = next; k < r.i; k++) rings[k].state = 2; changed = true; r.state = 1; r.t = 0; next = r.i + 1; hits++; mask |= 1 << r.i; since = 0; help = Math.max(0, help - 0.12); const m = their(), late = m ? sst(4, 60, mateS.s - prog) : 0; zoom = (fly.wet ? 0.35 : 0.5) + 0.35 * late; zoomTo = fly.wet ? 20 : Math.min(idleX, idleY) > 2 && !fly.input.flap ? 21 : 33; S.push = 0.8; if (off > r.r - 2.5) r.wob = 1; r.wob = Math.max(r.wob, 0.4); r.wobT = 0;
-    note(NOTE[r.i], 0, 1); note(NOTE[r.i] - 12, 0.02, 0.4); note(NOTE[r.i] + 7, 0.07, 0.35); note(NOTE[r.i] + 12, 0.14, 0.45); sound.play(fly.wet ? 'bubbles' : 'gust', { loud: 0.55 }); fly.cam.shake = Math.max(fly.cam.shake, 0.22);
-    boom(r.c, TINT[r.i], { r: r.r * r.big, n: r.n, vel: 0.92, size: 6, life: 1.25, wet: fly.wet }); boom(r.c, COL_GOLD, { r: r.r * r.big * 0.8, n: r.n, vel: 1.02, size: 3, life: 0.9, wet: fly.wet }); gem(r); if (r.i in GREET) greet(GREET[r.i]); if (r.i === N - 2) say('One more! Fly home!', 2400); if (rings[next]) rings[next].bigTo = 1 + 0.45 * help; if (r.i === N - 1) finish();
+    const s0 = NOTE[r.i]; note(s0, 0, 1); note(s0 - 12, 0.02, 0.4); note(s0 + (s0 % 12 === 4 ? 3 : 7), 0.07, 0.35); note(s0 + 12, 0.14, 0.45); sound.play(fly.wet ? 'bubbles' : 'gust', { loud: 0.55 }); fly.cam.shake = Math.max(fly.cam.shake, 0.22);
+    boom(r.c, TINT[r.i], { r: r.r * r.big, n: r.n, vel: 0.92, size: 6, life: 1.25, wet: fly.wet }); boom(r.c, COL_GOLD, { r: r.r * r.big * 0.8, n: r.n, vel: 1.02, size: 3, life: 0.9, wet: fly.wet }); gem(r); if (r.tag >= 0 && r.tag < 5) greet(r.tag); if (r.i === N - 2) say('One more! Fly home!', 2400); if (rings[next]) rings[next].bigTo = 1 + 0.45 * help; if (r.i === N - 1) finish();
   }
   /* the great lamps greet everybody who flies past */
-  const GREET = { 1: 0, 5: 4, 7: 1, 10: 2, 18: 3 }; function greet(i) { const l = kit.lamps[i]; if (!l || !l.lit) return; fx.burst('catch', l.bowl, { size: 0.55 }); l.size = 1.5; sound.play('catch', { n: 1, at: l.bowl, loud: 0.45 }); }
+  function greet(i) { const l = kit.lamps[i]; if (!l || !l.lit) return; fx.burst('catch', l.bowl, { size: 0.55 }); l.size = 1.5; sound.play('catch', { n: 1, at: l.bowl, loud: 0.45 }); }
   /* the two grumpy guards of the second chapter sit to the left and right of the ring between the sea rocks. Nobody gets past them. Except ... */
   let guard = []; function gates() {
-    guard = [['mud', -56, 66, 0], ['night', -30, 58, 1]].map(([tribe, x, z, i]) => { const y = kit.ground(x, z) + 0.05, d = kit.add({ tribe, light: 1 }), yaw = Math.atan2(-(-68 - x), -(24 - z)); d.shown = false; return { d, x, y, z, yaw, i, spin: 0, spun: 9, jaw: 0, t: i * 3, far: 999 }; });
+    guard = [['mud', -56, 66, 0], ['night', -30, 58, 1]].map(([tribe, x, z, i]) => { const y = kit.ground(x, z) + 0.05, d = kit.add({ tribe, light: 1 }), yaw = Math.atan2(-(way.out[0] - x), -(way.out[1] - z)); d.shown = false; return { d, x, y, z, yaw, i, spin: 0, spun: 9, jaw: 0, t: i * 3, far: 999 }; });
   }
-  let gateT = 0; function grumble(dt) {
-    if (!guard.length) return; gateT += dt; for (const g of guard) {
+  function grumble(dt) {
+    if (!guard.length) return; for (const g of guard) {
       const dx = S.x - g.x, dz = S.z - g.z, far = Math.hypot(dx, dz), q = g.d.pose; g.t += dt; g.spun += dt; g.far = far; g.d.shown = Math.hypot(g.x - SPK.cam[0], g.z - SPK.cam[2]) < 190; if (!g.d.shown) continue; g.jaw = Math.max(0, g.jaw - dt * 1.1); const u = g.spun / 1.5, turning = u < 1, e = turning ? 1 - (1 - u) * (1 - u) * (1 - u) : 1, dizzy = sst(3.6, 1.4, g.spun) * (turning ? 0.3 : 1), look = far < 95 ? clamp(turnTo(g.yaw, Math.atan2(-dx, -dz)), -1.3, 1.3) : 0.3 * Math.sin(g.t * 0.7);
       q.x = g.x; q.z = g.z; q.y = g.y + (turning ? 1.5 * Math.sin(PI * Math.min(1, u * 1.15)) : 0); q.yaw = g.yaw + (g.spun < 9 ? TAU * 3 * e * (g.i ? -1 : 1) : 0) + 0.25 * dizzy * Math.sin(g.t * 5); q.pitch = 0; q.roll = 0.16 * dizzy * Math.sin(g.t * 4.1); q.flap = turning ? (g.t * 3) % 1 : 0; q.glide = 0; q.fold = turning ? 0.25 : 1 - 0.3 * sst(0, 0.5, g.jaw); q.legs = 0; q.walk = q.walkAmt = 0; q.sit = turning ? 0 : 1; q.turn = 0; q.t = g.t; q.lookYaw = ease(q.lookYaw || 0, turning ? 0 : look, 6, dt); q.lookPitch = ease(q.lookPitch || 0, turning ? 0 : clamp(Math.atan2(S.y - g.y - 3, far), -0.4, 0.6), 5, dt); q.jaw = 0.05 + 0.7 * sst(0, 0.5, g.jaw); q.scale = 1.22; q.mood = g.spun < 5 ? 'surprised' : 'cross'; q.moodK = 1;
     }
-    if (phase === 'race' && next >= 8 && next < 10 && !guard.said && guard[0].far < 72) { guard.said = true; guard[0].jaw = 1; sound.play('hey', { n: 0, at: [guard[0].x, guard[0].y + 4, guard[0].z] }); talk('Bramble', 'Nobody gets past us!'); }
-    if (phase === 'race' && !guard.gone && guard.said && guard[1].far < 40 && S.z > 58 && S.z < 84) { guard.gone = true; for (const g of guard) { g.spun = 0; g.jaw = 1; fx.burst('wind', [g.x, g.y + 3, g.z], { size: 1.3, dir: [0.3, 0.2, 0.9] }); } sound.play('gust', { loud: 1.1 }); sound.play('hey', { n: 1, at: [guard[1].x, guard[1].y + 4, guard[1].z] }); guard.last = 1.7; }
-    if (guard.last > 0) { guard.last -= dt; if (guard.last <= 0) talk('Thud', 'Except ... that one.'); }
+    const gate = way.n === 9 ? N - 10 : 9; if (phase === 'race' && next >= gate - 1 && next <= gate && !guard.said && guard[0].far < 72) { guard.said = true; guard[0].jaw = 1; sound.play('hey', { n: 0, at: [guard[0].x, guard[0].y + 4, guard[0].z] }); talk('Bramble', way.n === 9 ? 'Not you again!' : 'Nobody gets past us!'); }
+    if (phase === 'race' && !guard.gone && next > gate && guard[1].far < 48) { guard.gone = true; for (const g of guard) { g.spun = 0; g.jaw = 1; fx.burst('wind', [g.x, g.y + 3, g.z], { size: 1.3, dir: [0.3, 0.2, way.n === 9 ? -0.9 : 0.9] }); } sound.play('gust', { loud: 1.1 }); sound.play('hey', { n: 1, at: [guard[1].x, guard[1].y + 4, guard[1].z] }); guard.last = 1.7; }
+    if (guard.last > 0) { guard.last -= dt; if (guard.last <= 0) talk('Thud', way.n === 9 ? 'And now backwards!' : 'Except ... that one.'); }
   }
   const talk = (who, text) => { if (SPK.scene.say) SPK.scene.say(who, text, 2.4); else say(text, 2400); };
   /* past it. Nothing happens, except that the next one yawns and gets bigger */
   function missed(r) { changed = true; r.state = 2; r.t = 0; since = 0; next = r.i + 1; help = Math.min(1, help + 0.34); if (rings[next]) { rings[next].bigTo = 1 + 0.55 * help; rings[next].wob = 0.8; rings[next].wobT = 0; sound.play('tickle', { n: 1 + Math.floor(help * 2), at: rings[next].c }); } if (r.i === N - 1) finish(); }
 
   /* ================================================= home ================================================= */
-  const HERE = [26, 52, -34]; let kept = null;
-  function finish() {
-    phase = 'end'; kit.phase('end'); mateDone = time; kit.send({ t: 'ringsdone', e: Math.round(time * 100) / 100 }); kit.ui.arrow(null); const old = box().rings, first = !old || !(old.t > 0); fresh = first || time < old.t; const n = (old && old.n || 0) + 1; kept = { t: time, was: first ? 0 : old.t, n };
-    if (SPK.book && SPK.book.box) { if (fresh) SPK.book.box.rings = { t: Math.round(time * 100) / 100, h: hits, n, k: S.tribe, g: REC.slice() }; else old.n = n; try { SPK.book.save(); } catch (e) { /* not remembered, then */ } }
+  let kept = null;
+  function finish() {   // (as in a slalom: a ring that was left out costs two seconds. Otherwise the quickest way round would be the one past all the rings)
+    const flown = time, extra = 2 * (N - hits); time += extra; phase = 'end'; kit.phase('end'); mateDone = time; kit.send({ t: 'ringsdone', e: Math.round(time * 100) / 100 }); kit.ui.arrow(null); const HERE = way.here, YAW = way.yaw, old = bestOf(way), first = !old; fresh = first || time < old.t; const n = (old && old.n || 0) + 1; kept = { t: time, was: first ? 0 : old.t, n, flown, extra };
+    if (SPK.book && SPK.book.box) { if (fresh) { const b = box().rings || {}, o = { t: Math.round(time * 100) / 100, h: hits, n, k: S.tribe, g: REC.slice() }; if (way.n === 9) b.back = o; else if (b.back) o.back = b.back; SPK.book.box.rings = way.n === 9 ? b : o; } else old.n = n; try { SPK.book.save(); } catch (e) { /* not remembered, then */ } }
     if (hits === N) SPK.sky.rainbow = 1; sound.play('fanfare'); SPK.music.play('friends'); const x0 = S.x, y0 = S.y, z0 = S.z, v0 = S.speed, yaw0 = S.yaw, side = lane() * 6;
-    const glide = (t, dt) => { const k = 1 - Math.exp(-1.15 * t), gx = HERE[0] + side, e = sst(0, 2.6, t); S.x = x0 + (gx - x0) * k; S.z = z0 + (HERE[2] - z0) * k; S.y = y0 + (HERE[1] - y0) * e + 0.5 * Math.sin(S.t * 1.4) * e; S.yaw = yaw0 + turnTo(yaw0, 0.10) * e; S.speed = Math.max(0.5, v0 * Math.exp(-1.15 * t)); S.roll = -TAU * sst(0.25, 1.35, t) * (1 - (t > 1.4 ? 1 : 0)); S.pitch = 0.12 * (1 - e) + 0.10 * e; S.slow = 0.8 * e; S.turn = 0; S.glide = 0; S.lift = 0; S.fold = 0; S.legs = 1; S.beat = 1.0; };
-    SPK.scene.play({ keep: true, shots: [{ secs: 6.4, cam: (t, u, as) => { wide_ = clamp((as || 1.4) / 1.4, 0.5, 1); const f = Math.max(1, 1.2 / (as || 1.4)), a = 0.10 + 0.32 * Math.sin(0.35 * t + 0.2), b = 15.5 * f; return { pos: [S.x + Math.sin(a) * b, S.y + 0.4 + 2.2 * Math.exp(-0.8 * t), S.z + Math.cos(a) * b], at: [S.x - 1, S.y + 2.3 + 7.4 * sst(0.2, 2.2, t) * (as && as < 1 ? 1.25 : 1), S.z - 8], fov: 60 }; }, step: glide }] }, () => { showTime(); if (!card) { card = true; endCard(); } });
+    const glide = (t, dt) => { const k = 1 - Math.exp(-1.15 * t), gx = HERE[0] + side, e = sst(0, 2.6, t); S.x = x0 + (gx - x0) * k; S.z = z0 + (HERE[2] - z0) * k; S.y = y0 + (HERE[1] - y0) * e + 0.5 * Math.sin(S.t * 1.4) * e; S.yaw = yaw0 + turnTo(yaw0, YAW) * e; S.speed = Math.max(0.5, v0 * Math.exp(-1.15 * t)); S.roll = -TAU * sst(0.25, 1.35, t) * (1 - (t > 1.4 ? 1 : 0)); S.pitch = 0.12 * (1 - e) + 0.10 * e; S.slow = 0.8 * e; S.turn = 0; S.glide = 0; S.lift = 0; S.fold = 0; S.legs = 1; S.beat = 1.0; };
+    SPK.scene.play({ keep: true, shots: [{ secs: 6.4, cam: (t, u, as) => { wide_ = clamp((as || 1.4) / 1.4, 0.5, 1); const f = Math.max(1, 1.2 / (as || 1.4)), a = YAW + 0.32 * Math.sin(0.35 * t + 0.2), b = 15.5 * f; return { pos: [S.x + Math.sin(a) * b, S.y + 0.4 + 2.2 * Math.exp(-0.8 * t), S.z + Math.cos(a) * b], at: [S.x - Math.sin(YAW) * 8, S.y + 2.3 + 7.4 * sst(0.2, 2.2, t) * (as && as < 1 ? 1.25 : 1), S.z - Math.cos(YAW) * 8], fov: 60 }; }, step: glide }] }, () => { showTime(); if (!card) { card = true; endCard(); } });
   }
   function endCard() {
-    const m = mate(), all = hits === N, a = mateS.end > 0 ? mateS.end : 0; let head = all ? 'All ' + N + ' rings!' : hits + ' rings!', text = fresh ? (kept.was ? 'Your best flight ever!' : 'Can you do it even faster?') : 'Your best: ' + clock(kept.was);
+    const m = mate(), all = hits === N, a = mateS.end > 0 ? mateS.end : 0; let head = all ? 'All ' + N + ' rings!' : hits + ' rings!', text = fresh ? (kept.was ? 'Your best flight ever!' : 'Can you do it even faster?') : turbos ? 'Your best: ' + clock(kept.was) : 'Tip: tap Flap right at GO!';
     if (m) { head = !a || time <= a ? 'You are home first!' : 'What a race!'; text = !a ? 'Look, here comes your friend.' : friendText(); }
-    kit.ui.card(head, text, [['m7', 'Once more!'], ['on', 'Fly on'], ['title', 'Back to the book']]);
+    kit.ui.card(head, text, [['m' + way.n, 'Once more!'], way.n === 9 ? ['m7', 'Forwards!'] : ['m9', 'Backwards!'], ['on', 'Fly on'], ['title', 'Back to the book']]);
   }
   const friendText = () => (Math.abs(mateS.end - kept.t) < 1.5 ? 'Nearly the same time!' : 'You two fly like the wind.');
   function friendHome(e) {
@@ -170,13 +176,13 @@
   }
   /* every gem flies up and becomes a firework in its own colour: so you hear your tune once more, quickly. After that a few more now and then */
   let party = 0, sent = 0, wide_ = 1; const sky = [];   // (sky: rockets on their way: { t, x, y, z, col, note })
-  function rocket(wait, col, i, n) { let o = null; for (const k of sky) if (k.t > 9) o = k; if (!o) { if (sky.length > 25) return; sky.push(o = { t: 0, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, col: null, note: null, boom: false, flash: 9 }); } const a = (i * 0.382 % 1 - 0.5) * 1.5 * wide_, d = 58 + 34 * (i * 0.618 % 1); o.t = -wait; o.col = col; o.note = n === undefined ? null : n; o.boom = false; o.x0 = S.x; o.y0 = S.y + 2; o.z0 = S.z; o.x = HERE[0] - Math.sin(a) * d; o.z = HERE[2] - Math.cos(a) * d; o.y = 74 + 30 * (i * 0.271 % 1); }
+  function rocket(wait, col, i, n) { let o = null; for (const k of sky) if (k.t > 9) o = k; if (!o) { if (sky.length > 25) return; sky.push(o = { t: 0, x: 0, y: 0, z: 0, x0: 0, y0: 0, z0: 0, col: null, note: null, boom: false, flash: 9 }); } const HERE = way.here, a = way.yaw + (i * 0.382 % 1 - 0.5) * 1.5 * wide_, d = 58 + 34 * (i * 0.618 % 1); o.t = -wait; o.col = col; o.note = n === undefined ? null : n; o.boom = false; o.x0 = S.x; o.y0 = S.y + 2; o.z0 = S.z; o.x = HERE[0] - Math.sin(a) * d; o.z = HERE[2] - Math.cos(a) * d; o.y = 74 + 30 * (i * 0.271 % 1); }
   function after(dt) {
     const c = kit.clock; if (c < dt * 1.5) { sent = 0; party = 0; let k = 0; for (const g of gems) if (g.on === 1 && !g.pal) { rocket(1.1 + 0.13 * k, TINT[g.i], g.i, NOTE[g.i]); g.on = 2; g.t = -(1.1 + 0.13 * k); k++; } party = 2.0 + 0.13 * k; }
     if (c > party) { party = c + 0.7 + 0.9 * Math.random(); rocket(0, TINT[Math.floor(Math.random() * N)], Math.floor(Math.random() * 40)); }
     if (c > 2.4 && c - dt <= 2.4) showTime(); if (SPK.scene.on && S.mode === 'film') { if (window.FLYTEST && FLYTEST.state === 'card') { S.y += 0.7 * Math.cos(S.t * 1.4) * dt; } }
   }
-  function skyStep(dt) { for (const o of sky) { if (o.t > 9) { if (o.flash < 0.3) { o.flash += dt; set(tmp, o.x, o.y, o.z); fx.glow(tmp, 15 * (1 - o.flash), o.col, 0.9 * (1 - o.flash / 0.3)); } continue; } const was = o.t; o.t += dt; if (o.t < 0) continue; if (was < 0 && o.note !== null) note(o.note, 0, 0.8); const u = Math.min(1, o.t / 1.05), e = 1 - (1 - u) * (1 - u); set(tmp, o.x0 + (o.x - o.x0) * u, o.y0 + (o.y - o.y0) * e, o.z0 + (o.z - o.z0) * u); if (u < 1) { fx.glow(tmp, 1.6, o.col, 0.9); continue; } if (!o.boom) { o.boom = true; o.t = 10; boom(tmp, o.col, { size: 46, life: 2.5, grav: 5 }); boom(tmp, COL_GOLD, { size: 20, life: 1.7, grav: 5 }); o.flash = 0; if (++sent % 3 === 1) sound.play('firework', { at: [tmp[0], tmp[1], tmp[2]], loud: 0.7 }); } } }
+  function skyStep(dt) { for (const o of sky) { if (o.t > 9) { if (o.flash < 0.3) { o.flash += dt; set(tmp, o.x, o.y, o.z); fx.glow(tmp, 15 * (1 - o.flash), o.col, 0.9 * (1 - o.flash / 0.3)); } continue; } const was = o.t; o.t += dt; if (o.t < 0) continue; if (was < 0 && o.note !== null) note(o.note, 0, 0.8); const u = Math.min(1, o.t / 1.05), e = 1 - (1 - u) * (1 - u); set(tmp, o.x0 + (o.x - o.x0) * u, o.y0 + (o.y - o.y0) * e, o.z0 + (o.z - o.z0) * u); if (u < 1) { fx.glow(tmp, 1.6, o.col, 0.9); continue; } if (!o.boom) { o.boom = true; o.t = 10; boom(tmp, o.col, { size: 46, life: 2.5, grav: 5 }); if (sent % 2) boom(tmp, COL_GOLD, { size: 20, life: 1.5, grav: 5 }); o.flash = 0; if (++sent % 3 === 1) sound.play('firework', { at: [tmp[0], tmp[1], tmp[2]], loud: 0.7 }); } } }
 
   /* ================================================= lights that show the way, the see-through dragon ================================================= */
   const TRAIL = Array.from({ length: 10 }, () => [0, 0, 0]);
@@ -187,12 +193,12 @@
   }
   /* your best flight, flown again by a dragon made of glass */
   function follow(dt) {
-    if (!ghost) return; if (phase === 'count' || phase === 'film' || phase === 'free' || !best) { ghost.shown = false; return; } const g = best.g, n = g.length / 5, t = phase === 'race' ? time : kept ? kept.t + kit.clock : time, f = Math.min(t / 0.25, n - 1.001), i = Math.floor(f), u = f - i; if (t / 0.25 > n + 6) { ghost.shown = false; return; }
+    if (!ghost) return; if (phase === 'count' || phase === 'film' || phase === 'free' || !best) { ghost.shown = false; return; } const g = best.g, n = g.length / 5, t = phase === 'race' ? time : kept ? kept.flown + kit.clock : time, f = Math.min(t / 0.25, n - 1.001), i = Math.floor(f), u = f - i; if (t / 0.25 > n + 6) { ghost.shown = false; return; }
     const q = ghost.pose, o = tmp; GI = i; GN = n; for (let e = 0; e < 3; e++) { const a = P(-1, e), b = P(0, e), c = P(1, e), d = P(2, e); o[e] = 0.05 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); }
     const dy = (P(1, 1) - P(0, 1)) * 0.4, dh = Math.hypot(P(1, 0) - P(0, 0), P(1, 2) - P(0, 2)) * 0.4, y0 = P(0, 3) / 100; let y1 = P(1, 3) / 100; y1 = y0 + turnTo(y0, y1); q.x = o[0]; q.y = o[1]; q.z = o[2]; q.yaw = y0 + (y1 - y0) * u; q.pitch = ease(q.pitch || 0, clamp(Math.atan2(dy, Math.max(dh, 4)), -0.9, 0.9), 6, dt); q.roll = (P(0, 4) + (P(1, 4) - P(0, 4)) * u) / 50; q.flap = ((q.flap || 0) + dt * 1.05) % 1; q.glide = 0.25; q.fold = 0; q.legs = 1; q.turn = clamp(-q.roll, -1, 1); q.t = S.t + 3; q.lookYaw = q.lookPitch = q.jaw = 0; q.scale = 1;
-    const d = Math.hypot(q.x - S.x, q.y - S.y, q.z - S.z); ghost.shown = true; ghost.hide = 1 - 0.46 * sst(5, 12, d) * sst(0.6, 1.8, time); if (ghost.hide > 0.97) ghost.shown = false; ghostS = along(q.x, q.y + 1.6, q.z, Math.max(0, ghostS - 10), ghostS + 40);
+    const d = Math.hypot(q.x - S.x, q.y - S.y, q.z - S.z); const near = sst(4, 9, d) * sst(0.6, 1.8, time); ghost.shown = near > 0.05; ghost.hide = 0.99 - 0.17 * near; if (ghost.shown) { set(tmp, q.x, q.y + 1.8, q.z); fx.glow(tmp, 8, GLASS, 0.30 * near); } ghostS = along(q.x, q.y + 1.6, q.z, Math.max(0, ghostS - 10), ghostS + 40);
   }
-  let ghostS = 0, GI = 0, GN = 0; const P = (k, e) => best.g[clamp(GI + k, 0, GN - 1) * 5 + e];
+  const GLASS = [0.55, 0.85, 1.0]; let ghostS = 0, GI = 0, GN = 0; const P = (k, e) => best.g[clamp(GI + k, 0, GN - 1) * 5 + e];
 
   /* ================================================= the gems you have caught: they circle round you, and round your friend ================================================= */
   const gems = Array.from({ length: N * 2 }, (_, i) => ({ i: i % N, pal: i >= N, on: 0, t: 0, at: [0, 0, 0], from: [0, 0, 0], k: 0 }));   // (on: 0 nowhere, 1 circling, 2 on its way up)
@@ -204,7 +210,7 @@
   }
 
   /* ================================================= sparks: each shower is worked out by the chip from a few numbers ================================================= */
-  const MOST = 18, booms = Array.from({ length: MOST }, () => ({ t: 9, life: 1, at: [0, 0, 0], vel: [0, 0, 0], n: [0, 0, 1], r: 0, col: [1, 1, 1], size: 1, grav: 0, seed: 0 }));
+  const MOST = 34, booms = Array.from({ length: MOST }, () => ({ t: 9, life: 1, at: [0, 0, 0], vel: [0, 0, 0], n: [0, 0, 1], r: 0, col: [1, 1, 1], size: 1, grav: 0, seed: 0 }));
   /* o: r: the sparks start on a ring this wide (across n), size: how fast they fly apart, vel: how much of your own speed they keep, grav: how fast they fall */
   function boom(p, col, o) { let b = booms[0]; for (const k of booms) if (k.t >= k.life) { b = k; break; } else if (k.t / k.life > b.t / b.life) b = k; b.t = 0; b.life = o.life || 1; for (let i = 0; i < 3; i++) { b.at[i] = p[i]; b.col[i] = col[i]; b.n[i] = o.n ? o.n[i] : i === 2 ? 1 : 0; } const v = o.vel ? S.speed * o.vel : 0, cp = Math.cos(S.pitch); set(b.vel, -Math.sin(S.yaw) * cp * v, Math.sin(S.pitch) * v, -Math.cos(S.yaw) * cp * v); b.r = o.r || 0; b.size = o.size || 6; b.grav = o.wet ? -1 : o.grav === undefined ? 4 : o.grav; b.seed = Math.random(); }
   function boomStep(dt) { for (const b of booms) if (b.t < b.life) b.t += dt; }
@@ -280,9 +286,9 @@
   const CSS = `#rg { position: absolute; top: calc(12px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 16px 0 18px; border-radius: 28px; background: var(--night); border: 2px solid rgba(243, 207, 134, .8); box-shadow: 0 3px 10px rgba(0, 0, 0, .3); pointer-events: none; }
 #rg[hidden] { display: none; } #rg b { font: 800 21px/1 var(--round); min-width: 2.5em; text-align: right; font-variant-numeric: tabular-nums; } #rg div { position: relative; width: min(44vw, 400px); height: 40px; } #rg div::before { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .22); }
 #rg i { position: absolute; top: 21px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: rgba(13, 33, 49, .9); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55); } #rg i.on { background: var(--c); box-shadow: 0 0 0 1.5px #fff, 0 0 8px 1px var(--c); transform: scale(1.25); transition: transform .5s cubic-bezier(.3, 3, .5, 1); } #rg i.no { opacity: .35; }
-#rg svg { position: absolute; left: 0; top: -6px; width: 34px; height: 30px; margin-left: -17px; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); } #rg svg.low { top: 30px; transform-origin: 50% 0; } #rg svg.gl { opacity: .6; top: 30px; } #rg .cr { display: none; } #rg svg.lead .cr { display: block; } #rg svg.low .cr { transform: translateY(37px) scaleY(-1); }
+#rg svg { position: absolute; left: 0; top: -6px; width: 34px; height: 30px; margin-left: -17px; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .55)); } #rg svg.low { top: 30px; transform-origin: 50% 0; } #rg svg.gl { opacity: .6; top: 30px; } #rg .cr { display: none; } #rg svg.lead .cr { display: block; } #rg svg.low .cr { transform: translateY(36px); }
 #rgbig { position: absolute; left: 0; right: 0; top: 24%; text-align: center; pointer-events: none; font: 900 clamp(110px, 27vmin, 220px)/1 var(--round); color: #ffd85a; -webkit-text-stroke: .085em #5b2c05; paint-order: stroke fill; text-shadow: 0 .05em .10em rgba(0, 0, 0, .35); } #rgbig span { display: inline-block; animation: rgpop .9s cubic-bezier(.2, 1.9, .4, 1) both; } @keyframes rgpop { 0% { transform: scale(.1); opacity: 0; } 25% { opacity: 1; } 45% { transform: scale(1.06); } 78% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
-#rgtime { position: absolute; left: 0; right: 0; top: calc(9% + var(--safe-t)); text-align: center; pointer-events: none; font: 900 clamp(84px, 20vmin, 176px)/1 var(--round); color: #fff3c4; -webkit-text-stroke: .08em #5b2c05; paint-order: stroke fill; font-variant-numeric: tabular-nums; } #rgtime span { display: inline-block; animation: rgin .6s cubic-bezier(.2, 1.9, .4, 1) both; } #rgtime small { font-size: .5em; } #rgtime p { margin: .12em 0 0; font: 800 clamp(20px, 3.6vmin, 32px)/1.2 var(--round); color: #fff; -webkit-text-stroke: 0; text-shadow: 0 2px 5px rgba(30, 12, 0, .8), 0 0 14px rgba(30, 12, 0, .55); } #rgtime.new { color: #ffd23a; } @keyframes rgin { from { transform: translateY(-.7em) scale(.3) rotate(-14deg); opacity: 0; } } #play.sc-film #rg { opacity: 0; } #rg { transition: opacity .4s; }`;
+#rgtime { position: absolute; left: 0; right: 0; top: calc(13.5% + var(--safe-t)); text-align: center; pointer-events: none; font: 900 clamp(84px, 20vmin, 176px)/1 var(--round); color: #fff3c4; -webkit-text-stroke: .08em #5b2c05; paint-order: stroke fill; font-variant-numeric: tabular-nums; } #rgtime span { display: inline-block; animation: rgin .6s cubic-bezier(.2, 1.9, .4, 1) both; } #rgtime small { font-size: .5em; } #rgtime p { margin: .12em 0 0; font: 800 clamp(20px, 3.6vmin, 32px)/1.2 var(--round); color: #fff; -webkit-text-stroke: 0; text-shadow: 0 2px 5px rgba(30, 12, 0, .8), 0 0 14px rgba(30, 12, 0, .55); } #rgtime.new { color: #ffd23a; } @keyframes rgin { from { transform: translateY(-.7em) scale(.3) rotate(-14deg); opacity: 0; } } #play.sc-film #rg { opacity: 0; } #rg { transition: opacity .4s; }`;
   const el = {}; let changed = true, led = 0, secsShown = -1, tick = 0;
   /* a small dragon seen from above, in the colour of its tribe */
   const FACE = { sky: ['#e2431c', '#ffb347'], mud: ['#96602c', '#ffc36a'], sand: ['#e2bb70', '#fff0c4'], sea: ['#1c93a8', '#8ff0dc'], rain: ['#23b790', '#ffe07a'], ice: ['#bfe4f7', '#ffffff'], night: ['#6a4cc8', '#d8c8ff'] };
@@ -296,8 +302,8 @@
     if (!el.bar || el.bar.hidden || ++tick % 5) return; const W = (el.dots[0] && el.dots[0].parentNode.offsetWidth) || 300, end = rings[N - 1].s, go = (e, s) => { if (e) e.style.transform = `translateX(${(clamp(s / end, 0, 1.02) * W).toFixed(1)}px)`; }; go(el.me, prog); go(el.pal, mateS.s); go(el.gl, ghostS); const lead = !el.pal || Math.abs(mateS.s - prog) < 5 ? 0 : mateS.s > prog ? 2 : 1; if (lead !== led) { led = lead; if (el.pal) { el.me.classList.toggle('lead', lead === 1); el.pal.classList.toggle('lead', lead === 2); } }
     const t = Math.floor(time); if (t !== secsShown) { secsShown = t; el.clock.textContent = clock(time); } if (changed) { changed = false; rings.forEach((r, i) => { el.dots[i].className = r.state === 1 ? 'on' : r.state === 2 ? 'no' : ''; }); }
   }
-  function digit(t, col) { if (!el.big) return; el.big.hidden = !t; if (t) { el.big.innerHTML = `<span>${t}</span>`; el.big.style.color = col || ''; } }
-  function showTime() { if (!kept || !el.time || !el.time.hidden) return; const a = clock(kept.t), d = Math.floor(kept.t * 10 % 10), m = mateS.end; el.time.className = fresh && kept.was ? 'new' : ''; el.time.innerHTML = [...a].map((c, i) => `<span style="animation-delay:${i * 0.12}s">${c}</span>`).join('') + `<small><span style="animation-delay:.55s">.${d}</span></small><p>${fresh && kept.was ? 'New best! Before: ' + clock(kept.was) : m ? 'Your friend: ' + clock(m) : hits + ' of ' + N + ' rings'}</p>`; el.time.hidden = false; }
+  function digit(t, col) { if (!el.big) return; el.big.hidden = !t; if (t) { el.big.innerHTML = `<span>${t}</span>`; el.big.style.color = col || ''; el.big.style.fontSize = t.length > 4 ? 'clamp(64px, 17vmin, 140px)' : ''; } }
+  function showTime() { if (!kept || !el.time || !el.time.hidden) return; const a = clock(kept.t), d = Math.floor(kept.t * 10 % 10), m = mateS.end; el.time.className = fresh && kept.was ? 'new' : ''; el.time.innerHTML = [...a].map((c, i) => `<span style="animation-delay:${i * 0.12}s">${c}</span>`).join('') + `<small><span style="animation-delay:.55s">.${d}</span></small><p>${fresh && kept.was ? 'New best! Before: ' + clock(kept.was) : m ? 'Your friend: ' + clock(m) : hits + ' of ' + N + ' rings' + (kept.extra ? ', +' + kept.extra + ' seconds' : '')}</p>`; el.time.hidden = false; }
   function result(t) { if (el.time && !t) el.time.hidden = true; }
 
   /* the card in the storybook, painted with the book's own brushes (they are there when the book asks for it) */
@@ -311,5 +317,5 @@
   }
   SPK.extras.push({ id: 'rings', name: 'Ring race', line: 'Fly through the golden rings', get art() { return paint(); }, n: 7, badge() { const b = box().rings; return b && b.t > 0 ? 'Best ' + clock(b.t) : ''; },
     ready, draw() { if (nNear + nFar + nGem) solid(PR); }, clear() { if (nBoom) sparks(); }, cast() { if (nNear) solid(PS_, true); },
-    trial: { rings, chapter, rec: REC, guards: () => guard, ghost: () => ghost, state: () => ({ phase, time, next, hits, prog, help, LONG }), at } });
+    trial: { rings, lay: n => lay(WAYS[n]), rec: REC, guards: () => guard, ghost: () => ghost, state: () => ({ phase, time, next, hits, prog, help, LONG }), at } });
 })();

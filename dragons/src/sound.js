@@ -104,7 +104,7 @@
     gasp: 0.218, hug: 0.321, crowd: 0.296, crowdcheer: 0.601, firework: 0.287, thunder: [0.443, 0.593], rumble: 0.297,
     rockfall: 0.51, crash: 0.31, freeze: 0.37, catchrock: 0.298, left: 0.191, right: 0.208, up: 0.182,
     crystal: [0.332, 0.322, 0.314, 0.309, 0.331, 0.378, 0.316], prop: 0.244, heart: 0.27, sigh: 0.311, snore: [0.58, 0.129], page: 0.373, star: 0.225,
-    gull: [0.0306, 0.0471, 0.0309], goat: [0.156, 0.185, 0.207], deer: 0.232, dolphin: 0.0738, blow: 0.216, sneeze: 0.174,
+    gull: [0.0306, 0.0471, 0.0309], goat: [0.156, 0.185, 0.207], deer: 0.232, dolphin: 0.0738, blow: 0.216, sneeze: 0.174, click: 0.363,
   };
 
   /* ---------- the instrument: everything that sounds, on any audio context (also on one that only writes the sound down, for measuring) ---------- */
@@ -367,6 +367,9 @@
       }],
       page: [40, 0, 1, 1, 0, () => { const l = [0, 0, 0.05, 0.5]; for (let t = 0.07; t < 0.3; t += any(0.012, 0.03)) l.push(t, any(0.35, 1)); l.push(0.34, 0.25, 0.42, 0.8, 0.5, 0); rush('hiss', 1, 'bandpass', 1, [0, 1700, 0.22, 4300, 0.34, 2600, 0.5, 1500], l); rush('air', 1.4, 'bandpass', 1, [0, 500, 0.25, 950, 0.5, 500], [0, 0, 0.18, 0.5, 0.4, 0.25, 0.52, 0]); thump(pipe, [0.40, 260, 0.48, 180], [0.40, 0, 0.41, 0.2, 0.49, 0]); }],
       star: [60, 1, 1, 3, 0, () => { const l = [29, 33, 36, 41, 45], k = Math.floor(any(0, 2.99)); chain(ring('bell', [l[k], l[k + 2], l[k + 1] + 12], 0, 0.075, 0.3, 1.5), V.in); }],
+      click: [50, 0, 2, 2, 0, () => {   // a small camera: k-chick, and a tiny spring
+        for (const [t, v, f] of [[0, 1, 3200], [0.075, 0.8, 2200]]) { rush('hiss', 1, 'bandpass', 2.2, [t, f, t + 0.03, f * 0.7], [t, 0, t + 0.002, 1.6 * v, t + 0.03, 0]); thump(pipe, [t, f * 0.25, t + 0.02, f * 0.16], [t, 0, t + 0.002, 0.5 * v, t + 0.04, 0]); }
+      }],
       /* the animals of the bay (life.js), and the smallest sneeze a mountain can do */
       gull: [110, 1, 1, 2, 0, n => {   // 0: "kyaow". 1: something big comes: "kek kek kek!". 2: a whole story, and it laughs at the end of it
         const cry = (t, d, f, v) => [t, d, [f * 0.74, f, f * 0.97, f * 0.80, f * 0.62], 'eiaaw', [0.5 * v, v, v, 0.7 * v, 0.2 * v], 0.12];

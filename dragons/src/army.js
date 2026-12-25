@@ -2,6 +2,7 @@
    While the page loads, the finished light dragons are asked for their points; a much plainer net is laid over them (three of them: near, middling and far), and where each of its
    points is at sixteen moments of a wing beat, gliding, stooping and sitting is written into one picture that only the graphics chip reads. So the script moves places, the chip moves wings.
    All seven tribes share one net, so all dragons of one distance go to the chip in a single call.
+   New: the moods 'rush' (a.road, a.way: streaming along the way of a chase, with you or against you) and 'escort' (a lane of dragons left and right of a.at); army.part (they leave the view free between two places), army.gather, army.snap.
    The file goes: reading, simplifying, the table of poses, shaders, how they fly, fire, handing over, drawing ===== */
 (function () {
   'use strict';
@@ -156,8 +157,9 @@
   const FS_MAIN = `${SPK.GLSL_NZ} in vec3 vRp, vN, vH; in vec4 vA, vB, vM, vK; out vec4 outColor;
   uniform float uFar;   // 1 for the plainest net, far away
   vec3 hues(float h) { return 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67))); }
+  vec3 soft(vec3 l) { return l / (1.0 + 0.55 * max(l.r, max(l.g, l.b))); }   // (right beside somebody's fire they would turn white)
   /* light on something dull (skins, cloth, and everything far away): lit() of core.js without its shine, a good deal cheaper */
-  vec3 dull(vec3 alb, vec3 n, float ao) { return alb * (uSunCol * max(dot(n, uSun), 0.0) + mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * ao + lampLight(vRp, n)); }
+  vec3 dull(vec3 alb, vec3 n, float ao) { return alb * (uSunCol * max(dot(n, uSun), 0.0) + mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * ao + soft(lampLight(vRp, n))); }
   void main() {
     vec3 V = normalize(-vRp), N = normalize(vN), c; float s = vK.x; vec3 heat = vH;
     if (s > 2.5 && s < 3.5) {                                               // the skins of the wings: dark along the bones, bright in between, and the sun shines through them
@@ -169,7 +171,7 @@
     } else if (s > 1.5) { c = mix(vB.rgb, vA.rgb, 0.7) * (0.55 + uSunCol.g * 0.25); c = mix(c, vec3(0.004), smoothstep(0.34, 0.16, abs(vM.x))); }   // an eye
     else {
       float m = nzV(vec2(vM.y * 52.0, vM.x * 9.0)), k = s > 0.5 ? 0.0 : smoothstep(0.35, 0.85, m); vec3 alb = mix(vA.rgb, vB.rgb, k * 0.75) * (0.88 + 0.24 * m); if (s < 0.5) alb *= 0.70 + 0.62 * nzV(vec2(vM.y * 190.0, vM.x * 34.0 + vM.y * 40.0)); if (dot(N, V) < -0.2) N = -N; if (vK.w > 0.0 && vK.y > 3.5 && vK.y < 4.5 && s < 0.5) { vec3 h = hues(vM.y * 2.2 + m * 0.3 - uTime * 0.7); alb = mix(alb, h * h * 0.8, vK.w); }
-      c = uFar > 0.5 ? dull(alb, N, vA.a) : lit(alb, N, V, vRp, 0.48, 0.045, vA.a, 1.0); c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * vA.a * uHor; float e = 1.0 - max(dot(N, V), 0.0); c += alb * uSunCol * (0.10 * e * e) + alb * heat * (0.35 + 0.65 * max(N.y, 0.0));
+      if (uFar > 0.5) c = dull(alb, N, vA.a); else { vec3 q = lampLight(vRp, N); c = lit(alb, N, V, vRp, 0.48, 0.045, vA.a, 1.0) - alb * (q - soft(q)); } c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * vA.a * uHor; float e = 1.0 - max(dot(N, V), 0.0); c += alb * uSunCol * (0.10 * e * e) + alb * heat * (0.35 + 0.65 * max(N.y, 0.0));
       if (vK.y > 4.5 && vK.y < 5.5 && s < 0.5) { float st = smoothstep(0.05, 0.02, abs(vM.x - 0.44)) * smoothstep(0.25, 0.45, fract(vM.y * 24.0)) * smoothstep(0.16, 0.03, vM.z); c += vec3(0.05, 0.75, 0.62) * st * (0.5 + 4.0 * vK.w); }   // (a SeaWing's stripes shine)
     }
     outColor = vec4(finish(air(c, vRp)), 1.0);
@@ -300,7 +302,7 @@
   /* they fly with you: a wide open lane of dragons to your left and right, reaching far ahead, so that you see them in the corners of the picture (a.at, a.yaw: you; a.wide: how wide the picture is) */
   function escort(i, a) {
     const h = i * 8, j = PLACE[i], side = j & 1 ? 1 : -1, n = Math.max(1, a.who.length >> 1), u = ((j >> 1) + 0.6 * OWN[h]) / n, on = 13 + 84 * u, sd = side * (11 + 0.66 * on * (a.wide || 1) + 8 * OWN[h + 1] + 2 * Math.sin(a.t * 0.5 + OWN[h + 3] * TAU)), up = 1 + 17 * OWN[h + 2] + 0.10 * on + 1.5 * Math.sin(a.t * 0.8 + OWN[h + 4] * TAU), fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
-    W[0] = a.at[0] + fx * on - fz * sd; W[1] = a.at[1] + up; W[2] = a.at[2] + fz * on + fx * sd; W[3] = a.vx; W[4] = a.vy; W[5] = a.vz; W[6] = 0.8; W[7] = 17; W[8] = 24; { const dx = X[i] - W[0], dz = Z[i] - W[2]; if (dx * dx + dz * dz > 8100 && !SEEN[i]) { W[0] -= fx * 40; W[2] -= fz * 40; jump(i, true); } }
+    W[0] = a.at[0] + fx * on - fz * sd; W[1] = a.at[1] + up; W[2] = a.at[2] + fz * on + fx * sd; W[3] = a.vx; W[4] = a.vy; W[5] = a.vz; W[6] = 0.8; W[7] = 17; W[8] = 24; W[9] = -1; { const dx = X[i] - W[0], dz = Z[i] - W[2]; if (dx * dx + dz * dz > 8100 && !SEEN[i]) { W[0] -= fx * 40; W[2] -= fz * 40; jump(i, true); } }
   }
   const MOODS = { circle, rows, charge, cheer, fly: stream, scatter, land, rush, escort };
 
@@ -477,6 +479,8 @@
   function recount() { count = 0; for (let i = 0; i < MOST; i++) if (OF[i]) used[count++] = i; }
   /* puts everybody at once where the mood wants them (for a film, when the picture jumps) */
   army.snap = function (a) { if (!a || !a.who.length) return; a.was = a.mood = MOODS[a.mood] ? a.mood : 'circle'; a.since = 9; for (const i of a.who) settle(i, a); roll(a); };
+  /* its middle has jumped far away: whoever is out of the picture just now is taken there at once and grows from nothing; the others fly there */
+  army.gather = function (a) { for (const i of a.who) if (!SEEN[i]) { settle(i, a); SHOW[i] = 0.02; GROUND[i] = -1; } };
   function roll(a) { if (a.mood === 'scatter' || a.mood === 'land') return; clearings(0); for (let k = 0; k < 60; k++) { crowd(tickNo++ % 3); for (const i of a.who) step(i, a, MOODS[a.mood], 0.05); } }
   army.remove = function (a) { const i = list.indexOf(a); if (i < 0) return; list.splice(i, 1); for (const k of a.who) OF[k] = null; a.who.length = 0; for (let k = 0; k < MOSTF; k++) if (FI[k] >= 0 && !OF[FI[k]]) FI[k] = -1; recount(); };
   army.clear = function () { while (list.length) army.remove(list[0]); fresh = true; LANE.on = false; };

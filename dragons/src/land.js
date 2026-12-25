@@ -24,7 +24,7 @@
   function send() { for (const w of team) while (w.busy < 2) { const j = take(); if (!j) return; w.busy++; open_.set(j.id, j); w.postMessage(Object.assign({ id: j.id }, j.msg)); } }
   function doNow(m) { return m.k === 'tile' ? bay.tile(m.x, m.z, m.s, m.sun) : m.k === 'trees' ? bay.trees(m.x, m.z, m.sun) : m.k === 'grass' ? bay.grass(m.x, m.z) : bay.rows(m.x, m.z, m.s, m.n, m.a, m.b); }
   /* once a frame: hand out jobs and take in what has come back, for at most ms thousandths of a second */
-  land.pump = function (ms) { const t0 = performance.now(); send(); if (W.local) while (queue.length && performance.now() - t0 < ms) { const j = take(); if (!j) break; j.done(doNow(j.msg)); } else if (!open_.size) W.last = t0; else if (t0 - W.last > 9000) giveUp('helpers stopped'); while (arrived.length && performance.now() - t0 < ms) { const [j, r] = arrived.shift(); j.done(r); } land.stats.waiting = queue.length + open_.size + arrived.length; };
+  land.pump = function (ms) { const t0 = performance.now(); if (!(t0 - W.asked < 1000)) W.last = t0; W.asked = t0;   /* (a page that came slowly or was busy for long says nothing about the helpers: their nine seconds begin anew) */ send(); if (W.local) while (queue.length && performance.now() - t0 < ms) { const j = take(); if (!j) break; j.done(doNow(j.msg)); } else if (!open_.size) W.last = t0; else if (t0 - W.last > 9000) giveUp('helpers stopped'); while (arrived.length && performance.now() - t0 < ms) { const [j, r] = arrived.shift(); j.done(r); } land.stats.waiting = queue.length + open_.size + arrived.length; };
 
   /* ===== the pictures on the ground: painted once by the graphics chip (grass, sand, rock, snow, forest floor, ripples) ===== */
   let texAlb, texNrm;
@@ -111,10 +111,10 @@
         float bl = nzF(w.xz * 0.055), b2 = nzV(w.xz * 0.35);
         float rock = smoothstep(0.30, 0.62, vM.y + (bl - 0.5) * 0.35), sand = vM.x, snow = smoothstep(0.28, 0.62, vM.z + (b2 - 0.5) * 0.3), wood = smoothstep(0.35, 0.75, vM.w + (bl - 0.5) * 0.7); wood = max(wood, smoothstep(0.55, 0.9, vM.w) * smoothstep(0.86, 0.66, n0.y)); if (uDeepA.x > 0.5) { vec3 gn = normalize(cross(dFdx(vRp), dFdy(vRp)) + 1e-6); gn *= dot(gn, vRp) > 0.0 ? -1.0 : 1.0; float cl = smoothstep(0.80, 0.55, abs(gn.y)); rock = max(rock, cl); n0 = normalize(mix(n0, gn, cl * 0.5)); }   // (a cliff that stands on one square: rock, and lit evenly, from top to bottom)
         float white = uSnow > 0.0 && uDeepA.x < 0.5 ? uSnow * smoothstep(0.50, 0.74, n0.y + (bl - 0.5) * 0.30) * smoothstep(uSea + 0.85, uSea + 1.45, w.y + (b2 - 0.5) * 0.8) : 0.0; if (white > 0.0) { snow = max(snow, white); wood *= 1.0 - white; }   // (a day in the snow: all but the steep places and the wet sand)
-        vec3 an = abs(n0); float stp = smoothstep(0.80, 0.62, an.y); vec2 p = an.y > 0.66 ? w.xz : an.x > an.z ? w.zy : w.xy; bool bare = max(rock, snow) < 1.0; vec4 a = vec4(0.5, 0.5, 0.5, 0.0), q = vec4(0.5, 0.5, 1.0, 1.0); if (bare) { a = T(uA, p, 0.0, 3.4, far); q = T(uN, p, 0.0, 3.4, far); } else wood = sand = 0.0; if (snow >= 1.0) rock = 0.0;   // (grass wholly under rock or snow is not worked out)
+        vec3 an = abs(n0); float stp = smoothstep(0.80, 0.62, an.y); vec2 p = an.y > 0.66 ? w.xz : an.x > an.z ? w.zy : w.xy; bool bare = max(rock, snow) < 1.0, green = bare && sand < 0.95; vec4 a = vec4(0.5), q = vec4(0.5, 0.5, 1.0, 1.0); if (green) { a = T(uA, p, 0.0, 3.4, far); q = T(uN, p, 0.0, 3.4, far); } else { wood = 0.0; if (!bare) sand = 0.0; } if (snow >= 1.0) rock = 0.0;   // (grass wholly under rock, snow or sand is not worked out: the whole sea floor is sand and rock)
         vec3 alb = pow(a.rgb, vec3(2.2)); float hh = a.a, rough = 0.93, f0 = 0.03;
         if (wood > 0.01) { vec4 a2 = T(uA, p, 4.0, 4.2, far), q2 = T(uN, p, 4.0, 4.2, far); float k = clamp((wood - 0.5) * 3.0 + (a2.a - hh) * 1.6 + 0.5, 0.0, 1.0); alb = mix(alb, pow(a2.rgb, vec3(2.2)), k); q = mix(q, q2, k); hh = mix(hh, a2.a, k); }
-        if (bare) { alb *= 0.80 + 0.46 * nzF(w.xz * 0.012 + 3.0); alb = mix(alb, alb * vec3(1.22, 1.06, 0.72), smoothstep(0.42, 0.72, nzF(w.xz * 0.021 + 9.0)) * 0.5); }
+        if (green) { alb *= 0.80 + 0.46 * nzF(w.xz * 0.012 + 3.0); alb = mix(alb, alb * vec3(1.22, 1.06, 0.72), smoothstep(0.42, 0.72, nzF(w.xz * 0.021 + 9.0)) * 0.5); }
         if (sand > 0.01) { vec4 a2 = T(uA, p, 1.0, 3.8, far), q2 = T(uN, p, 1.0, 3.8, far); float k = clamp((sand - 0.5) * 3.0 + (a2.a - hh) * 0.8 + 0.5, 0.0, 1.0); float wet = smoothstep(uSea + 1.55, uSea + 0.7, w.y); alb = mix(alb, pow(a2.rgb, vec3(2.2)) * mix(1.0, 0.42, wet), k); q = mix(q, q2, k); rough = mix(rough, mix(0.9, 0.38, wet), k); }
         vec3 tn = vec3(q.x * 2.0 - 1.0, 0.0, q.y * 2.0 - 1.0); float ao = q.z; n = normalize(n0 + tn * 0.75 * (1.0 - 0.6 * smoothstep(30.0, 140.0, d)));
         if (rock > 0.01) {
@@ -155,8 +155,11 @@
   const away = (x, z, s) => { const c = SPK.cam; return Math.hypot(Math.max(x - c[0], 0, c[0] - x - s), Math.max(z - c[2], 0, c[2] - z - s)); };
   function want(x, z, s) {
     const k = ((x / MIN + 4096) * 8192 + z / MIN + 4096) * 2048 + s; let t = tiles.get(k);   // (a number, not a text: this is asked hundreds of times for every picture, and every text would be memory made anew)
-    if (!t) { t = { k, x0: x, z0: z, size: s, ready: false, used: frame }; tiles.set(k, t); land.ask({ k: 'tile', x, z, s, sun: SPK.E.over || SPK.E.sun }, () => away(x, z, s) / s + (s === ROOT ? -9 : 0), r => { if (tiles.get(k) !== t) return; t.lo = r.lo; t.hi = r.hi; t.vao = gl.createVertexArray(); t.vb = gl.createBuffer(); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, r.buf, gl.STATIC_DRAW); groundLayout(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tileIB); gl.bindVertexArray(null); t.ready = true; }, () => old(t) && s < ROOT && tiles.delete(k)); }
-    t.used = frame; return t;
+    if (!t) t = order(k, x, z, s); t.used = frame; return t;
+  }
+  /* asking for a new piece is a function of its own (so are plant() and sow() below): the small functions in it remember x, z and k, and whatever remembers something is made anew at every call, needed or not. That was several hundred things for every picture */
+  function order(k, x, z, s) {
+    const t = { k, x0: x, z0: z, size: s, ready: false, used: frame }; tiles.set(k, t); land.ask({ k: 'tile', x, z, s, sun: SPK.E.over || SPK.E.sun }, () => away(x, z, s) / s + (s === ROOT ? -9 : 0), r => { if (tiles.get(k) !== t) return; t.lo = r.lo; t.hi = r.hi; t.vao = gl.createVertexArray(); t.vb = gl.createBuffer(); gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, r.buf, gl.STATIC_DRAW); groundLayout(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tileIB); gl.bindVertexArray(null); t.ready = true; }, () => old(t) && s < ROOT && tiles.delete(k)); return t;
   }
   function pick() {   // which tiles to draw from here
     shown = []; missing = 0; const c = SPK.cam, K = SPK.Q.detail, up = Math.max(0, c[1] - 90);
@@ -178,10 +181,11 @@
   };
   /* how: 'shadow' or 'depth' only marks where the ground is (that is cheap); 'colour' paints it */
   function drawGround(how) {
-    const paint = how === 'colour', c = SPK.cam, pl = frustumPlanes(how === 'shadow' ? SPK.shVP : SPK.vp, planes), tail = SPK.sea.on ? 54 : Math.max(105, SPK.reach + 12); let P = null;   // (under water the haze hides the fine grain much sooner)
+    const paint = how === 'colour', c = SPK.cam, pl = frustumPlanes(how === 'shadow' ? SPK.shVP : SPK.vp, planes), tail = SPK.sea.on ? 54 : Math.max(105, SPK.reach + 12); let P = null, lights = 15;   // (under water the haze hides the fine grain much sooner)
     for (const t of shown) {
       if (how === 'shadow' && (t.size > 128 || t.hi + 1 < SEA)) continue; if (!boxShown(pl, t.x0, t.lo - 4, t.z0, t.x0 + t.size, t.hi + 1, t.z0 + t.size)) continue; if (how === 'shadow' && !throwsIn(t.x0 - c[0], t.lo - 4 - c[1], t.z0 - c[2], t.x0 + t.size - c[0], t.hi + 1 - c[1], t.z0 + t.size - c[2])) continue;
-      const Q = !paint ? shadP : SPK.Q.oneGround || t.far < tail ? landP : farP; if (Q !== P) { P = Q; SPK.use(P); if (paint) bindMats(P); }
+      const Q = !paint ? shadP : SPK.Q.oneGround || t.far < tail ? landP : farP; if (Q !== P) { P = Q; SPK.use(P); lights = 15; if (paint) bindMats(P); }
+      if (paint && SPK.reached) { const m = SPK.reached(t.x0 - c[0], t.lo - 4 - c[1], t.z0 - c[2], t.x0 + t.size - c[0], t.hi + 1 - c[1], t.z0 + t.size - c[2]); if (m !== lights) SPK.only(P, lights = m); }   // (only the lamps and flames that reach this piece of ground)
       gl.uniform3f(P.u('uO'), t.x0 - c[0], -c[1], t.z0 - c[2]); gl.bindVertexArray(t.vao); gl.drawElements(gl.TRIANGLES, tileN, gl.UNSIGNED_SHORT, 0);
     }
     gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0);
@@ -283,9 +287,10 @@
   }
 
   const regions = new Map(), RS = 64, ring = []; for (let dz = -8; dz <= 8; dz++) for (let dx = -8; dx <= 8; dx++) if (dx * dx + dz * dz <= 68) ring.push([dx, dz]); ring.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
+  function plant(k, x, z) { const g = { x, z, ready: false, used: frame }; regions.set(k, g); land.ask({ k: 'trees', x, z, sun: SPK.E.over || SPK.E.sun }, () => away(x * RS, z * RS, RS) / 240, r => { Object.assign(g, r); g.ready = true; }, () => old(g) && regions.delete(k)); }
   function askTrees() {
     const c = SPK.cam, cx = Math.floor(c[0] / RS), cz = Math.floor(c[2] / RS), R = SPK.Q.trees + RS;
-    for (let i = 0; i < ring.length; i++) { const x = cx + ring[i][0], z = cz + ring[i][1], k = x * 65536 + z; let g = regions.get(k); const near = away(x * RS, z * RS, RS) <= R; if (g) { if (near) g.used = frame; continue; } if (!near) continue; regions.set(k, g = { x, z, ready: false, used: frame }); const G = g; land.ask({ k: 'trees', x, z, sun: SPK.E.over || SPK.E.sun }, () => away(x * RS, z * RS, RS) / 240, r => { Object.assign(G, r); G.ready = true; }, () => old(G) && regions.delete(k)); }
+    for (let i = 0; i < ring.length; i++) { const x = cx + ring[i][0], z = cz + ring[i][1], k = x * 65536 + z; const g = regions.get(k), near = away(x * RS, z * RS, RS) <= R; if (g) { if (near) g.used = frame; continue; } if (!near) continue; plant(k, x, z); }
     if (frame % 120 === 60 && regions.size > 330) for (const [k, g] of regions) if (g.ready && frame - g.used > 900) regions.delete(k);
   }
   /* which trees can be seen from here (or can throw a shadow into the picture) is worked out and handed over before anything is drawn: handing over in the middle would make Safari stop a step and start it again */
@@ -294,17 +299,18 @@
   land.addTree = function (V, Q, x, y, z, size, yaw, r, h) { const m = toModel(V, Q, 1); m.data.set([x, y, z, size, yaw, 1, 4.12, 31.72]); for (const l of m.lists) { gl.bindBuffer(gl.ARRAY_BUFFER, l.inst); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW); } gl.bindBuffer(gl.ARRAY_BUFFER, null); m.box = [x - r, y - 1, z - r, x + r, y + h, z + r]; special.push(m); return m; };
   const cleared = (x, z) => { for (const c of room) if ((x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]) < c[2] * c[2]) return true; return false; };
   /* the tree that something of size r touches at this place, or null: a number for shed(), and where it stands. (For snowballs) */
-  const touched = { g: null, a: null, i: 0, x: 0, y: 0, z: 0, size: 1, top: 0, kind: 0, bare: false };
+  const TOPS = [8.4, 9.2, 12.4], FEET = [2.6, 3.0, 1.2], WIDE = [2.7, 1.9, 2.9], touched = { g: null, a: null, i: 0, x: 0, y: 0, z: 0, size: 1, top: 0, kind: 0, bare: false };
   land.treeAt = function (x, y, z, r) {
     for (let e = 0; e < 4; e++) {   // (a crown may reach over from the next square)
       const X = x + (e & 1 ? 4 : -4), Z = z + (e & 2 ? 4 : -4), g = regions.get(Math.floor(X / RS) * 65536 + Math.floor(Z / RS)); if (!g || !g.ready) continue;
-      for (let kind = 0; kind < 3; kind++) { const a = g.a[kind], top = [8.4, 9.2, 12.4][kind], foot = [2.6, 3.0, 1.2][kind], wide = [2.7, 1.9, 2.9][kind]; for (let i = 0; i < a.length; i += 8) { const dx = a[i] - x, dz = a[i + 2] - z, k = a[i + 3], w = wide * k + r; if (dx * dx + dz * dz > w * w) continue; const h = (y - a[i + 1]) / k; if (h < foot - r || h > top + r) continue; if (kind === 2 && Math.sqrt(dx * dx + dz * dz) > w * (1.05 - 0.9 * h / top) + r) continue; if (room.length && SPK.snow > 0 && cleared(a[i], a[i + 2])) continue; const t = touched; t.g = g; t.a = a; t.i = i; t.x = a[i]; t.y = a[i + 1]; t.z = a[i + 2]; t.size = k; t.top = top * k; t.kind = kind; t.bare = a[i + 6] > 1.5; return t; } }
+      for (let kind = 0; kind < 3; kind++) { const a = g.a[kind], top = TOPS[kind], foot = FEET[kind], wide = WIDE[kind]; for (let i = 0; i < a.length; i += 8) { const dx = a[i] - x, dz = a[i + 2] - z, k = a[i + 3], w = wide * k + r; if (dx * dx + dz * dz > w * w) continue; const h = (y - a[i + 1]) / k; if (h < foot - r || h > top + r) continue; if (kind === 2 && Math.sqrt(dx * dx + dz * dz) > w * (1.05 - 0.9 * h / top) + r) continue; if (room.length && SPK.snow > 0 && cleared(a[i], a[i + 2])) continue; const t = touched; t.g = g; t.a = a; t.i = i; t.x = a[i]; t.y = a[i + 1]; t.z = a[i + 2]; t.size = k; t.top = top * k; t.kind = kind; t.bare = a[i + 6] > 1.5; return t; } }
     } return null;
   };
   /* its snow falls off (or lies on it again) */
   land.shed = function (t, bare) { const v = t.a[t.i + 6]; if (bare !== v > 1.5) t.a[t.i + 6] = bare ? v + 2 : v - 2; };
   function gatherTrees(k) {
-    const sh = k === 1, c = SPK.cam, pl = frustumPlanes(sh ? SPK.shVP : SPK.vp, planes), far2 = SPK.Q.trees * SPK.Q.trees, near2 = SPK.Q.near * SPK.Q.near, cx = Math.floor(c[0] / RS), cz = Math.floor(c[2] / RS);
+    const sh = k === 1, c = SPK.cam, pl = frustumPlanes(sh ? SPK.shVP : SPK.vp, planes), far2 = SPK.Q.trees * SPK.Q.trees, near2 = sh && SPK.sky.name === 'storm' ? 0 : SPK.Q.near * SPK.Q.near,   // (in the storm the plainer trees are good enough to throw the faint shadows: they cost less than half)
+      cx = Math.floor(c[0] / RS), cz = Math.floor(c[2] / RS);
     for (const m of models) for (const q of m) q.lists[k].c = 0; let n = 0; const free = SPK.snow > 0 && room.length > 0; for (const m of special) { const b = m.box; m.lists[k].c = SPK.snow > 0 && boxShown(pl, b[0], b[1], b[2], b[3], b[4], b[5]) ? 1 : 0; }
     for (const [dx, dz] of ring) {
       if (sh && dx * dx + dz * dz > 9) break; const g = regions.get((cx + dx) * 65536 + cz + dz); if (!g || !g.ready || g.hi < g.lo || !boxShown(pl, g.x * RS - 4, g.lo, g.z * RS - 4, g.x * RS + RS + 4, g.hi, g.z * RS + RS + 4)) continue; if (sh && !throwsIn(g.x * RS - 4 - c[0], g.lo - c[1], g.z * RS - 4 - c[2], g.x * RS + RS + 4 - c[0], g.hi + 2 - c[1], g.z * RS + RS + 4 - c[2])) continue;
@@ -334,10 +340,11 @@
       `in vec3 vRp, vN, vC; in float vT; out vec4 outColor; void main() { vec3 n = normalize(vN), v = normalize(-vRp); vec3 a = mix(vec3(0.040, 0.066, 0.017), vec3(0.150, 0.190, 0.055), vT) * (0.70 + 0.55 * vC.y); a = mix(a, a * vec3(1.55, 1.10, 0.68), vC.x * 0.7); if (uSnow > 0.0) a = mix(a, mix(vec3(0.34, 0.27, 0.15), vec3(0.62, 0.66, 0.70), vT), 0.72 * uSnow); float sh = shadowAt(vRp, n); vec3 c = lit(a, n, v, vRp, 0.75, 0.03, 0.45 + 0.55 * vT, sh); c += a * uSunCol * 0.55 * vT * sh * pow(max(dot(-v, uSun), 0.0), 3.0); outColor = vec4(finish(air(c, vRp)), 1.0); }`);
   }
 
+  function sow(k, x, z) { const q = { a: null, used: frame }; cells.set(k, q); land.ask({ k: 'grass', x, z }, () => 0.3 + away(x * GC, z * GC, GC) / 40, r => { q.a = r; }, () => old(q) && cells.delete(k)); return q; }
   function gatherGrass(ground) {
     const c = SPK.cam; land.stats.tufts = 0; if (!SPK.Q.grass || c[1] - ground > 24) return; const pl = frustumPlanes(SPK.vp, planes), D = grassM.data, most = Math.floor(TUFTS * SPK.Q.grass), ccx = Math.floor(c[0] / GC), ccz = Math.floor(c[2] / GC); let n = 0;
     for (let dz = -GR; dz <= GR; dz++) for (let dx = -GR; dx <= GR; dx++) {
-      if (dx * dx + dz * dz > GR * GR + 1) continue; const x = ccx + dx, z = ccz + dz, k = x * 65536 + z; let q = cells.get(k); if (!q) { cells.set(k, q = { a: null, used: frame }); const Q = q; land.ask({ k: 'grass', x, z }, () => 0.3 + away(x * GC, z * GC, GC) / 40, r => { Q.a = r; }, () => old(Q) && cells.delete(k)); } q.used = frame;
+      if (dx * dx + dz * dz > GR * GR + 1) continue; const x = ccx + dx, z = ccz + dz, k = x * 65536 + z; let q = cells.get(k); if (!q) q = sow(k, x, z); q.used = frame;
       const a = q.a; if (!a || !a.length || !boxShown(pl, x * GC - 1, ground - 30, z * GC - 1, x * GC + GC + 1, ground + 40, z * GC + GC + 1)) continue; const thin = (dx * dx + dz * dz > (GR - 2) * (GR - 2) ? 16 : 8) * (SPK.snow > 0.5 ? 5 : 1); for (let i = 0; i < a.length && n < most; i += thin) { const o = n * 8; for (let e = 0; e < 8; e++) D[o + e] = a[i + e]; n++; }
     }
     if (frame % 120 === 30 && cells.size > 260) for (const [k, q] of cells) if (q.a && frame - q.used > 600) cells.delete(k);
@@ -356,8 +363,8 @@
         float calm = 1.0 / (1.0 + d * 0.012); vec2 g = (n1 * 0.55 + n2 * 0.75) * calm + n3 * 0.7 * (0.35 + 0.65 * calm); vec3 n = normalize(vec3(g.x * 0.42, 1.0, g.y * 0.42)); n = normalize(n + v * max(0.0, 0.02 - dot(n, v)));
         float ice = 0.0, crk = 0.0; if (uSnow > 0.0 && dep < 4.0) { float e1 = texture(uA, vec3(p / 31.0, 5.0)).a, e2 = texture(uA, vec3(p / 8.5, 5.0)).a; ice = uSnow * smoothstep(1.75, 1.62, dep + (e1 - 0.5) * 3.0 + (e2 - 0.5) * 0.9); vec4 rk = texture(uA, vec3(p / 23.0 + 0.4, 2.0)); crk = smoothstep(0.30, 0.20, rk.a) + 0.55 * smoothstep(0.47, 0.50, rk.a) * smoothstep(0.53, 0.50, rk.a); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), ice * 0.93)); }   // (a day in the snow: ice near the beach, with cracks in it)
         float nv = max(dot(n, v), 0.0), F = 0.02 + 0.98 * five(1.0 - nv); F = min(F, 0.86); vec3 r = reflect(-v, n); r.y = abs(r.y); float sh = shadowAt(vRp, vec3(0.0, 1.0, 0.0));
-        vec3 sk = skyCol(r); vec3 h = normalize(uSun + v + 0.00001); float sp = pow(max(dot(n, h), 0.0), 520.0) * 9.0 + pow(max(dot(n, h), 0.0), 60.0) * 0.20; vec3 light = uSunCol * (0.25 + 0.75 * sh) * max(uSun.y, 0.0) + mix(uHor, uZen, 0.5) * 0.9;
-        vec3 body = mix(vec3(0.030, 0.205, 0.185), vec3(0.004, 0.038, 0.075), 1.0 - exp(-dep * 0.19)) * light; body += vec3(0.02, 0.16, 0.13) * light * pow(max(0.0, 1.0 - nv), 2.0) * 0.12; body += mix(uHor, uZen, 0.35) * (0.16 * smoothstep(0.40, 0.28, uSun.y) * (0.85 + 3.0 * abs(g.x)));   // (when the sun is low the waves carry the colour of the sky)
+        vec3 sk = skyCol(r); vec3 h = normalize(uSun + v + 0.00001); float st = smoothstep(0.30, 0.55, v.y), nh = max(dot(n, h), 0.0), sp = pow(nh, mix(520.0, 1800.0, st)) * 9.0 + pow(nh, 60.0) * mix(0.20, 0.05, st); vec3 light = uSunCol * (0.25 + 0.75 * sh) * max(uSun.y, 0.0) + mix(uHor, uZen, 0.5) * 0.9;
+        vec3 body = mix(vec3(0.030, 0.205, 0.185), vec3(0.004, 0.038, 0.075), 1.0 - exp(-dep * 0.19)) * light; body += vec3(0.02, 0.16, 0.13) * light * pow(max(0.0, 1.0 - nv), 2.0) * 0.12; body += mix(uHor, uZen, 0.35) * (0.16 * (1.0 - smoothstep(0.28, 0.40, uSun.y)) * (0.85 + 3.0 * abs(g.x)));   // (when the sun is low the waves carry the colour of the sky)
         if (uDeepB.w > 0.0) { vec2 q = vRp.xz - uDeepB.xy; body += vec3(0.008, 0.20, 0.18) * uDeepB.w * exp(-dot(q, q) * 0.0010); }   // (the sixth lamp shines up from the sea floor)
         float thick = dep / max(v.y, 0.16), al = 1.0 - exp(-thick * 0.30); vec3 c = mix(body, sk, F) + uSunCol * sp * sh; float a = mix(al, 1.0, F);
         float fo = texture(uA, vec3(p / 5.5 + uTime * vec2(0.012, 0.02), 5.0)).r, band = sin(dep * 5.2 - uTime * 0.9 + fo * 3.0) * 0.5 + 0.5, foam = smoothstep(0.62, 0.0, dep) * smoothstep(0.38, 0.62, fo + (0.5 - dep) * 0.5) + smoothstep(1.5, 0.3, dep) * smoothstep(0.80, 1.0, band) * smoothstep(0.45, 0.6, fo) * 0.7; foam *= smoothstep(260.0, 60.0, d) * (1.0 - ice);

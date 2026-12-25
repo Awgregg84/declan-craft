@@ -131,14 +131,14 @@
     return chosen[deep];
   }
   /* recorded lines: SPK.voices = { 'exact text': [file, start, length] }. The file is fetched when a film that needs it begins; SPK.tapes may hold it ready ({ file: address or bytes }) */
-  const tapes = new Map(); let own = null, node = null; const taped = text => { const v = SPK.voices && SPK.voices[text]; return Array.isArray(v) && num(v[1]) && num(v[2]) ? v : null; };
+  const tapes = new Map(); let own = null, node = null; const taped = text => { const v = SPK.voices && !(SPK.book && SPK.book.opt && SPK.book.opt.ipad) && SPK.voices[text]; return Array.isArray(v) && num(v[1]) && num(v[2]) ? v : null; };
   function instrument() { const R = SPK.sound && SPK.sound.stats && SPK.sound.stats.rig; if (R && R.X && R.X.state === 'running') return R.X; if (own && own.state === 'running') return own; return null; }
   function tape(file) {
     let t = tapes.get(file); if (t) { t.used = now(); return t; } t = { buf: null, bytes: null, bad: false, busy: true, used: now() }; tapes.set(file, t); const src = (SPK.tapes && SPK.tapes[file]) || file, got = b => { t.bytes = b; t.busy = false; }, no = e => { t.bad = true; t.busy = false; oops('recorded voice ' + String(file).slice(0, 40), e); };
     try { if (typeof src === 'string') fetch(src).then(r => { if (!r.ok) throw new Error('status ' + r.status); return r.arrayBuffer(); }).then(got, no); else got(src.buffer ? src.buffer.slice(src.byteOffset, src.byteOffset + src.byteLength) : src); } catch (e) { no(e); } return t;
   }
   function unwrap(t) {   // turns the bytes into sound; at most two files are kept like that, because they are big
-    const X = instrument(); if (!X || t.buf || t.busy || t.bad || !t.bytes) return; t.busy = true; const got = b => { t.buf = b; t.busy = false; let n = 0; for (const o of [...tapes.values()].sort((a, b) => b.used - a.used)) if (o.buf && ++n > 2) o.buf = null; }, no = e => { t.bad = true; t.busy = false; oops('recorded voice', e); }; try { const p = X.decodeAudioData(t.bytes.slice(0), got, no); if (p && p.catch) p.catch(() => { /* told already */ }); } catch (e) { no(e); }
+    const X = instrument(); if (!X || t.buf || t.busy || t.bad || !t.bytes) return; t.busy = true; const got = b => { t.buf = b; t.busy = false; let n = 0; for (const o of [...tapes.values()].sort((a, b) => b.used - a.used)) if (o.buf && ++n > 2) o.buf = null; }, no = e => { t.bad = true; t.busy = false; oops('recorded voice', e); }; try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; let D = X; try { if (O) D = new O(1, 1, 32000); } catch (e) { D = X; } const p = D.decodeAudioData(t.bytes.slice(0), got, no);   /* (at the 32 kHz they were recorded with: two thirds of the memory) */ if (p && p.catch) p.catch(() => { /* told already */ }); } catch (e) { no(e); }
   }
   const quieter = secs => { const m = SPK.music; try { if (m && m.duck) m.duck(secs); } catch (e) { /* no music */ } };
   function silence() { const l = line; line = null; if (node) { const n = node; node = null; try { n.onended = null; n.stop(); } catch (e) { /* over already */ } } if (keep) { keep.onstart = keep.onend = keep.onerror = keep.onboundary = null; keep = null; } if (l && l.state && sy) { l.state = 'over'; gapAt = now() + 90; try { sy.cancel(); } catch (e) { /* fine */ } } return l; }   // (gapAt: Safari swallows a line that comes right after a cancelled one)
@@ -170,10 +170,10 @@
       if (!voice.asked.has(text) && voice.asked.size < 500) voice.asked.set(text, typeof who === 'object' && who ? who.name || '' : who || ''); if (hint && !worth(text)) return 0; recent.push([text, now()]); const l = cut(text, whoIs(who || '')); l.hint = hint; l.now_ = !who && !game; next_ = l; wait = 0; return l.est; },
     /* about how many seconds it takes to say (or to read) this */
     secs: (text, who) => { const t = plain(text), v = taped(t); return v ? v[2] : t ? cut(t, whoIs(who)).est : 0; },
-    /* the recorded files are fetched one after the other as soon as the page is ready, those with these texts first: so nobody has to wait for the first word, and it is always the same voice. (When one cannot be had the others are not tried either) */
+    /* the files with these texts are fetched as soon as the page is ready: so nobody has to wait for the very first word. (All the others are fetched by voices.js after the first tap; it finds these in SPK.tapes and leaves them out) */
     fetch(first) {
-      const V = SPK.voices, all = []; if (!V) return; for (const t of (first || []).concat(Object.keys(V))) { const v = taped(plain(t)); if (v && !all.includes(v[0])) all.push(v[0]); }
-      const next = () => { const f = all.shift(); if (!f) return; const t = tape(f), w = () => { if (t.bad) return; setTimeout(t.bytes || t.buf ? next : w, 250); }; w(); }; next();
+      const all = []; for (const t of first || []) { const v = taped(plain(t)); if (v && !all.includes(v[0])) all.push(v[0]); }
+      const next = () => { const f = all.shift(); if (!f) return; const t = tape(f), w = () => { if (t.bad) return; if (!t.bytes) { setTimeout(w, 250); return; } SPK.tapes = SPK.tapes || {}; if (!SPK.tapes[f]) SPK.tapes[f] = t.bytes; next(); }; w(); }; next();
     },
     stop() { next_ = null; silence(); }, get best() { return sy ? pick(0) : null; },
   };
