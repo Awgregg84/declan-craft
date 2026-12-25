@@ -201,7 +201,7 @@
       }
     } else if (story.phase === 'won' || story.phase === 'after') {
       const at = t => c > t && c - dt <= t; if (flock) flock.scatter = Math.min(1, flock.scatter + dt * 0.10); if (branch && c > 0.5) { things.remove(branch); fx.burst('smoke', tip, { size: 1, n: 4 }); branch = null; SPK.me.warmAt = undefined; } if (torch && c > 0.5) { things.remove(torch); fx.burst('smoke', torchTip, { size: 1, n: 4 }); torch = null; }
-      if (story.phase === 'after') return; if (at(0.9)) sound.play('cheer', { at: [-20, 70, 40] }); if (at(2.7)) coughFilm();
+      if (story.phase === 'after') return; if (at(0.9)) sound.play('cheer', { at: [-20, 70, 40] }); if (at(story.deep1 ? 4.6 : 2.7)) coughFilm();
     }
   }
   /* the film at the end of chapter 1: the whole bay in the sun again. And then the mountain clears its throat */
