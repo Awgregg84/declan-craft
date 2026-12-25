@@ -72,7 +72,7 @@ const game = {
     const S = this.settings;
     store.set(SETTINGS_KEY, JSON.stringify(S));
     setVolume(S.volume / 100);
-    AUDIO.musicOn = S.music;
+    setMusic(S.music);
     R.scale = S.quality ? 2 : 1;
     this.touchOn = S.touch === 1 || (S.touch === 0 && (IS_TOUCH || this.sawTouch));
     const few = !this.touchOn && (IS_TOUCH || !!this.sawTouch);   // (switched off, but there may be no keyboard: Bag and Pause stay, or there would be no way back to Settings)

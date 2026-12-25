@@ -16,7 +16,7 @@ function initAudio() {
   const ctx = AUDIO.ctx;
   AUDIO.master = ctx.createGain(); AUDIO.master.gain.value = AUDIO.volume; AUDIO.master.connect(ctx.destination);
   AUDIO.sfx = ctx.createGain(); AUDIO.sfx.gain.value = 0.9; AUDIO.sfx.connect(AUDIO.master);
-  AUDIO.music = ctx.createGain(); AUDIO.music.gain.value = 0.28;
+  AUDIO.music = ctx.createGain(); AUDIO.music.gain.value = AUDIO.musicOn ? 0.28 : 0;
   const verb = ctx.createConvolver(); verb.buffer = impulse(ctx, 3, 2.4);
   const wet = ctx.createGain(); wet.gain.value = 0.55;
   AUDIO.music.connect(AUDIO.master); AUDIO.music.connect(wet); wet.connect(verb); verb.connect(AUDIO.master);
@@ -25,6 +25,7 @@ function initAudio() {
   AUDIO.noise = buf;
   scheduleMusic(6);
 }
+function setMusic(on) { AUDIO.musicOn = on; if (AUDIO.music) AUDIO.music.gain.setTargetAtTime(on ? 0.28 : 0, AUDIO.ctx.currentTime, 0.1); }   // (the notes already on their way go quiet too)
 function setVolume(v) { AUDIO.volume = v; if (AUDIO.master) AUDIO.master.gain.value = v; }
 function out(pan, dest) {
   const ctx = AUDIO.ctx;
