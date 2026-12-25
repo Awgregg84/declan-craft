@@ -679,25 +679,25 @@
    for the rock: wait ... wait ... NOW! DOWN! and it hops over your nose and opens the way.
    Everything here follows from the clock t only: how far you are (U), where the rock is (rockAt), what lies across the way and when. So two iPads always show the same gorge, and nobody can fall behind.
       0  dark, then the gorge. "In here we are safe!"          4.8 an arch: DOWN          7.8 a fallen trunk: UP          8.4 "There is a rock."          12.9 DOWN
-     18  the first bar (a huge tree)          21 "Bigger rock."          23.4 UP          25.5 the fork: it goes right, you go left. Silence. "It is gone." "Good night."
-     29.6 it breaks out of the wall          32.4 DOWN          37 the second bar (ice)          43.8 the third (snow)          47 a dead end          50 it stops. Tock.
+     18  the first bar (a huge tree)          21 "Bigger rock."          23.7 UP          25.5 the fork: it goes right, you go left. Silence. "It is gone." "Good night."
+     29.9 it breaks out of the wall          32.7 DOWN          37 the second bar (ice)          43.8 the third (snow)          47 a dead end          50 it stops. Tock.
      52  the goat's bell          54 bonk          55.5 "Again!"          56 the crack runs up the wall. "Oh. Bigger." ===== */
 (function () {
   'use strict';
   const SPK = window.SPK, A = SPK.a5, kit = SPK.kit, { S, fly, fx, sound, dragon, clamp, ease, sst, turnTo } = kit, T = SPK.chapters[5].lend, lerp = T.lerp, PI = Math.PI, TAU = PI * 2, rocks = SPK.rocks, V3 = SPK.v3;
   const SECS = 59.4, Y0 = A.base[1] - 7, BIG = 9.6, FLY = 7, can = n => typeof rocks[n] === 'function';
-  const ARCH = 4.8, TRUNK = 7.8, FORK = 25.5, BURST = 29.6, BARS = [18, 37, 43.8], AHEAD = 21, TURN = 47, STOP = 50.1, BELL = 51.6, DROP = 52.5, BONK = 54.1, AGAIN = 55.6, CRACK = 56.0;
+  const ARCH = 4.8, TRUNK = 7.8, FORK = 25.5, BURST = 29.9, BARS = [18, 37, 43.8], AHEAD = 21, TURN = 47, STOP = 50.1, BELL = 51.6, DROP = 52.5, BONK = 54.1, AGAIN = 55.6, CRACK = 56.0;
 
   /* ================================================= the way ================================================= */
   /* how fast you fly at which second; and from that how far you are */
-  const PACE = [0, 9, 5, 10, 8.2, 11.5, 11, 13.5, 13.2, 14, 14.6, 0.7, 18.8, 0.7, 19.7, 17, 22, 15, 25.5, 14, 27, 9, 29.5, 8, 30.2, 18, 32.4, 15, 33.6, 0.7, 37.8, 0.7, 38.7, 17, 39.6, 14, 40.5, 0.7, 44.6, 0.7, 45.4, 19, 46.6, 20, 47.4, 17, 48.4, 0, 99, 0];
+  const PACE = [0, 9, 5, 10, 8.2, 11.5, 11, 13.5, 13.2, 14, 14.6, 0.7, 18.8, 0.7, 19.7, 17, 22, 15, 25.5, 14, 27, 9, 29.8, 8, 30.5, 18, 32.6, 15, 33.6, 0.7, 37.8, 0.7, 38.7, 17, 39.6, 14, 40.5, 0.7, 44.6, 0.7, 45.4, 19, 46.6, 20, 47.4, 17, 48.4, 0, 99, 0];
   const line = (K, t) => { let i = 0; while (i < K.length - 4 && K[i + 2] <= t) i += 2; return K[i + 1] + (K[i + 3] - K[i + 1]) * clamp((t - K[i]) / (K[i + 2] - K[i]), 0, 1); };
   const TB = new Float64Array(3100); for (let i = 1; i < TB.length; i++) TB[i] = TB[i - 1] + line(PACE, (i - 0.5) / 50) / 50;
   const U = t => { const q = clamp(t * 50, 0, TB.length - 1.001), i = q | 0; return TB[i] + (TB[i + 1] - TB[i]) * (q - i); };
   const END = U(SECS), MID = END - 7, ROUND = 22, UF = U(FORK), MOUTH = [UF - 11, UF + 12];   // (MID: the middle of the round shaft at the end; UF: the fork)
   /* the gorge winds: a point for every step. Where the fork is it bends to the left; a last sharp bend before the end */
   const N0 = 60, NP = Math.ceil(END + N0 + 60), PX = new Float64Array(NP), PZ = new Float64Array(NP), PA = new Float64Array(NP);
-  { let a = 0; const bend = u => (0.60 * TAU / 150 * Math.cos((u - UF) * TAU / 150) + 0.16 * TAU / 67 * Math.cos((u - UF) * TAU / 67)) * (1 - sst(MID - 92, MID - 72, u)) + 1.35 / 34 * sst(MID - 70, MID - 60, u) * sst(MID - 26, MID - 36, u); for (let i = 1; i < NP; i++) { a += bend(i - 0.5 - N0); PA[i] = a; PX[i] = PX[i - 1] - Math.sin(a); PZ[i] = PZ[i - 1] - Math.cos(a); } const ox = PX[N0], oz = PZ[N0], oa = PA[N0], c = Math.cos(oa), s = Math.sin(oa); for (let i = 0; i < NP; i++) { const x = PX[i] - ox, z = PZ[i] - oz; PX[i] = A.base[0] + x * c - z * s; PZ[i] = A.base[2] + x * s + z * c; PA[i] -= oa; } }
+  { let a = 0; const bend = u => (0.60 * TAU / 150 * Math.cos((u - UF) * TAU / 150) + 0.16 * TAU / 67 * Math.cos((u - UF) * TAU / 67)) * (1 - sst(MID - 92, MID - 72, u)) + 1.2 / 42 * sst(MID - 78, MID - 64, u) * sst(MID - 22, MID - 36, u); for (let i = 1; i < NP; i++) { a += bend(i - 0.5 - N0); PA[i] = a; PX[i] = PX[i - 1] - Math.sin(a); PZ[i] = PZ[i - 1] - Math.cos(a); } const ox = PX[N0], oz = PZ[N0], oa = PA[N0], c = Math.cos(oa), s = Math.sin(oa); for (let i = 0; i < NP; i++) { const x = PX[i] - ox, z = PZ[i] - oz; PX[i] = A.base[0] + x * c - z * s; PZ[i] = A.base[2] + x * s + z * c; PA[i] -= oa; } }
   const at = (u, o) => { const q = clamp(u + N0, 0, NP - 1.001), i = q | 0, f = q - i; o.x = PX[i] + (PX[i + 1] - PX[i]) * f; o.z = PZ[i] + (PZ[i + 1] - PZ[i]) * f; o.a = PA[i] + (PA[i + 1] - PA[i]) * f; return o; };
   const spot = () => ({ x: 0, z: 0, a: 0 }), W = spot(), W2 = spot(), W3 = spot(), p3 = (u, side, h, o) => { at(u, W3); o[0] = W3.x + Math.cos(W3.a) * side; o[1] = Y0 + h; o[2] = W3.z - Math.sin(W3.a) * side; return o; };
   /* the branch to the right: from the mouth in the wall round a corner */
@@ -706,13 +706,13 @@
 
   /* ================================================= what lies across it ================================================= */
   /* at: second; go; kind; more: only for the brave. Ahead of you it is seen by whoever looks ahead, and shouted to whoever looks back */
-  const LIST = [{ at: ARCH, go: 'down', kind: 'arch' }, { at: TRUNK, go: 'up', kind: 'trunk' }, { at: 12.9, go: 'down', kind: 'teeth' }, { at: 21.6, go: 'down', kind: 'arch', more: 1 }, { at: 23.4, go: 'up', kind: 'trunk' }, { at: 32.4, go: 'down', kind: 'teeth' }, { at: 39.8, go: 'down', kind: 'teeth', more: 1 }];
+  const LIST = [{ at: ARCH, go: 'down', kind: 'arch' }, { at: TRUNK, go: 'up', kind: 'trunk' }, { at: 12.9, go: 'down', kind: 'teeth' }, { at: 21.9, go: 'down', kind: 'arch', more: 1 }, { at: 23.7, go: 'up', kind: 'trunk' }, { at: 32.7, go: 'down', kind: 'teeth', slow: 1 }, { at: 39.8, go: 'down', kind: 'teeth', more: 1 }];
   for (const h of LIST) h.u = U(h.at); const WALLS = BARS.map((t, i) => ({ t, u: U(t) + AHEAD, i }));
 
   /* ================================================= the rock ================================================= */
   /* how far before (+) or behind (-) you it is, at which second. Out of sight it takes a short cut, and is behind you again */
-  const PASS = [-3.4, -62, -2.5, -46, -1.5, -27, -0.85, -14, -0.35, -4.5, 0.22, 2.6, 0.42, 6.5, 0.85, AHEAD, 1.6, 38, 2.4, 66], pass = (l, t) => { for (let i = 0; i < PASS.length; i += 2) l.push(t + PASS[i], PASS[i + 1]); return l; };
-  const ROLL = [pass([8.2, -72, 9.2, -48, 10.6, -36, 12.4, -44], BARS[0]), [20.6, -70, 21.8, -44, 24, -32, 26, -25, 27.2, 0, 28.6, 34], pass([BURST - 0.1, -17, 30.3, -16.5, 31.2, -19, 32.2, -30], BARS[1]), pass([39.6, -72], BARS[2]), [47.2, -76, 48.2, -44, 49.1, -26, 49.7, -18.6, STOP, -16.2, STOP + 0.4, -16.0, 99, -16.0]];
+  const PASS = [-3.4, -62, -2.5, -46, -1.5, -27, -0.85, -14, -0.35, -4.5, 0.22, 2.6, 0.42, 6.5, 0.85, AHEAD, 1.6, 40, 2.2, 60], pass = (l, t) => { for (let i = 0; i < PASS.length; i += 2) l.push(t + PASS[i], PASS[i + 1]); return l; };
+  const ROLL = [pass([8.2, -72, 9.2, -48, 10.6, -36, 12.4, -44], BARS[0]), [20.2, -76, 21.6, -46, 24, -32, 25.4, -25, 26.4, -9, 27.0, 11, 27.8, 40], pass([BURST - 0.1, -18, 30.6, -19, 31.4, -23, 32.4, -34], BARS[1]), pass([39.6, -72], BARS[2]), [47.2, -76, 48.2, -44, 49.1, -26, 49.7, -18.6, STOP, -16.2, STOP + 0.4, -16.0, 99, -16.0]];
   const TURNED = [BARS[0], 24, BARS[1], BARS[2], 99], FACE = [PI / 2, 0, PI / 2, PI / 2, 0];   // (its sleepy face looks down at you when it passes over you, and straight at you when it stops)
   const RK = { on: false, x: 0, y: 0, z: 0, yaw: 0, roll: 0, u: 0, rel: -99, seg: -1, v: 0, tip: 0 };
   function soft(K, t) { let i = 0; while (i < K.length - 4 && K[i + 2] <= t) i += 2; const a = K[i], b = K[i + 2], h = b - a, p = K[i + 1], q = K[i + 3], m = (q - p) / h, l = i > 0 ? (p - K[i - 1]) / (a - K[i - 2]) : m, r = i < K.length - 4 ? (K[i + 5] - q) / (K[i + 4] - b) : m, m0 = l * m <= 0 ? 0 : 2 * l * m / (l + m), m1 = r * m <= 0 ? 0 : 2 * r * m / (r + m), s = clamp((t - a) / h, 0, 1), s2 = s * s, s3 = s2 * s; return p * (2 * s3 - 3 * s2 + 1) + q * (3 * s2 - 2 * s3) + h * (m0 * (s3 - 2 * s2 + s) + m1 * (s3 - s2)); }
@@ -722,7 +722,7 @@
     if (g === 1 && r > UF - 14) {   // (into the branch: a curve from the middle of the gorge through the mouth)
       const k = r - UF + 14, q = 18; if (k < q) { const e = k / q, a = (1 - e) * (1 - e), b = 2 * e * (1 - e), c = e * e; at(UF - 14, W2); at(UF - 3, W3); o.x = W2.x * a + W3.x * b + BX[1] * c; o.z = W2.z * a + W3.z * b + BZ[1] * c; o.yaw = W2.a + (BA[1] - W2.a) * e; } else { const i = Math.min(BL, Math.round(k - q + 1)); const f = clamp(k - q + 1, 0, BL - 1.01), j = f | 0; o.x = lerp(BX[j], BX[j + 1], f - j); o.z = lerp(BZ[j], BZ[j + 1], f - j); o.yaw = BA[i]; if (i > 60) o.on = false; }
     } else { if (g === 2) { const k = sst(BURST - 0.1, BURST + 0.75, t); side = 25 * (1 - k); y += 3 * Math.sin(k * PI); } o.x = W2.x + Math.cos(W2.a) * side; o.z = W2.z - Math.sin(W2.a) * side; }
-    if (g !== 4 && g !== 1) { const T0 = g === 0 ? BARS[0] : g === 2 ? BARS[1] : BARS[2]; if (t > T0 - 3) y += 4.3 * sst(-27, -12, rel) * (1 - 0.7 * sst(6, AHEAD, rel)); }   // (the hop)
+    if (g !== 4 && g !== 1) { const T0 = g === 0 ? BARS[0] : g === 2 ? BARS[1] : BARS[2]; if (t > T0 - 3) y += 4.3 * sst(-36, -20, rel) * (1 - 0.7 * sst(6, AHEAD, rel)); }   // (the hop)
     y += 0.5 * Math.abs(Math.sin(r * 0.21)) * (g === 4 ? sst(-18, -40, rel) : 1); o.tip = 0; if (g === 4) { const w = t - STOP; if (w > 0) o.tip = 0.075 * Math.exp(-w * 1.7) * Math.sin(w * 9); o.roll += o.tip; } o.y = Y0 + y; o.v = 1; return o;
   }
 
@@ -742,11 +742,11 @@
   };
   /* the wall from its foot to its rim: [how high, how far out]. Four ledges on which snow lies, each with a lip that hangs over */
   const PROF = [[0, 0, 0.5], [0.6, 0.5, 0.55], [1.6, 1.3, 0.65], [3.2, 1.9, 0.8], [5, 2.4, 0.9], [7, 2.8, 0.85], [8.6, 2.6, 0.55], [9.6, 1.5, 0.8], [10.0, 1.6, 1], [10.3, 3.2, 0.85], [12, 3.6, 0.95], [14.5, 3.4, 1], [17, 2.8, 0.8], [18.5, 1.4, 0.75], [19.1, 1.5, 1], [19.4, 3.1, 0.85], [22, 3.0, 1], [25, 2.2, 0.9], [27.4, 0.7, 0.75], [28.2, 0.6, 1], [28.6, 2.6, 0.85], [31, 3.1, 1], [34, 3.6, 0.95], [37, 3.2, 0.8], [37.7, 3.0, 1], [38.1, 5.2, 0.9], [42, 6.2, 1], [46, 7.4, 1], [50, 9, 1], [50.6, 16, 1]];
-  const ARC = [0]; for (let i = 1; i < PROF.length; i++) ARC.push(ARC[i - 1] + Math.hypot(PROF[i][0] - PROF[i - 1][0], PROF[i][1] - PROF[i - 1][1]) + (i < 5 ? 0.6 : 0)); const NW = PROF.length, NF = 11, COLS = NW * 2 + NF - 2;
+  const ARC = [0]; for (let i = 1; i < PROF.length; i++) ARC.push(ARC[i - 1] + Math.hypot(PROF[i][0] - PROF[i - 1][0], PROF[i][1] - PROF[i - 1][1]) + (i < 5 ? 0.6 : 0)); const NW = PROF.length, NF = 11, COLS = NW * 2 + NF;
   /* one point of a wall: b: its foot, d: outwards (unit). Everything uneven in it follows from the place itself, so that pieces which meet fit */
   const wp = [0, 0, 0]; let wIce = 0; function wallAt(bx, bz, dx, dz, j, o) {
     const [h0, o0] = PROF[j], lift = j > 5 ? (nz(bx * 0.035, 3.3, bz * 0.035) - 0.5) * 7 * sst(5, 14, h0) : 0, h = h0 + lift, big = (nz(bx * 0.075 + 40, h * 0.05, bz * 0.075) - 0.5) * 6.5 * sst(0, 9, h0), small = (nz(bx * 0.24, h * 0.22, bz * 0.24 + 9) - 0.5) * 2.3 * sst(0, 3, h0), ice = sst(0.60, 0.72, nz(bx * 0.075 + 11, h * 0.018, bz * 0.075 + 5)) * sst(40, 30, h0), q = o0 + big + small - ice * (0.9 + 0.7 * Math.sin((bx * dz - bz * dx) * 1.7));
-    wIce = ice; const out = Math.max(q, -0.6 + 0.10 * h0 * (h0 < 12 ? 1 : 0)); o[0] = bx + dx * out; o[1] = Y0 + h; o[2] = bz + dz * out; return o;
+    wIce = ice; const out = j === 0 ? 0 : Math.max(q, -0.6 + 0.10 * h0 * (h0 < 12 ? 1 : 0)); o[0] = bx + dx * out; o[1] = Y0 + h; o[2] = bz + dz * out; return o;
   }
   const hollow = (u, s) => { let d = 0; for (const w of WALLS) d = Math.max(d, sst(13, 7.5, Math.abs(u - w.u + AHEAD - 0.5))); return -3.5 * d * sst(1, 0.72, Math.abs(s)); };
   let M = null, wallN = [], bits = {}; const RINGS = [];
@@ -758,9 +758,9 @@
   const FL = [0, 0, 0, 0], FR = [0, 0, 0, 0];
   function strip(list, feet, skip, uOf, floorY) {
     let v = 0; const base = M.c; return M.cloth(list.length, COLS, (r, c) => {
-      if (c === 0) { feet(list[r], -1, FL); feet(list[r], 1, FR); v = uOf(list[r]); } const left = c < NW, right = c >= NW + NF - 2;
-      if (left || right) { const j = left ? NW - 1 - c : c - NW - NF + 2, F = left ? FL : FR; wallAt(F[0], F[1], F[2], F[3], j, wp); M.pt(wp, v, ARC[j], ROCK, wIce, PROF[j][2], 0); }
-      else { const e = (c - NW + 1) / (NF - 1), x = lerp(FL[0], FR[0], e), z = lerp(FL[1], FR[1], e), s = e * 2 - 1, w = Math.hypot(FR[0] - FL[0], FR[1] - FL[1]) / 2, dip = floorY ? floorY(list[r], s) : 0; wp[0] = x; wp[1] = Y0 + dip + (nz(x * 0.3, 1, z * 0.3) - 0.5) * 0.25 + 0.5 * sst(0.75, 1, Math.abs(s)); wp[2] = z; const l = Math.hypot(FR[0] - FL[0], FR[1] - FL[1]) || 1; M.pt(wp, s * w, v, FLOOR, 0, (0.55 + 0.45 * sst(1, 0.7, Math.abs(s))) * (1 + dip * 0.12), clamp(-dip / 4, 0, 1), [(FR[0] - FL[0]) / l, 0.0001, (FR[1] - FL[1]) / l]); }
+      if (c === 0) { feet(list[r], -1, FL); feet(list[r], 1, FR); v = uOf(list[r]); } const left = c < NW, right = c >= NW + NF;
+      if (left || right) { const j = left ? NW - 1 - c : c - NW - NF, F = left ? FL : FR; wallAt(F[0], F[1], F[2], F[3], j, wp); M.pt(wp, v, ARC[j], ROCK, wIce, PROF[j][2], 0); }
+      else { const e = (c - NW) / (NF - 1), x = lerp(FL[0], FR[0], e), z = lerp(FL[1], FR[1], e), s = e * 2 - 1, w = Math.hypot(FR[0] - FL[0], FR[1] - FL[1]) / 2, dip = floorY ? floorY(list[r], s) : 0; wp[0] = x; wp[1] = Y0 + dip + (nz(x * 0.3, 1, z * 0.3) - 0.5) * 0.25 + 0.5 * sst(0.75, 1, Math.abs(s)); wp[2] = z; const l = Math.hypot(FR[0] - FL[0], FR[1] - FL[1]) || 1; M.pt(wp, s * w, v, FLOOR, 0, (0.55 + 0.45 * sst(1, 0.7, Math.abs(s))) * (1 + dip * 0.12), clamp(-dip / 4, 0, 1), [(FR[0] - FL[0]) / l, 0.0001, (FR[1] - FL[1]) / l]); }
     }, false, skip, true) && base;
   }
   /* a line from one wall to the other at u */
@@ -788,7 +788,7 @@
   /* everything into one pile, once */
   const PIECES = [];   // (pieces of the walls: { from, to: in the list of corners; u0, u1 })
   function shapes() {
-    M = new Mesh(); rings(); const hole = (r, c) => { const g = RINGS[r]; return !g.phi && c >= NW + NF - 2 && g.u > MOUTH[0] && g.u + 1.6 < MOUTH[1] + 1.6; };
+    M = new Mesh(); rings(); const hole = (r, c) => { const g = RINGS[r]; return !g.phi && c >= NW + NF && g.u > MOUTH[0] && g.u + 1.6 < MOUTH[1] + 1.6; };
     strip(RINGS, foot, hole, r => r.u + (r.phi ? r.phi * 20 : 0), (r, s) => (r.phi ? 0 : hollow(r.u, s))); const per = []; { let n = 0; for (let r = 0; r < RINGS.length - 1; r++) { const a = n; for (let c = 0; c < COLS - 1; c++) if (!hole(r, c)) n += 6; per.push([a, n]); } }
     for (let r = 0; r < per.length; r += 12) { const e = Math.min(per.length, r + 12) - 1; PIECES.push({ from: per[r][0], n: per[e][1] - per[r][0], u0: RINGS[r].u, u1: RINGS[e + 1].phi ? MID + ROUND : RINGS[e + 1].u }); }
     /* the branch */
@@ -843,8 +843,8 @@
         else if (uGk < 2.5) { float f = smoothstep(0.50, 0.75, abs(sin(vU.x * 1.3 + 3.0 * w) * sin(vU.y * 1.3 - 2.0 * w)) + 0.3 * w) * smoothstep(3.0, -3.0, e - 5.0); c = mix(c, vec3(0.40, 0.56, 0.72), f * 0.8); }
         else if (uGk < 3.5) { float m = smoothstep(0.8, -0.8, e + 1.5 * sin(vU.x * 4.0)); c = mix(c, vec3(0.10, 0.42, 0.06), m * 0.8); c += vec3(0.25, 0.9, 0.15) * g * 0.5 * exp(-e * e * 1.2); }
         else c += (0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.67) + q * 0.09 - uTime * 0.6))) * vec3(0.34, 0.42, 0.50) * g * exp(-q * 0.05); } }
-    else if (k < 4.5) { vec4 q = texture(uA, vec3(vU * 0.17, 2.0)); float w = nzF(vU * 0.30), s = smoothstep(0.30, 0.62, vK.w + 0.5 * (q.a - 0.5)); vec3 alb = mix(vec3(0.60, 0.70, 0.85) * (0.82 + 0.35 * w), q.rgb * q.rgb * vec3(0.75, 0.70, 0.75), s); n = normalize(N + vec3(w - 0.5, 0.0, q.a - 0.5) * 0.5); c = shade(alb, n, vRp, h + 6.0, ao); }
-    else { float e = abs(vU.x); c = mix(vec3(0.0), vec3(0.05, 0.30, 0.55), smoothstep(0.55, 1.0, e)) + vec3(0.25, 0.70, 1.0) * 0.35 * exp(-e * e * 14.0); }
+    else if (k < 4.5) { vec4 q = texture(uA, vec3(vU * 0.17, 2.0)); float w = nzF(vU * 0.30), s = smoothstep(0.22, 0.85, vK.w + 0.7 * (q.a - 0.5) - 0.15 * w); vec3 alb = mix(vec3(0.60, 0.70, 0.85) * (0.82 + 0.35 * w), q.rgb * q.rgb * vec3(0.75, 0.70, 0.75), s); n = normalize(N + vec3(w - 0.5, 0.0, q.a - 0.5) * 0.5); c = shade(alb, n, vRp, h + 6.0, ao); }
+    else { float e = abs(vU.x); c = mix(vec3(0.0, 0.004, 0.010), vec3(0.30, 0.75, 1.0) * 0.8, exp(-e * e * 12.0)); }
     outColor = vec4(finish(fog(c, d, h)), 1.0);
   }`;
   const RVS = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aU; layout(location=3) in vec4 aK; uniform mat3 uRot; uniform vec3 uAt; out vec3 vRp, vN, vO, vL; out float vA; void main() { vec3 q = uRot * aP; vRp = q + uAt; vN = uRot * aN; vL = aN; vO = aP; vA = aK.z; gl_Position = uVP * vec4(vRp, 1.0); }`;
@@ -869,50 +869,49 @@
   }
   let planks = null, shards = null, balls = null;
   const PREP = [() => { shapes(); }, () => { va = lay(M); M = { size: M.c }; const b = boulder(); vr = lay(b); nR = b.i.length; }, () => { P = SPK.program(VS, FS); PR = SPK.program(RVS, RFS); PS = SPK.program(`layout(location=0) in vec3 aP; uniform mat3 uRot; uniform vec3 uAt; void main() { gl_Position = uVP * vec4(uRot * aP + uAt, 1.0); }`, 'out vec4 outColor; void main() { outColor = vec4(1.0); }'); },
-    () => { A.program(); planks = A.many(A.shape().tube([[0, -1, 0, 0.16], [0.05, -0.4, 0, 0.30], [-0.03, 0.3, 0.02, 0.26], [0, 1, 0, 0.05]], [0.17, 0.10, 0.055], 6), 46, { shade: false }); shards = A.many(A.shape().tube([[0, -1, 0, 0.02], [0, -0.3, 0, 0.34], [0, 0.4, 0, 0.26], [0, 1, 0, 0.01]], [0.10, 0.36, 0.50, 0.25], 5), 60, { shade: false }); balls = A.many(A.shape().ball([0, 0, 0], [1, 1, 1], [0.66, 0.76, 0.90], 8).rough(0.12, 2), 60, { shade: false }); built = true; }];
+    () => { A.program(); planks = A.many(A.shape().tube([[0, -1, 0, 0.16], [0.05, -0.4, 0, 0.30], [-0.03, 0.3, 0.02, 0.26], [0, 1, 0, 0.05]], [0.17, 0.10, 0.055], 6), 46, { shade: false }); shards = A.many(A.shape().tube([[0, -1, 0, 0.02], [0, -0.3, 0, 0.34], [0, 0.4, 0, 0.26], [0, 1, 0, 0.01]], [0.10, 0.36, 0.50, 0.25], 5), 60, { shade: false }); balls = A.many(A.shape().ball([0, 0, 0], [1, 1, 1], [0.24, 0.31, 0.44], 14).rough(0.10, 2), 60, { shade: false }); built = true; }];
 
   /* ================================================= playing ================================================= */
-  const G = { u: 0, side: 0, vs: 0, h: FLY, vh: 0, turn: 0, flat: 0, front: 0, cut: false, stuck: -1, b: null, down: false, early: 0, held: false, ow: 0, wide: 0, grind: 0, ducked: false, off: 0, gift: 0, giftAt: 0, seen: 0, rung: 0, pebble: 0, mist: 1 };
+  const G = { u: 0, side: 0, vs: 0, h: FLY, vh: 0, turn: 0, flat: 0, front: 0, cut: false, stuck: -1, b: null, down: false, early: 0, held: false, ow: 0, wide: 0, grind: 0, ducked: false, off: 0, gift: 0, giftAt: 0, seen: 0, rung: 0, pebble: 0, mist: 1, knock: 0 };
   const goat = { x: 0, y: 0, z: 0, yaw: 0, size: 1.7, id: 3, r: 0, shown: false }, tmp = [0, 0, 0], tmp2 = [0, 0, 0], ro = Object.assign({}, RK), F = { u: 16, side: 3, h: 9, yaw: 0, jaw: 0, vs: 0 }, GOLD = [1.0, 0.72, 0.28], EMBER = [1.0, 0.42, 0.14], COLD = [0.30, 0.62, 1.0], GLOWING = [1.0, 0.72, 0.42]; let last = 0, cues = [], extra = false, lines = [], kicks = [], crash = -9, crashK = 0, rumble = 0, silence = false, wasRain = 0;
   const now = x => last < x && A.t >= x, back = () => A.duo && (A.side === 1) !== (A.t > 28.2);   // (back: does this child look back? First child 1, after the fork child 0)
   const who = () => (A.friend ? A.friend.name : 'Pip'), partOf = t => { for (const w of WALLS) if (t > w.t - 3.7 && t < w.t + 1.2) return w; return null; }, wants = h => (h.go === 'down' ? 1.1 : 14.4);
   /* what is said, and when. (alone: only for one child; who: 0 to 4 a little one, 'f' the friend) */
-  const SAY = [[0.9, 'f', 'In here we are safe!', 2.2], [2.7, 'echo', 'Safe ... safe ... afe ...', 1.9], [8.9, 2, 'There is a rock.', 2.2], [14.9, 'f', 'Wait ... wait ...', 1.8, 1], [20.7, 2, 'Bigger rock.', 1.6], [26.9, 0, 'It is gone.', 1.8], [28.3, 2, 'Good night.', 1.2], [33.9, 'f', 'Wait ... wait ...', 1.5, 1], [38.5, 'f', 'How does it DO that?', 2], [40.7, 'f', 'Wait ... wait ...', 1.5, 1], [47.2, 'f', 'No way out!', 1.6], [AGAIN, 0, 'Again!', 1.4], [57.6, 2, 'Oh. Bigger.', 1.5]];
-  function say(l) { if (l[4] && kit.brave && l[1] === 'f' && l[0] > 20) { /* the brave hear it shorter */ } if (l[1] === 'echo') { T.tell(l[2], 2200); [0, 0.55, 1.1].forEach((w, i) => A.tone(620 - i * 40, 540 - i * 40, 0.45, 0.07 / (i + 1), { wait: w, to: 1200, attack: 0.05 })); } else if (l[1] === 'f') { if (A.friend) T.talk(A.friend.name, l[2], l[3]); else T.tell(l[2], l[3] * 1000); } else { const k = A.kid(l[1]); if (k) { k.open = 0.5; if (l[1] === 2) { k.dozing = false; k.nod = -3; } } A.says(l[1], l[2], l[3]); } }
+  const SAY = [[0.9, 'f', 'In here we are safe!', 2.2], [2.7, 'echo', 'Safe ... safe ... afe ...', 1.9], [8.6, 2, 'There is a rock.', 1.6], [14.3, 'f', 'Wait ... wait ...', 1.6], [19.7, 2, 'Bigger rock.', 1.2], [27.5, 0, 'It is gone.', 1.2], [28.6, 2, 'Good night.', 1.2], [33.3, 'f', 'Wait ... wait ...', 1.5], [38.7, 'f', 'How does it DO that?', 1.5], [40.2, 'f', 'Wait ... wait ...', 1.5], [47.2, 'f', 'No way out!', 1.6], [AGAIN, 0, 'Again!', 1.4], [57.6, 2, 'Oh. Bigger.', 1.5]];
+  function say(l) { if (l[1] === 'echo') { T.tell(l[2], 2200); [0, 0.55, 1.1].forEach((w, i) => A.tone(620 - i * 40, 540 - i * 40, 0.45, 0.07 / (i + 1), { wait: w, to: 1200, attack: 0.05 })); } else if (l[1] === 'f') { if (A.friend) T.talk(A.friend.name, l[2], l[3]); else T.tell(l[2], l[3] * 1000); } else { const k = A.kid(l[1]); if (k) { k.open = 0.5; if (l[1] === 2) { k.dozing = false; k.nod = -3; } } A.says(l[1], l[2], l[3]); } }
 
   A.add('gorge', { secs: SECS, from: 4, floor: () => Y0 - 6, prepare: PREP, casts: true,
     start() {
-      Object.assign(G, { u: 0, side: 0, vs: 0, h: FLY, vh: 0, turn: 0, flat: 0, front: back() ? 1 : 0, cut: false, stuck: -1, b: null, down: false, early: 0, held: false, ow: 0, wide: 0, grind: 0, ducked: false, off: 0, gift: 0, giftAt: 0, seen: 0, rung: 0, mist: 1 }); last = 0; crash = -9; rumble = 0; F.u = 15; F.side = 3; F.h = 9; F.yaw = 0; F.vs = 0; extra = kit.brave || !!kit.braveMate; for (const h of LIST) h.gone = h.done = false; for (const w of WALLS) { w.gone = w.done = false; w.open = 0; } cues = [];
+      Object.assign(G, { u: 0, side: 0, vs: 0, h: FLY, vh: 0, turn: 0, flat: 0, front: back() ? 1 : 0, cut: false, stuck: -1, b: null, down: false, early: 0, held: false, ow: 0, wide: 0, grind: 0, ducked: false, off: 0, gift: 0, giftAt: 0, seen: 0, rung: 0, mist: 1, knock: 0 }); last = 0; crash = -9; rumble = 0; F.u = 15; F.side = 3; F.h = 9; F.yaw = 0; F.vs = 0; extra = kit.brave || !!kit.braveMate; for (const h of LIST) h.gone = h.done = false; for (const w of WALLS) { w.gone = w.done = false; w.open = 0; } cues = [];
       /* first what is the same on both iPads, then what only comes for the brave: so the numbers fit. Alone everything concerns you */
-      for (const h of LIST) if (!h.more) h.cue = A.cue(h.go, h.at, h.at < 28 ? 1 : 0, { late: 1.9 }); for (const w of WALLS) w.cue = A.cue('down', w.t, w.t < 28 ? 0 : 1, { silent: true, lead: 2.7 }); for (const h of LIST) if (h.more) h.cue = extra ? A.cue(h.go, h.at, h.at < 28 ? 1 : 0, { late: 1.9 }) : null;
+      for (const h of LIST) if (!h.more) h.cue = A.cue(h.go, h.at, h.at < 28 ? 1 : 0, { late: 1.9, silent: !!h.slow }); for (const w of WALLS) w.cue = A.cue('down', w.t, w.t < 28 ? 0 : 1, { silent: true, lead: 2.7 }); for (const h of LIST) if (h.more) h.cue = extra ? A.cue(h.go, h.at, h.at < 28 ? 1 : 0, { late: 1.9 }) : null;
       goat.shown = false; goat.done = false; goat.rung = 0; A.goats.push(goat); wasRain = SPK.sky.rain || 0; SPK.sky.rain = 0; SPK.sky.wind = 0; rocks.quake = 0; T.cover(1, 3); const k = A.kid(2); if (k) k.dozing = true; SPK.music.play(''); lines = SAY.map(() => false); fly.gift = 'none';
     },
     stop() { T.R.front = 0; SPK.sky.rain = wasRain || 1; SPK.sky.wind = 1; rocks.quake = 0; const k = A.kid(2); if (k) k.dozing = false; goat.shown = false; S.fold = 0; SPK.music.play('storm'); },
-    alone() { for (const w of WALLS) w.cue.to = w.cue.to; },
     step(dt, t) { if (t < last) last = t; play(dt, t); last = t; },
     look, ready, draw,
   });
 
   function play(dt, t) {
     const I = fly.input, w = A.want, duo = A.duo, bk = back(), easy = !kit.brave, L = A.lead; w.x = w.y = 0; w.power = w.slow = w.flap = false; rockAt(t, RK); const bar = partOf(t), end = t > TURN; G.b = bar;
-    if (t < 1.4) T.cover(1 - sst(0.15, 1.3, t), 3); else if (duo && t > 27.6 && t < 28.9) T.cover(0.96 * sst(27.6, 28.05, t) * sst(28.85, 28.35, t), 3); else if (t > SECS - 0.7) T.cover(sst(SECS - 0.7, SECS - 0.12, t), 0); else T.cover(0, 3);
-    for (let i = 0; i < SAY.length; i++) if (!lines[i] && now(SAY[i][0])) { lines[i] = true; if (!(SAY[i][4] && kit.brave && t > 20)) say(SAY[i]); }
+    if (t < 1.4) T.cover(1 - sst(0.15, 1.3, t), 3); else if (duo && t > 27.6 && t < 28.9) T.cover(0.96 * sst(27.6, 28.05, t) * sst(28.85, 28.35, t), 3); else if (t > SECS - 0.7) T.cover(sst(SECS - 0.7, SECS - 0.12, t), 0); else if (bar && t > bar.t - 2) T.cover(0.34 * sst(-36, -10, RK.rel) * sst(9, 2, RK.rel), 3); else T.cover(0, 3);
+    for (let i = 0; i < SAY.length; i++) if (!lines[i] && now(SAY[i][0])) { lines[i] = true; say(SAY[i]); }
 
     /* ---------- which way the picture looks ---------- */
-    let f = 0; if (end) f = 0; else if (duo) f = bk ? 1 : 0; else f = Math.max(sst(8.2, 8.9, t) * sst(11.2, 10.5, t), sst(25.9, 26.6, t) * sst(30.9, 30.2, t)); G.cut = false;
+    let f = 0; if (end) f = 0; else if (duo) f = bk ? 1 : 0; else f = Math.max(sst(8.2, 8.9, t) * sst(11.2, 10.5, t), sst(25.7, 26.3, t) * sst(31.2, 30.6, t)); G.cut = false;
     if (!end && !duo) for (const b of WALLS) { if (t > b.t - 3.6 && t < b.t + 0.32) f = sst(b.t - (b.i === 1 ? 3.2 : 3.6), b.t - (b.i === 1 ? 2.6 : 2.9), t); if (now(b.t + 0.32)) G.cut = true; } if (now(28.2) && duo) G.cut = true; if (now(TURN + 0.05)) G.cut = G.front > 0.5; G.front = f;   // (when the rock is right over the picture everything is dark: then it looks ahead again, and nobody notices the jump)
     T.R.front = ease(T.R.front, RK.on && RK.rel < 4 && RK.rel > -62 && !(t > STOP) ? 1 : 0, 5, dt); if (T.R.front < 0.01) T.R.front = 0; const z = A.kid(2); if (z && z.nod < -0.5) z.dozing = false; else if (z) z.dozing = t > 1 && !(t > AGAIN - 1.6);
 
     /* ---------- up, down and aside ---------- */
     const iy = clamp(I.y, -1, 1), ix = clamp(I.x, -1, 1), h0 = G.h; let to = iy > 0 ? FLY + 8 * iy : FLY + 6.2 * iy, rate = 3.4, aim = duo ? (A.side ? 5 : -5) : 0;
     for (const h of LIST) {
-      if (h.more && !extra) continue; const left = h.at - t, c = h.cue; if (left < -0.6 || left > 4) continue; const told = !c || c.said || A.sees(c), mine = !(h.more && easy);
+      if (h.more && !extra) continue; const left = h.at - t, c = h.cue; if (left < -0.6 || left > 4) continue; const told = !c || c.said || A.sees(c), mine = !(h.more && easy); if (h.slow && c && A.mine(c) && !c.said && left < 2.1 && left > 0) A.hear(c, who());
       if (left > -0.3 && left < 2.2 && mine && told) w.y = h.go === 'down' ? -1 : 1; if (left > -0.25 && left < 1.7) { const good = h.go === 'down' ? to < 2.6 : to > 12.4; if (easy && !good) to = lerp(to, wants(h), (h.more ? 1 : 0.62 + 0.13 * Math.min(A.bonks, 3)) * sst(1.7, 0.5, left)); }
       if (easy && !h.more && A.sees(c) && left > 0 && left < 3.2) glowWay(h, left);
-      if (!h.done && left <= 0) { h.done = true; const bad = h.go === 'down' ? G.h > 4.5 : G.h < 10.0; if (bad && mine && (!c || !A.mine(c) || c.said)) { A.bonk(); p3(h.u, G.side, G.h + 2, tmp); fx.burst(h.kind === 'trunk' ? 'dust' : 'snow', tmp, { size: 1.6 }); if (h.kind !== 'arch') A.wig(SPK.me, 3.5, 'hat'); } else { A.joy(0.8); A.snd.whoosh(null, 1.2); if (h.at === TRUNK || h.at === 32.4) A.kid(0) && (A.kid(0).joy = 1.2); } }
+      if (!h.done && left <= 0) { h.done = true; const bad = h.go === 'down' ? G.h > 4.5 : G.h < 10.0; if (bad && mine && (!c || !A.mine(c) || c.said)) { A.bonk(); p3(h.u, G.side, G.h + 2, tmp); fx.burst(h.kind === 'trunk' ? 'dust' : 'snow', tmp, { size: 1.6 }); if (h.kind !== 'arch') A.wig(SPK.me, 3.5, 'hat'); G.knock = h.go === 'down' ? 2.5 : 13; G.h = lerp(G.h, G.knock, 0.35); } else { A.joy(0.8); A.snd.whoosh(null, 1.2); if (h.at === TRUNK || h.at === 32.7) A.kid(0) && (A.kid(0).joy = 1.2); } }
     }
-    const goingRight = ix * (duo ? 2 : 5) + (aim - G.side) * 1.4; G.wide = duo ? 6.6 : t > FORK - 1.6 && t < FORK + 0.5 && ix > 0.3 ? 10.5 : 5.2;
-    if (!duo) aim = bar ? -3.6 : G.front > 0.4 && t > 25 && t < 32 ? 3.2 : end ? 1.5 : 0; let vs = ix * 11 + (Math.abs(ix) < 0.12 ? clamp((aim - G.side) * 1.8, -6, 6) : duo ? clamp((aim - G.side) * 2.5, -8, 8) : 0); if (goingRight !== goingRight) vs = 0; G.vs = ease(G.vs, vs, 6, dt); G.side += G.vs * dt;
+    G.wide = duo ? 6.6 : t > FORK - 1.6 && t < FORK + 0.5 && ix > 0.3 ? 10.5 : 5.2;
+    if (!duo) aim = bar ? 3.6 : G.front > 0.4 && t > 25 && t < 32 ? 3.2 : end ? 1.5 : 0; let vs = ix * 11 + (Math.abs(ix) < 0.12 ? clamp((aim - G.side) * 1.8, -6, 6) : duo ? clamp((aim - G.side) * 2.5, -8, 8) : 0); G.vs = ease(G.vs, vs, 6, dt); G.side += G.vs * dt;
     if (Math.abs(G.side) > G.wide) { const e = Math.sign(G.side) * G.wide; G.side = ease(G.side, e, 9, dt); if (G.vs * e > 0) { G.vs *= Math.exp(-8 * dt); if (Math.abs(ix) > 0.5 && !bar && !end && (G.ow -= dt) < 0 && !duo) { G.ow = 2.6; const q = Math.sign(e); p3(G.u, G.side + 6 * q, G.h + 2.5, tmp); fx.burst('dust', tmp, { size: 1.1 }); fx.burst('spark', tmp, { size: 0.8 }); sound.play('crash', { at: tmp, loud: 0.2, n: 1 }); A.shake(0.3); T.tell('Ow, ow, ow!', 1300); } } }
 
     /* ---------- the bar across the way: wait, wait, NOW ---------- */
@@ -929,12 +928,12 @@
       if (!bar.done && left < 0.10) { bar.done = true; if (G.h > -0.6 && !G.down) { G.stuck = 0; A.snd.pfff(null); sound.play('squeak', { n: 2 }); sound.play('tumble'); } else { A.joy(1.4); sound.play('gasp', { loud: 0.7 }); } }
       if (!bar.gone && RK.on && RK.rel > AHEAD - 5.5 && t > bar.t) smash(bar, t);
     } else { G.down = false; G.early = 0; }
-    G.held = press; if (end) to = 2.4 + 0.3 * Math.sin(S.t * 1.6); G.h = ease(G.h, to, to < G.h ? rate * 1.15 : rate, dt); G.vh = (G.h - h0) / Math.max(dt, 0.001); G.flat = ease(G.flat, bar && G.h < -1 ? 1 : 0, 8, dt);
+    G.held = press; if (end) to = 2.4 + 0.3 * Math.sin(S.t * 1.6); if (A.hurt < 0.6 && G.knock) { to = G.knock; rate = 12; } else G.knock = 0; G.h = ease(G.h, to, to < G.h ? rate * 1.15 : rate, dt); G.vh = (G.h - h0) / Math.max(dt, 0.001); G.flat = ease(G.flat, bar && G.h < -1 ? 1 : 0, 8, dt);
 
     /* ---------- where you are ---------- */
     G.u = U(t); at(G.u, W); at(G.u + 6, W2); const bend = turnTo(W.a, W2.a), face = end ? PI * sst(TURN, TURN + 1.3, t) : 0; G.turn = ease(G.turn, clamp(G.vs / 11, -1, 1) - bend * 1.6, 5, dt); const fl = S.t, x = W.x + Math.cos(W.a) * G.side, zz = W.z - Math.sin(W.a) * G.side;
     if (G.stuck >= 0) {   // stuck to it, flat as a pancake, once round
-      G.stuck += dt; const k = G.stuck / 1.25, b = 0.35 + 4.5 * k, D = BIG + 0.35, a = -Math.sin(b) * D, y = -Math.cos(b) * D, q = sst(1, 0.86, k); A.place({ x: lerp(x, RK.x - Math.sin(RK.yaw) * a, q), y: Math.max(lerp(Y0 + G.h, RK.y + y, q), Y0 - 3), z: lerp(zz, RK.z - Math.cos(RK.yaw) * a, q), yaw: RK.yaw, pitch: PI - b, roll: 0, speed: 14, glide: 1, fold: 0 }); S.jaw = 0.8; if (k >= 1) { G.stuck = -1; G.h = 8; A.bonk(); A.snd.boing(null); A.says(0, 'Again!', 1.2); } S.flap = 0.25;
+      G.stuck += dt; const e1 = G.stuck, k = e1 / 1.6, b = e1 < 0.35 ? lerp(0.35, 1.15, e1 / 0.35) : e1 < 1.15 ? lerp(1.15, 1.85, (e1 - 0.35) / 0.8) : lerp(1.85, 4.2, (e1 - 1.15) / 0.45), D = BIG + 0.35, a = -Math.sin(b) * D, y = -Math.cos(b) * D, q = sst(1, 0.86, k); A.place({ x: lerp(x, RK.x - Math.sin(RK.yaw) * a, q), y: Math.max(lerp(Y0 + G.h, RK.y + y, q), Y0 - 3), z: lerp(zz, RK.z - Math.cos(RK.yaw) * a, q), yaw: RK.yaw, pitch: PI - b, roll: 0, speed: 14, glide: 1, fold: 0 }); S.jaw = 0.8; if (k >= 1) { G.stuck = -1; G.h = 8; A.bonk(); A.snd.boing(null); A.says(0, 'Again!', 1.2); } S.flap = 0.25;
     } else A.place({ x, y: Y0 + G.h + 0.25 * Math.sin(fl * 1.4) * (1 - G.flat), z: zz, yaw: W.a + bend * 0.4 - clamp(G.vs * 0.03, -0.5, 0.5) + face, pitch: clamp(G.vh * 0.045, -0.6, 0.6) * (1 - G.flat), roll: -G.turn * 0.62 * (1 - G.flat), turn: G.turn * (1 - G.flat), speed: Math.max(5, line(PACE, t)), fold: 0.62 * G.flat }); if (bar || end) { S.slow = 0.7; if (G.stuck < 0) { S.flap = (S.flap + dt * 0.5) % 1; S.glide = ease(S.glide, G.flat, 6, dt); } }
     fly.gift = bar && !(bar.i === 1 && t < bar.t - (easy ? 2.6 : 1.2)) ? 'none' : kit.GIFTS[S.tribe][0]; if (bar && bar.i === 1 && !bar.gone) gifts(bar, dt);
 
@@ -944,12 +943,12 @@
   /* a soft golden way through the gap, for the easy way */
   const TR = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; function glowWay(h, left) { const k = sst(3.2, 2.5, left) * sst(0, 0.5, left), y = h.go === 'down' ? 3.6 : 15; for (let i = 0; i < 5; i++) p3(h.u - 16 + i * 7, G.side * 0.5, lerp(FLY + 2, y, [0.15, 0.75, 1, 1, 0.8][i]), TR[i]); fx.trail(TR, GOLD, 0.9 * k); p3(h.u, 0, y, tmp); fx.glow(tmp, 3.2, GOLD, 0.35 * k); SPK.light(tmp, 15, GOLD, 0.7 * k); }
   /* what each tribe can do to the ice: only for fun */
-  function gifts(bar, dt) { p3(bar.u - 3, G.side * 0.4, 7.5, tmp); S.aim = tmp; if (S.breath <= 0.2) return; G.gift = Math.min(1, G.gift + dt * 0.9); if ((G.giftAt -= dt) < 0) { G.giftAt = 0.22; const k = kit.GIFTS[S.tribe][0], p = [tmp[0], tmp[1] + (Math.random() - 0.5) * 4, tmp[2]]; fx.burst(k === 'fire' ? 'steam' : k === 'frost' ? 'snow' : k === 'venom' ? 'drip' : 'star', p, { size: 1 }); if (k === 'venom') sound.play('sizzle', { at: tmp }); else if (k === 'frost') sound.play('freeze', { at: tmp, loud: 0.3 }); } }
+  function gifts(bar, dt) { p3(bar.u - 3, 7, 9, tmp); S.aim = tmp; if (S.breath <= 0.2) return; G.gift = Math.min(1, G.gift + dt * 0.9); if ((G.giftAt -= dt) < 0) { G.giftAt = 0.22; const k = kit.GIFTS[S.tribe][0], p = [tmp[0], tmp[1] + (Math.random() - 0.5) * 4, tmp[2]]; fx.burst(k === 'fire' ? 'steam' : k === 'frost' ? 'snow' : k === 'venom' ? 'drip' : 'star', p, { size: 1 }); if (k === 'venom') sound.play('sizzle', { at: tmp }); else if (k === 'frost') sound.play('freeze', { at: tmp, loud: 0.3 }); } }
 
   /* ---------- the friend beside you: flies ahead, does everything first ---------- */
   const PAL = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, turn: 0, flapping: 1.1, jaw: 0, mood: '', look: 0, lookUp: 0, fold: 0 };
   function friend(dt, t, bar, end) {
-    if (!A.friend) return; const front = G.front > 0.3 && !end; const gone = front && t > 25 && t < 32; let u = bar ? 0.5 : gone ? -4 : front ? 0.5 : 15, side = gone ? -7.5 : bar || front ? 6.0 : 3.2 * Math.sin(t * 0.55), h = 8.6 + Math.sin(t * 1.2); if (end) { u = 7; side = -9.5; h = 5.4 + 0.4 * Math.sin(t * 1.5); } F.u = ease(F.u, u, bar ? 2.6 : 1.7, dt);
+    if (!A.friend) return; const front = !end && ((t > 7.5 && t < 10.7) || (t > 24.9 && t < 30.8)); const gone = front && t > 24; let u = bar ? 0.5 : gone ? -4 : front ? 0.5 : 15, side = gone ? -7.5 : bar ? -6.2 : front ? 6.0 : 3.2 * Math.sin(t * 0.55), h = 8.6 + Math.sin(t * 1.2); if (end) { u = 7; side = -9.5; h = 5.4 + 0.4 * Math.sin(t * 1.5); } F.u = ease(F.u, u, bar ? 2.6 : front ? 3.2 : 1.7, dt);
     if (!bar && !end) for (const q of LIST) { const d = q.u - G.u - F.u; if ((!q.more || extra) && d > -4 && d < 15) h = wants(q) + 0.6; } if (bar) { h = bar.t - t < (kit.brave ? 0.95 : 2.1) && t < bar.t + 0.75 ? -2.8 : 5.2; } const h0 = F.h; F.h = ease(F.h, h, 4, dt); const s0 = F.side; F.side = ease(F.side, side, 2.4, dt); F.vs = (F.side - s0) / Math.max(dt, 0.001); at(G.u + F.u, W2); PAL.x = W2.x + Math.cos(W2.a) * F.side; PAL.z = W2.z - Math.sin(W2.a) * F.side; PAL.y = Y0 + F.h; PAL.yaw = W2.a + (end ? PI * sst(TURN + 0.2, TURN + 1.5, t) : 0); PAL.pitch = clamp((F.h - h0) / Math.max(dt, 0.001) * 0.045, -0.6, 0.6) * (bar && F.h < -1 ? 0 : 1); PAL.roll = -clamp(F.vs * 0.08, -0.6, 0.6); PAL.turn = clamp(F.vs * 0.08, -1, 1); PAL.fold = bar && F.h < -1 ? 0.6 : 0; PAL.flapping = PAL.fold ? 0 : 1.15; PAL.mood = t > STOP + 0.4 ? 'surprised' : RK.on && RK.rel > -45 ? 'scared' : ''; PAL.jaw = bar && bar.t - t < 2.2 && t < bar.t + 0.5 ? 0.6 : 0; PAL.lookUp = t > CRACK ? 0.7 * sst(CRACK, CRACK + 1.2, t) : 0; A.pal(dt, PAL);
   }
 
@@ -989,11 +988,11 @@
   function look(dt, aspect) {
     const t = A.t, C = fly.cam, tall = clamp(1.25 / aspect, 1, 1.75), f = G.front, phi = PI * f, bar = G.b; if (G.cut) C.snap = true;
     if (t > TURN + 0.05) return lookEnd(dt, t, tall);
-    const e = (1 - Math.cos(phi)) / 2, along = lerp(-15 * Math.pow(tall, 0.5), 12.5 * Math.pow(tall, 0.7), e), u = G.u + along, side = G.side * lerp(0.72, 0.55, e) + 7.5 * Math.sin(phi) + (A.duo ? 0 : e * -0.6); let y = lerp(G.h * 0.80 + 6.2, (bar ? 2.7 : 3.6) + Math.max(G.h, 0) * 0.55, e), ya = lerp(G.h * 0.72 + 3.0, bar ? 2.6 + 4 * sst(-26, -8, RK.rel) : 6.0 + G.h * 0.25, e);
-    if (bar && f < 0.5) { y = lerp(y, 3.4, sst(1.5, 0.8, Math.abs(bar.t - t - 0.1))); }   // (whoever looks ahead makes himself small too, while it hops over)
+    const e = (1 - Math.cos(phi)) / 2, room = RK.on && RK.seg === 2 && RK.rel < -5 && !bar ? Math.max(-15 * Math.pow(tall, 0.5), RK.rel + BIG + 2.2) : -15 * Math.pow(tall, 0.5), along = lerp(room, 12.5 * Math.pow(tall, 0.7), e), u = G.u + along, side = G.side * lerp(0.72, 0.55, e) + 7.5 * Math.sin(phi) + (A.duo ? 0 : e * -0.6); let y = lerp(G.h * 0.80 + 6.2, (bar ? 2.7 : 3.6) + Math.max(G.h, 0) * (bar ? 0.55 : 0.7), e), ya = lerp(G.h * 0.72 + 3.0, bar ? 2.6 + 4 * sst(-26, -8, RK.rel) : 2.6 + G.h * 0.92, e);
+    y += 7.5 * Math.sin(phi) * (A.duo ? 0 : 1); if (bar && f < 0.5) { y = lerp(y, 3.4, sst(1.5, 0.8, Math.abs(bar.t - t - 0.1))); }   // (whoever looks ahead makes himself small too, while it hops over)
     for (const h of LIST) { if (h.gone || (h.more && !extra)) continue; const k = sst(11, 4.5, Math.abs(u - h.u)); if (k > 0) { const lim = h.go === 'down' ? Math.min(y, 6.2) : Math.max(y, 13.4); y = lerp(y, lim, k); } }
     at(u, KP); at(G.u + lerp(13, -13, e), KA); CP[0] = KP.x + Math.cos(KP.a) * side; CP[2] = KP.z - Math.sin(KP.a) * side; CP[1] = Y0 + y; const sa = G.side * lerp(0.6, 0.5, e); CA[0] = KA.x + Math.cos(KA.a) * sa; CA[2] = KA.z - Math.sin(KA.a) * sa; CA[1] = Y0 + ya - 5 * (tall - 1) * (0.4 + 0.6 * e);
-    if (f > 0.02 && f < 0.98) { CA[0] = lerp(CA[0], S.x, Math.sin(phi)); CA[2] = lerp(CA[2], S.z, Math.sin(phi)); }
+    { const k = clamp(Math.abs(turnTo(KP.a, KA.a)) / 1.5, 0, 0.6) * Math.abs(1 - 2 * e); CA[0] = lerp(CA[0], S.x, k); CA[2] = lerp(CA[2], S.z, k); } if (G.stuck > 0.3) CA[1] += 5.5 * sst(0.3, 0.6, G.stuck); if (f > 0.02 && f < 0.98) { CA[0] = lerp(CA[0], S.x, Math.sin(phi)); CA[2] = lerp(CA[2], S.z, Math.sin(phi)); }
     return A.cam(dt, CP, CA, (56 + 4 * e) * Math.pow(tall, 0.42), -G.turn * 0.07 * (1 - 2 * e), f > 0.02 && f < 0.98 ? 16 : 10);
   }
   /* the end: over your shoulder at the rock that comes; then from the side, nose to nose; then up along the crack */
@@ -1016,7 +1015,7 @@
       if (Q === PR && !RK.on) continue; SPK.use(Q); SPK.bindNoise(Q, 4); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, m.alb); gl.uniform1i(Q.u('uA'), 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, m.nrm); gl.uniform1i(Q.u('uN'), 2); gl.activeTexture(gl.TEXTURE0);
       gl.uniform4f(Q.u('uMist'), E.hor[0] * 1.10, E.hor[1] * 1.28, E.hor[2] * 1.36, 0.0165); gl.uniform4f(Q.u('uRk'), RK.x - c[0], RK.y - c[1], RK.z - c[2], RK.on ? BIG : 0); gl.uniform1f(Q.u('uFl'), Y0 - c[1]);
       if (Q === PR) { gl.uniformMatrix3fv(Q.u('uRot'), false, ROT); gl.uniform3f(Q.u('uAt'), RK.x - c[0], RK.y - c[1], RK.z - c[2]); gl.uniform1f(Q.u('uEm'), RK.y < Y0 + 13 && t < STOP - 0.6 ? 1 : 0); gl.bindVertexArray(vr); gl.drawElements(gl.TRIANGLES, nR, gl.UNSIGNED_SHORT, 0); continue; }
-      gl.uniform4f(Q.u('uMe'), S.x - c[0], S.z - c[2], 4.2, clamp(0.75 - (S.y - Y0) * 0.045, 0, 0.7)); const f = A.friend ? A.friend.p : kit.mate ? kit.mate.n : null; gl.uniform4f(Q.u('uPal'), f ? f.x - c[0] : 0, f ? f.z - c[2] : 0, 4.2, f ? clamp(0.75 - (f.y - Y0) * 0.045, 0, 0.7) : 0); { p3(WALLS[1].u - 2, 0, 7.5, GP); gl.uniform4f(Q.u('uGift'), GP[0] - c[0], GP[1] - c[1], GP[2] - c[2], G.gift); const q = kit.GIFTS[S.tribe][0]; gl.uniform1f(Q.u('uGk'), q === 'fire' ? 1 : q === 'frost' ? 2 : q === 'venom' ? 3 : 4); }
+      gl.uniform4f(Q.u('uMe'), S.x - c[0], S.z - c[2], 4.2, clamp(0.75 - (S.y - Y0) * 0.045, 0, 0.7)); const f = A.friend ? A.friend.p : kit.mate ? kit.mate.n : null; gl.uniform4f(Q.u('uPal'), f ? f.x - c[0] : 0, f ? f.z - c[2] : 0, 4.2, f ? clamp(0.75 - (f.y - Y0) * 0.045, 0, 0.7) : 0); { p3(WALLS[1].u - 2, 7, 9, GP); gl.uniform4f(Q.u('uGift'), GP[0] - c[0], GP[1] - c[1], GP[2] - c[2], G.gift); const q = kit.GIFTS[S.tribe][0]; gl.uniform1f(Q.u('uGk'), q === 'fire' ? 1 : q === 'frost' ? 2 : q === 'venom' ? 3 : 4); }
       gl.bindVertexArray(va); const part = (from, n) => { if (n > 0) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, from * 2); }; const cu = G.u + (t > TURN ? 6 : lerp(-15, 12.5, G.front)), dir = t > TURN ? 0 : G.front > 0.5 ? -1 : 1;
       for (const h of LIST) if (!h.gone && (!h.more || extra) && (dir === 0 || (h.u - cu) * dir > -8) && Math.abs(h.u - cu) < 130) part(h.from, h.n); for (const w of WALLS) if (!w.gone && (w.u - cu) * dir > -8 && Math.abs(w.u - cu) < 130) part(w.from, w.n); if (t > CRACK) part(bits.from, Math.floor(crackK(t) * bits.n / 6) * 6);
       seq.length = 0; for (const p of PIECES) { const near = Math.max(p.u0 - cu, cu - p.u1, 0), side = dir === 0 ? 1 : ((p.u0 + p.u1) / 2 - cu) * dir; if (near > 150 || (near > 12 && side < 0)) continue; p.d = near; let i = seq.length; seq.push(p); while (i > 0 && seq[i - 1].d > near) { seq[i] = seq[i - 1]; i--; } seq[i] = p; } for (const p of seq) { part(p.from, p.n); if (p.n2) part(p.from2, p.n2); }
