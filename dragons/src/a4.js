@@ -76,6 +76,7 @@
   }`;
 
   const ND = 48, BV = (ND + 1) * 2 + 2, BF = 7;
+  const warm_ = () => warm > 0 || (!!window.FLYTEST && window.FLYTEST.state === 'turn');
   let signP = null, bandP, turn = 0, warm = 0; const papers = [], strips = [], S = new Float32Array(MOST * PER), D = new Float32Array(MOST * PER), far = new Float32Array(MOST), order = new Uint8Array(MOST), BD = new Float32Array(3 * BV * BF), KN = new Float32Array(36);
   let nS = 0, nD = 0, nB = 0, told = false, vB = 0; const bands = [0, 1, 2].map(() => ({ p: new Float32Array(36), n: 0, k: 0, power: 0, wide: 0 }));
   const anew = () => { if (!told) { told = true; nS = nB = 0; } }, ok = p => !!p && isFinite(p[0] + p[1] + p[2]);
@@ -107,8 +108,8 @@
       if (nS) {   // from far to near, a dark disc just behind what lies on it
         for (let i = 0; i < nS; i++) { const o = i * PER, x = S[o] - c[0], y = S[o + 1] - c[1], z = S[o + 2] - c[2], d = Math.sqrt(x * x + y * y + z * z) + (S[o + 8] === FILL ? 0.05 + S[o + 3] * 0.25 : 0); let j = i; while (j > 0 && far[order[j - 1]] < d) { order[j] = order[j - 1]; j--; } order[j] = i; far[i] = d; }
         for (let i = 0; i < nS; i++) { const a = order[i] * PER, b = i * PER; for (let k = 0; k < PER; k++) D[b + k] = S[a + k]; } nD = nS;
-      } else if (warm > 0) { D.fill(0, 0, PER); D[0] = c[0] - Math.sin(SPK.yaw || 0) * 9; D[1] = c[1]; D[2] = c[2] - Math.cos(SPK.yaw || 0) * 9; D[3] = 0.01; D[7] = 0.01; nD = 1; }   // (while loading, one that nobody sees: the chip makes a program ready at its first use)
-      for (let i = 0; i < nB; i++) lay(bands[i], c); if (!vB && warm > 0) { const x = D[0], y = D[1], z = D[2]; for (let i = 0; i < 3; i++) vert(x + (i === 1 ? 0.01 : 0), y + (i === 2 ? 0.01 : 0), z, 0, 5, 5, 0.01); }
+      } else if (warm_()) { D.fill(0, 0, PER); D[0] = c[0] - Math.sin(SPK.yaw || 0) * 9; D[1] = c[1]; D[2] = c[2] - Math.cos(SPK.yaw || 0) * 9; D[3] = 0.01; D[7] = 0.01; nD = 1; }   // (while loading, one that nobody sees: the chip makes a program ready at its first use)
+      for (let i = 0; i < nB; i++) lay(bands[i], c); if (!vB && warm_()) { const x = D[0], y = D[1], z = D[2]; for (let i = 0; i < 3; i++) vert(x + (i === 1 ? 0.01 : 0), y + (i === 2 ? 0.01 : 0), z, 0, 5, 5, 0.01); }
       if (!nD && !vB) return; turn = (turn + 1) % 3; if (nD) { gl.bindBuffer(gl.ARRAY_BUFFER, papers[turn].b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, nD * PER); } if (vB) { gl.bindBuffer(gl.ARRAY_BUFFER, strips[turn].b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, BD, 0, vB * BF); } gl.bindBuffer(gl.ARRAY_BUFFER, null);
     },
     draw() {
@@ -381,15 +382,20 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
     }
   }
   C.ready = function () {
-    any = false; count = 0; if (!ready_ || !C.shown || !C.list.length || !(C.k > 0)) return; D.fill(0); frustumPlanes(SPK.vp, planes); const c = SPK.cam; from = 1e9; to = 0;
+    any = false; count = 0; if (C.cold()) { any = true; from = 0; to = slots[slots.length - 1].to; D.fill(0); pick.fill(0, 0, 8); count = 1; hand(); return; }   // (behind the curtain: once, with no size at all, so that the chip has everything ready before they rise)
+    if (!ready_ || !C.shown || !C.list.length || !(C.k > 0)) return; D.fill(0); frustumPlanes(SPK.vp, planes); const c = SPK.cam; from = 1e9; to = 0;
     for (const T of C.list) {
       const s = T.slot, m = slots[s], x = T.at[0] - c[0], y = T.at[1] - c[1], z = T.at[2] - c[2], w = T.r * 1.6; if (!boxInFrustum(planes, x - w, y - 9, z - w, x + w, y + T.h * 1.08, z + w)) continue;
       any = true; from = Math.min(from, m.from); to = Math.max(to, m.to); choose(m, -x, -y, -z, x * x + z * z < 8100 ? 1 : x * x + z * z < 36000 ? 2 : 3); let o = s * 4; D[o] = T.at[0]; D[o + 1] = T.at[1]; D[o + 2] = T.at[2]; D[o + 3] = C.k; o += SLOTS * 4; const g = T.glow, q = g ? T.glowK === undefined ? 1 : T.glowK : 0; if (q > 0) { D[o] = g[0] * q; D[o + 1] = g[1] * q; D[o + 2] = g[2] * q; } D[o + 3] = T.shake || 0;
       o += SLOTS * 4; const a = T.glowAt || T.at; D[o] = a[0] - T.at[0]; D[o + 1] = a[1] - T.at[1]; D[o + 2] = a[2] - T.at[2]; D[o + 3] = T.h;
     }
-    if (!any) return; turn = (turn + 1) % 3; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dat[turn]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SLOTS, 3, gl.RGBA, gl.FLOAT, D); gl.activeTexture(gl.TEXTURE0);
-    if (count) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, puffs[turn]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, Math.ceil(count / 64), gl.RGBA_INTEGER, gl.UNSIGNED_INT, pick); gl.activeTexture(gl.TEXTURE0); }
+    if (any) hand();
   };
+  C.cold = () => ready_ && !!window.FLYTEST && window.FLYTEST.state === 'turn';
+  function hand() {
+    turn = (turn + 1) % 3; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dat[turn]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SLOTS, 3, gl.RGBA, gl.FLOAT, D); gl.activeTexture(gl.TEXTURE0);
+    if (count) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, puffs[turn]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, Math.ceil(count / 64), gl.RGBA_INTEGER, gl.UNSIGNED_INT, pick); gl.activeTexture(gl.TEXTURE0); }
+  }
   function begin(P) { SPK.use(P); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, tex); gl.uniform1i(P.u('uLump'), 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dat[turn]); gl.uniform1i(P.u('uDat'), 2); gl.activeTexture(gl.TEXTURE0); }
   C.draw = function () { if (!any || SPK.pass === 'shadow') return; begin(P1); gl.bindVertexArray(skin.v); gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4); gl.bindVertexArray(null); };
   C.haze = function () {
@@ -447,7 +453,13 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
   function buddy(dt, sd, up, fw, flap) { const f = M.pal; if (!f) return; const p = f.p, o = hop(ape.m, (ape.t += dt) / 0.85); at(sd + o.sd, up + o.up + 0.8 * Math.sin(S.t * 1.1), fw, Q); const e = 1 - Math.exp(-(f.near = Math.min(12, (f.near || 1) + dt * 5)) * dt); p.x += (Q[0] - p.x) * e; p.y += (Q[1] - p.y) * e; p.z += (Q[2] - p.z) * e; if (hyp(p.x - Q[0], p.z - Q[2]) > 60) { p.x = Q[0]; p.y = Q[1]; p.z = Q[2]; } p.yaw = F.yaw; p.pitch = ease(p.pitch, o.pitch, 10, dt); p.roll = ease(p.roll, -F.turn * 0.6 + o.roll, 10, dt); p.spin = o.spin; p.turn = 0; p.t += dt; p.legs = 1; p.fold = 0; p.glide = 0.1; p.flap = flap === undefined ? (p.flap + dt) % 1 : flap; const blow = ape.m === 'fire' && ape.t > 0 && ape.t < 0.8; p.jaw = Math.max(M.lips(f, f.name, dt), blow ? 1 : 0); put(f.d, p, 1); f.d.shown = true; f.d.pose.mood = 'happy'; f.d.pose.moodK = 1; if (blow) { const m = dragon.spot(f.d, 'mouth'); fx.stream(f.d.tribe === 'rain' ? 'venom' : 'fire', m.p, m.f, null, dt, 1, f); } }
   /* one step of the dance, as a place beside the way. u: 0..1 */
   const H = { sd: 0, up: 0, pitch: 0, roll: 0, spin: 0 }; function hop(kind, u) { H.sd = H.up = H.pitch = H.roll = H.spin = 0; if (!(u > 0 && u < 1)) return H; const b = Math.sin(PI * Math.pow(u, 0.8)), c = Math.cos(PI * u); if (kind === 'up') { H.up = 6.5 * b; H.pitch = 0.55 * c * b + 0.25 * b; } else if (kind === 'down') { H.up = -6 * b; H.pitch = -0.6 * c * b - 0.2 * b; } else if (kind === 'left') { H.sd = -8 * b; H.roll = 0.85 * b; } else if (kind === 'right') { H.sd = 8 * b; H.roll = -0.85 * b; } else if (kind === 'roll') { H.spin = TAU * sst(0, 1, u); H.up = 1.5 * b; } else if (kind === 'fire') H.pitch = 0.4 * b; return H; }
-  const ARROW = [0, 0, 0]; function point(kind) { const ui = kit.ui; ui.pulse('power', kind === 'fire'); ui.pulse('flap', kind === 'roll'); if (!kind || kind === 'fire') { ui.arrow(null); return; } const c = Math.cos(S.yaw), s = Math.sin(S.yaw), sd = kind === 'left' ? -40 : kind === 'right' ? 40 : 0, fw = kind === 'roll' ? 90 : 14; ARROW[0] = S.x + c * sd - s * fw; ARROW[1] = S.y - 3 + (kind === 'up' ? 40 : kind === 'down' ? -40 : 0); ARROW[2] = S.z - s * sd - c * fw; ui.arrow(ARROW); }
+  /* the thumb stick itself shows which way: its edge shines on that side, and the knob (when no thumb is on it) moves there */
+  const WAY = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }; let shown = ''; function nudge(k) {
+    k = WAY[k] ? k : ''; if (k === shown || typeof document === 'undefined' || !document.getElementById || !document.head) return; const e = document.getElementById('stick'); if (!e || !e.classList) return;
+    if (!document.getElementById('stick-ways')) { const s = document.createElement('style'); s.id = 'stick-ways'; s.textContent = Object.keys(WAY).map(w => { const x = WAY[w][0], y = WAY[w][1]; return `#stick.go-${w} { opacity: 1; border-color: #ffc94d; box-shadow: ${x * 13}px ${y * 13}px 20px 3px rgba(255, 201, 77, .95), 0 0 0 2px rgba(13, 33, 49, .55); } #stick.rest.go-${w} i { background: #ffc94d; animation: go-${w} .87s ease-in-out infinite; } @keyframes go-${w} { 0%, 100% { transform: none; } 45%, 70% { transform: translate(${x * 36}px, ${y * 36}px); } }`; }).join(' '); document.head.appendChild(s); }
+    if (shown) e.classList.remove('go-' + shown); if (k) e.classList.add('go-' + k); shown = k;
+  }
+  const ARROW = [0, 0, 0]; function point(kind) { nudge(kind); const ui = kit.ui; ui.pulse('power', kind === 'fire'); ui.pulse('flap', kind === 'roll'); if (!kind || kind === 'fire') { ui.arrow(null); return; } const c = Math.cos(S.yaw), s = Math.sin(S.yaw), sd = kind === 'left' ? -40 : kind === 'right' ? 40 : 0, fw = kind === 'roll' ? 90 : 14; ARROW[0] = S.x + c * sd - s * fw; ARROW[1] = S.y - 3 + (kind === 'up' ? 40 : kind === 'down' ? -40 : 0); ARROW[2] = S.z - s * sd - c * fw; ui.arrow(ARROW); }
 
   /* a scarf round your neck. (Whoever wears one of its own gets it back) */
   let own; const tie = c => { if (own === undefined) own = SPK.me.ribbon || null; SPK.me.ribbon = c; }, untie = () => { if (own !== undefined) { SPK.me.ribbon = own; own = undefined; } };
@@ -489,7 +501,7 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
     if (w.want > 0 && (w.want -= dt) <= 0) { if (brave) w.slip = 1; else { S.whirl = 0.001; mimic('roll'); } }
     /* the sign of light beside the leader, and beside you until you are there */
     const since = t - (w.at === undefined ? 99 : w.at); if (w.kind && since < 2.4 && !(brave) && (!side || since > 0.5)) { const c = HUE[w.kind], b = 1 + 0.12 * Math.sin(S.t * 14.5); at(oops ? w.g[0] : w.lx, w.ly + 9.5, 19, P); sg().show('fill', P, 3.9, c, 0.7); sg().show(w.kind, P, 3.0 * b, c, 1.2 * sst(2.4, 1.9, since)); }
-    if (w.sleep > 0 && !w.woke) { point(w.sleep > 2 ? 'fire' : ''); } else if (w.kind === 'roll' && w.want > 0 && since > 0.3) point('roll'); else { point(''); at(gx, gy, 24, ARROW); ARROW[1] = S.y - 3 + (gy - w.oy) * 2.2; kit.ui.arrow(ARROW); }
+    if (w.sleep > 0 && !w.woke) { point(w.sleep > 2 ? 'fire' : ''); } else if (w.kind === 'roll' && w.want > 0 && since > 0.3) point('roll'); else { kit.ui.pulse('power', false); kit.ui.pulse('flap', false); at(gx, gy, 24, ARROW); ARROW[1] = S.y - 3 + (gy - w.oy) * 2.2; kit.ui.arrow(ARROW); nudge(err < 5.5 ? '' : Math.abs(gx - w.ox) > Math.abs(gy - w.oy) ? (gx > w.ox ? 'right' : 'left') : gy > w.oy ? 'up' : 'down'); }
     /* the ribbon */
     if (w.fell > 0) { w.fell -= dt; g.p.look = 1.6; if (w.fell <= 0) { tie(side ? 'blue' : 'red'); dr().play('tie', 1); fx.burst('poof', [S.x, S.y + 2.4, S.z], { size: 0.8, n: 6, color: col }); w.slip = -0.6; if (brave && w.again < 3 && w.i >= 0) { w.again++; w.t = list[w.i][0] - 1; w.i--; w.kind = ''; } } }
     else { const was = w.slip; w.slip = clamp(w.slip + (err > far && t > 3 ? dt / (brave ? 1.1 : 1.9) : -dt), -1, 1); if (was < 0.35 && w.slip >= 0.35) dr().play('slip', 0.7); if (w.slip > 0.3) { at(w.ox, w.oy + 6, 1, P); sg().show('ribbon', P, 1.7, col, 0.7 + 0.5 * Math.sin(S.t * 18)); } if (w.slip >= 1) { w.fell = brave ? 1.9 : 1.3; w.slips = (w.slips || 0) + 1; SPK.me.ribbon = null; dr().play('slip', 1); if (w.a) w.a.gasp = 1; M.say(g.name, brave ? 'Who are YOU? Back in the row!' : 'Psst! Your ribbon!', 2, true); fly.cam.shake = 0.3; } }
@@ -529,7 +541,7 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
 
   /* ================================================= new tricks of the two captains ================================================= */
   const T = { eye: 0, eo: [0, 0, 0], gates: null, passed: 0, near: 0, n: 0, masks: [], shuffle: null, k: 0, tower: 0, dir: 1, meets: 0, seek: null, early: 0, boo: 0, told: {} };
-  X.stop = function () { X.quiet = false; T.gates = null; T.n = T.passed = 0; T.masks = []; T.shuffle = null; T.k = 0; T.meets = 0; T.seek = null; T.early = T.boo = 0; T.told = {}; T.gated = T.set = T.blown = T.soft = T.bang = T.see = T.eye = T.lone = T.wait = T.hx = 0; T.mid = T.next = T.bangH = T.upM = T.stop = null; T.last = undefined; T.stop = undefined; view = null; untie(); const c = sky(); if (c) { c.k = 0; c.clear(); } S.whirl = 0; if (SPK.drums4 && SPK.drums4.stop) SPK.drums4.stop(); };
+  X.stop = function () { X.quiet = false; nudge(''); T.gates = null; T.n = T.passed = 0; T.masks = []; T.shuffle = null; T.k = 0; T.meets = 0; T.seek = null; T.early = T.boo = 0; T.told = {}; T.gated = T.set = T.blown = T.soft = T.bang = T.see = T.eye = T.lone = T.wait = T.hx = 0; T.mid = T.next = T.bangH = T.upM = T.stop = null; T.last = undefined; T.stop = undefined; view = null; untie(); const c = sky(); if (c) { c.k = 0; c.clear(); } S.whirl = 0; if (SPK.drums4 && SPK.drums4.stop) SPK.drums4.stop(); };
   const told = (k, who, text, secs, now) => { if (!T.told[k]) { T.told[k] = 1; M.say(who, text, secs || 2.6, now); } }, pal = () => (M.pal ? M.pal.name : null);
 
   /* the red one, first strap: his army makes gates to fly through, along the way of the chase. Each one throws you forwards */
@@ -549,12 +561,13 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
   /* the third strap of the red one: five big ones with the same mask and their wings round themselves. Which one is he? */
   function five(c) {
     const q = M.hunter(c), a = M.armies[0].at, dx = a[0] - q.x, dz = a[2] - q.z, l = hyp(dx, dz) || 1, far = 74, x = q.x + dx / l * far, z = q.z + dz / l * far, y = Math.max(82, q.y, fly.tops(x, z) + 34); c.how = 'which'; c.t = 0; c.hid = 0; c.right = 1 + Math.floor(Math.random() * 3); T.mid = [x, y, z]; T.face = Math.atan2(-(q.x - x), -(q.z - z)); c.hold = place5(c.right, []); T.masks = []; T.swap = 0; T.order = [0, 1, 2, 3, 4]; T.wrong = 0;
-    for (let i = 0; i < 5; i++) if (i !== c.right) { const d = kit.add({ tribe: 'mud', light: 1, mask: 'red', ribbon: 'red' }), h = place5(i, []); d.loose = 0; T.masks.push({ i, d, p: pilot(c.p.x + (i - 2) * 6, c.p.y + 4 + i, c.p.z - 6, c.p.yaw), hold: h, bare: 0, buckle: [0, 0, 0], jaw: 0 }); }
+    for (let i = 0; i < 5; i++) if (i !== c.right) { const d = kit.add({ tribe: 'mud', light: 1, mask: 'red', ribbon: 'red' }), h = place5(i, []); d.loose = 0; d.shown = false; T.masks.push({ i, d, p: pilot(c.p.x + (i - 2) * 6, c.p.y + 4 + i, c.p.z - 6, c.p.yaw), hold: h, bare: 0, buckle: [0, 0, 0], jaw: 0 }); }
   }
   /* five in a shallow bow, 13 apart, their faces towards you */
   function place5(i, o) { const k = i - 2, f = T.face; o[0] = T.mid[0] + Math.cos(f) * k * 13 - Math.sin(f) * k * k * 1.6; o[1] = T.mid[1] + (Math.abs(k) === 1 ? -3.5 : k ? 2 : 1); o[2] = T.mid[2] - Math.sin(f) * k * 13 - Math.cos(f) * k * k * 1.6; return o; }
   function fives(dt) {   // (the four others)
-    for (const m of T.masks) { const p = m.p; if (m.bare) { m.bare += dt; if (m.bare < 1.6) { M.hover(p, m.hold[0], m.hold[1], m.hold[2], M.bearing(p, S), dt, 3); m.d.pose.hug = 0; } else { steer(p, m.hold[0] - Math.sin(T.face) * -60, m.hold[1] + 40, m.hold[2] + Math.cos(T.face) * 60, 26, 2, dt); if (m.bare > 6) m.d.shown = false; } p.jaw = m.bare < 1.6 ? M.lips(m, 'Nope', dt) || 0.3 : 0; put(m.d, p, 1.3); m.d.pose.mood = m.bare < 0.8 ? 'surprised' : 'laugh'; m.d.pose.moodK = 1; continue; }
+    let one = true; for (const m of T.masks) { if (one && !m.on) { one = false; m.on = 1; m.d.shown = true; }   /* (one new dragon a picture: old iPads need a moment for each) */
+      const p = m.p; if (m.bare) { m.bare += dt; if (m.bare < 1.6) { M.hover(p, m.hold[0], m.hold[1], m.hold[2], M.bearing(p, S), dt, 3); m.d.pose.hug = 0; } else { steer(p, m.hold[0] - Math.sin(T.face) * -60, m.hold[1] + 40, m.hold[2] + Math.cos(T.face) * 60, 26, 2, dt); if (m.bare > 6) m.d.shown = false; } p.jaw = m.bare < 1.6 ? M.lips(m, 'Nope', dt) || 0.3 : 0; put(m.d, p, 1.3); m.d.pose.mood = m.bare < 0.8 ? 'surprised' : 'laugh'; m.d.pose.moodK = 1; continue; }
       const h = m.hold, d = hyp(p.x - h[0], p.y - h[1], p.z - h[2]); if (d > 9) steer(p, h[0], h[1], h[2], 31, 2.8, dt); else M.hover(p, h[0], h[1] - (m === T.upM ? 6 * Math.sin(PI * clamp((S.t - T.up) / 0.9, 0, 1)) : 0), h[2], M.bearing(p, S), dt, 4); p.jaw = 0; put(m.d, p, 1.42); m.d.pose.hug = ease(m.d.pose.hug || 0, d < 9 ? 0.9 : 0, 3, dt); m.d.pose.mood = 'cross'; m.d.pose.moodK = 1; const s = dragon.spot(m.d, 'head'); for (let k = 0; k < 3; k++) m.buckle[k] = s.p[k]; }
   }
   const tgtAt = (c, i) => i === c.right || T.masks.some(o => o.i === i && !o.bare);
@@ -600,7 +613,7 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
     const k = T.seek, p = c.p; c.gasp = 0; c.mood = 'cross'; c.safe = Math.max(c.safe, 0.7); if (!k) { c.how = 'run'; return; } const h = k.h, b = h.at, y = h.yaw, fx_ = -Math.sin(y), fz = -Math.cos(y), sx = Math.cos(y), sz = -Math.sin(y); k.t += dt; const spot = (fw, sd, up) => steer(p, b[0] + fx_ * fw + sx * sd, b[1] + up, b[2] + fz * fw + sz * sd, 24, 2.6, dt);
     if (k.st === 'go') { spot(74, 40 + 10 * Math.sin(k.t * 0.6), 10); p.look = 0.9 * Math.sin(k.t * 1.3); if (k.t > 0.6) told('hide', pal(), 'Now YOU hide! Into the cloud!', 2.8, true); if (k.t > 40) boo(c, k); return; }
     k.u += dt; const u = k.u, last = kit.brave ? 7.4 : 5.6; if (u < 2.4) spot(44, 20 * Math.cos(u), 6); else if (u < last - 1.2) spot(24 - 4 * Math.sin(u * 2), -13 * Math.cos(u * 1.3), 2 + 2 * Math.sin(u * 3)); else spot(11, 5.5, 2.5); p.look = 0.8 * Math.sin(u * 2.1); if (u > last) { p.yaw += turnTo(p.yaw, y + 0.5) * (1 - Math.exp(-4 * dt)); p.look = 0.4 * Math.sin(u * 3); }
-    if (u > 1.2 && !k.a) { k.a = 1; M.say(c.K.mask, 'Where are you?', 2, true); } if (u > 4.0 && !k.b) { k.b = 1; M.say(c.K.mask, 'Hello? Little dragon?', 2); } if (kit.brave && u > last + 3.2 && k.early < 3) { k.u = 1; k.a = k.b = 0; k.early++; M.say(c.K.mask, 'Nobody here ...', 2, true); }   // (brave: he does not stay for ever; he comes back once more)
+    if (u > 1.2 && !k.a) { k.a = 1; M.say(c.K.mask, 'Where are you?', 2, true); } if (u > 4.0 && !k.b) { k.b = 1; M.say(c.K.mask, 'Hello? Little dragon?', 2); } if (kit.brave && u > last + 3.2 && k.early < 2) { k.u = 1; k.a = k.b = 0; k.early++; M.say(c.K.mask, 'Nobody here ...', 2, true); }   // (brave: he does not stay for ever; he comes back once more)
     if (u > (kit.brave ? last + 9 : last + 6.5)) boo(c, k);
   }
   function boo(c, k) { T.boo = 1; if (k.st === 'in') { T.bang = S.t; T.bangH = k.h; view = bang; } else view = null; k.st = 'done'; T.seek = null; X.quiet = false; S.hang = false; const p = c.p; dr().play('boo', 1.2); S.hide = 0; sound.play('roar', { n: VOICE[S.tribe] }); { const g = GIFTS[S.tribe][0], a = [S.x - Math.sin(S.yaw) * 6, S.y + 3, S.z - Math.cos(S.yaw) * 6]; fx.burst(g === 'fire' ? 'spark' : g === 'frost' ? 'snow' : g === 'venom' ? 'drip' : 'star', a, { size: 2.4, n: 16 }); } fx.burst('star', c.at, { size: 2, n: 16 }); fx.burst('steam', [S.x, S.y - 3, S.z], { size: 1.6, n: 5 }); fly.cam.shake = 0.9; c.how = 'spin'; c.t = c.turnA = 0; c.dizzy = 0; c.yaw0 = p.yaw; c.hold = [p.x, Math.max(p.y + 1, 48), p.z]; M.say(c.K.mask, 'AAAH! Ha ha ha!', 2.2, true); }
@@ -750,6 +763,7 @@ C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + 
 
   acts.add(4, row); acts.add(4, dance);
   ch.prepare.push(() => dragon.prepare('night', { light: 1, gear: 1 }), () => { SPK.signs4.build(); }, ...SPK.clouds4.steps, () => { SPK.clouds4.built = true; });
-  SPK.extras.push({ id: 'a4', ready(dt) { if (SPK.story.which !== 4) return; if (SPK.clouds4 && T.k > 0) SPK.clouds4.ready(dt); }, draw() { if (SPK.story.which === 4 && SPK.clouds4 && T.k > 0) SPK.clouds4.draw(); }, clear() { if (SPK.story.which !== 4) return; if (SPK.clouds4 && T.k > 0) SPK.clouds4.haze(); } });
+  const cloudOn = () => SPK.clouds4 && (SPK.clouds4.cold() || (SPK.story.which === 4 && T.k > 0));
+  SPK.extras.push({ id: 'a4', ready(dt) { if (cloudOn()) SPK.clouds4.ready(dt); }, draw() { if (cloudOn()) SPK.clouds4.draw(); }, clear() { if (cloudOn()) SPK.clouds4.haze(); } });
   ch.X4 = T; Object.defineProperty(T, 'D', { get: () => D });   // (for the tests)
 })();
