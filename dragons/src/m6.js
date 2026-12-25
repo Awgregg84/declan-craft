@@ -391,6 +391,7 @@
 
   /* ---------- outside. The cloud of the sneeze hides the change of place: the bay needs a moment, because its whole land is lit anew for the dawn ---------- */
   let summit = null, glowK = 0.3;   // (how brightly the mountain shines from within)
+  const PARTY = { mud: 'pirate', sand: 'crown', sky: 'goggles', sea: 'party', rain: 'flowers', ice: 'woolly', night: 'wizard' };   // (what each friend puts on for the last party, see gear.js)
   const CRACK = [-60, 0, -163], HOMEAT = fly.middle, SEATS = [[-7.6, -4.6], [7.8, -4.8], [-14.6, -9.2], [15.2, -8.4], [-3.6, -11.6], [5.4, -12.4], [-23, -13.5]];
   let stage = 0, bayAt = 0, card = false;
   const floorAt = (x, z) => Math.max(SPK.land.H(x, z) + 1, fly.sea);
@@ -399,7 +400,7 @@
     const C = SPK.cave; C.pulse = -1; for (const k of HALL) setHall(k, 0); for (let i = 0; i < 7; i++) { C.glow[i] = 0; if (C.mend) C.mend[i] = 0; } SPK.rocks.clear(); fx.clear(); SPK.place = 'bay'; SPK.sky.murk = 0; SPK.life.village = SPK.sky.aurora = 0; SPK.sky.set(ending === 'light' ? 'night' : 'dawn', 0); SPK.sky.rainbow = ending === 'light' ? null : 1; SPK.sky.figure = ending === 'light' ? 0 : null; glowK = 0.3; if (gl_()) { SPK.sky.step(0); SPK.land.relight(); } wishes = null; lamps = []; if (branch) { K.drop(branch); branch = null; } if (torch) { K.drop(torch); torch = null; } SPK.me.warmAt = undefined; if (K.mate) K.mate.d.warmAt = undefined;
     for (let i = 0; i < 3; i++) TAIL[i] = FARTAIL[i]; SPK.music.play('end'); story_after(); SPK.life.village = SPK.sky.aurora = 0; SPK.life.friends = [];   // (in this film the friends are the seven of this file, and not twice)
     fly.wet = false; fly.anchor = null; CRACK[1] = floorAt(CRACK[0], CRACK[2]); Object.assign(S, { mode: 'film', x: CRACK[0], y: CRACK[1] - 6, z: CRACK[2], yaw: 0.45, pitch: 0, roll: 0, speed: 0, slow: 0, fold: 0, legs: 1, glide: 0 }); fly.cam.snap = true;
-    for (const f of friends) { f.at = 'fly'; f.t = 0; f.up2 = f.up3 = f.stick = f.hop = f.jump = f.dip = f.dipV = f.look = f.lookUp = f.breath = 0; f.wet = false; f.kind = null; f.grow = 0; f.p.roll = f.p.pitch = f.p.turn = 0; f.p.legs = 1; f.p.fold = 0; f.d.hide = 0; f.d.shown = false; } if (crumb) { crumb.at = 'fly'; crumb.d.shown = false; crumb.d.hat = 'party'; crumb.hop = crumb.jump = 0; crumb.wet = false; }
+    for (const f of friends) { f.at = 'fly'; f.t = 0; f.up2 = f.up3 = f.stick = f.hop = f.jump = f.dip = f.dipV = f.look = f.lookUp = f.breath = 0; f.wet = false; f.kind = null; f.grow = 0; f.p.roll = f.p.pitch = f.p.turn = 0; f.p.legs = 1; f.p.fold = 0; f.d.hide = 0; f.d.shown = false; f.d.hat = PARTY[f.d.tribe] || 'party'; } if (crumb) { crumb.at = 'fly'; crumb.d.shown = false; crumb.d.hat = 'party'; crumb.hop = crumb.jump = 0; crumb.wet = false; }
     armies = [0, 1].map(i => SPK.army.add({ n: 38, side: i, at: v(CRACK[0] + (i ? 60 : -60), CRACK[1] + 55, CRACK[2] - 40), r: 40, mood: 'circle', yaw: PI, lights: 0.7 }));
   }
   const gl_ = () => typeof gl !== 'undefined' && gl;
