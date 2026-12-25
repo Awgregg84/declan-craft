@@ -65,7 +65,7 @@ const game = {
   // dimensions: the live world is this.dim ('over', 'nether' or 'moon'); the others wait here, saved as block changes
   dim: 'over', dims: { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null }, portals: [], netherSpawn: null, arrival: null, overVB: [],
   moonSpawn: null, pSpawn: {}, rocketPad: null, prevDim: 'over', viewBefore: undefined,   // where you landed on the Moon, and where you took off from at home
-  carry: [], awaitTp: 0,   // things that didn't fit in the inventory on the way through a portal; a guest waiting for the host's way out
+  carry: [], guestItems: {}, awaitTp: 0,   // things that didn't fit in the inventory on the way through a portal; a guest waiting for the host's way out
 
   giveItem(id, n, ex) { return this.player.give(id, n, ex); },
   applySettings() {
@@ -237,6 +237,7 @@ const game = {
     if (this.world) this.world.destroy();
     this.pool.cancelAll();
     this.entities = []; PARTICLES.length = 0;
+    CARN.key = null;   // (nor does a ride or a game at the carnival go on: you were put down beside it)
     this.qm = null;   // (a Quidditch match stays behind with its players: the next one starts fresh)
     const w = this.world = new World(this.dim === 'over' ? this.mapId : this.dim, this.seed);
     w.remote = !!remote;
@@ -390,7 +391,7 @@ const game = {
     this.dim = okDim(m.dim);
     this.dims = { over: null, nether: null, moon: null, mars: null, jupiter: null, uranus: null };
     this.dims[this.dim] = { edits: m.edits, tiles: m.td };
-    this.portals = []; this.arrival = null; this.carry = []; this.robotsAlong = null;
+    this.guestItems = {}; this.portals = []; this.arrival = null; this.carry = []; this.robotsAlong = null;
     this.moonSpawn = null; this.pSpawn = {}; if (isSpace(this.dim) && okXYZ(m.ms)) this.setSpaceSpawn(this.dim, m.ms.slice()); this.rocketPad = null; this.prevDim = 'over'; this.viewBefore = undefined;
     this.awaitTp = m.tpWait ? performance.now() : 0;   // the host is on the way through a portal: wait to be shown where to come out
     this.netherSpawn = m.ns;
@@ -424,7 +425,9 @@ const game = {
     this.dims[this.dim] = { edits: m.edits, tiles: m.td };
     const time = this.world.time;
     this.closeForTravel();
+    this.guestItems[this.prevDim] = saveItems(this);   // (what lies on the ground here is only known here: it waits until we are back)
     this.makeWorld(true);
+    loadItems(this, this.guestItems[this.dim]); this.guestItems[this.dim] = null;
     MP.hookWorld();   // this device's changes in the new world go to the host
     this.world.time = isFinite(+m.time) ? +m.time : time; this.world.clock = +m.clock || 0;
     const pl = this.player;

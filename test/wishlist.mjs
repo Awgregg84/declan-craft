@@ -355,7 +355,7 @@ let fails = 0; const check = (name, ok, info) => { if (!ok) fails++; console.log
   await E(G => { T.stage(G.x, G.y, G.z, 10, 14); T.put(G.x + 0.5, G.y, G.z + 0.5); game.setMode('survival'); game.player.health = 20; }, G);
   const gh = await E(G => { const g = spawnMob(game, 'ghast', G.x + 0.5, G.y + 6, G.z - 9.5); return g.nid; }, G);
   // (the check holds the first fireball still, high up where the ghast doesn't bump into it, so it can be hit back below)
-  check('a ghast that can see you shoots a fireball', await waitFor(() => { const f = T.ents('proj').find(e => e.kind === 'fireball'); if (f) { f.vx = f.vy = f.vz = 0; f.y = 122; window.__fb = f.nid; } return !!f; }, 15000));
+  check('a ghast that can see you shoots a fireball', await waitFor(() => { const f = T.ents('proj').find(e => e.kind === 'fireball'); if (f) { f.vx = f.vz = 0; f.vy = 0.01; f.y = 122; f.age = 0; window.__fb = f.nid; } return !!f; }, 15000));
   const fb = await E(() => { game.setMode('creative'); return { nid: window.__fb }; });   // no more fireballs at us
   // hit it back
   await E(fb => { const f = game.entities.find(e => e.nid === fb.nid); const pl = game.player; f.x = pl.x; f.y = pl.y + 1.6; f.z = pl.z - 1.5; f.vx = 0; f.vy = 0; f.vz = 12; }, fb);
