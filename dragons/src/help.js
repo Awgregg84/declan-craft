@@ -6,8 +6,9 @@
      (show the arrow and the right place, count near as hit, make the rest of this place easy). So nobody waits with nothing to do, and nobody on the easy way is held up by a brave one */
   let hintT = 0, waved = 0, on = 0, held = false, told = 0;
   Object.defineProperty(kit, 'hint', { get: () => hintT > 0 });
+  const glow = kit.wave;   // (the older kit.wave(place) of story.js: the ring of light that runs out from a lamp. Chapters 4 and 6 use it)
   kit.wave = function (dt, text) {
-    if (!kit.mate) return; if (on <= 0) { waved = 0; held = true; } on = 0.3; waved -= dt; told -= dt; if (told <= 0) { told = 14; kit.ui.say(text || 'Help your friend! Press!', 3200); } const ready = waved <= 0, press = !!SPK.fly.input.power;
+    if (typeof dt !== 'number') { if (glow) glow(dt); return; } if (!kit.mate) return; if (on <= 0) { waved = 0; held = true; } on = 0.3; waved -= dt; told -= dt; if (told <= 0) { told = 14; kit.ui.say(text || 'Help your friend! Press!', 3200); } const ready = waved <= 0, press = !!SPK.fly.input.power;
     kit.ui.pulse('power', ready); if (ready && press && !held) { waved = 2.5; two.send({ t: 'hint' }); kit.sound.play('chime', { n: 3 }); kit.ui.pulse('power', false); } held = press;
   };
   /* kit.nudge('up' | 'down' | 'left' | 'right' | ''): the edge of the stick shines on that side, and its knob, when no thumb is on it, moves there. Always end with kit.nudge('') */
