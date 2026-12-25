@@ -32,7 +32,10 @@ function bayModule() {
     [-30, 58, 7.6, 27, 0.42, 25], [-56, 66, 7.8, 17.5, 0.42, 15.5], [-8, 76, 7.8, 19.5, 0.42, 17.5]];   // (the last three are the tall sea rocks of the second mission: cut off flat at the last number, so that a nest and two guards can sit on them)
   /* open places without trees: where you start, the five great lamps, the three sea rocks. [x, z, how far] */
   const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14]];
-  const open = (x, z) => { let o = 0; for (const c of CLEAR) { const d = Math.hypot(x - c[0], z - c[1]); if (d < c[2]) o = Math.max(o, 1 - sst(c[2] * 0.6, c[2], d)); } return o; };
+  /* a lane through the wood on the island: no tree stands on it, and whoever flies there may fly low between the trunks (chapter 1) */
+  const LANE = [[-34, 163], [-52, 161], [-68, 171], [-86, 176], [-106, 176], [-126, 178], [-138, 190], [-136, 206], [-122, 216], [-104, 217], [-86, 211], [-69, 206], [-54, 198], [-42, 185], [-31, 170]], WIDE = 7.5;
+  const lane = (x, z) => { if (x > -20 || x < -152 || z < 148 || z > 232) return 99; let b = 1e9; for (let i = 0; i < LANE.length - 1; i++) { const p = LANE[i], q = LANE[i + 1], ux = q[0] - p[0], uz = q[1] - p[1], t = c01(((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz)), dx = x - p[0] - ux * t, dz = z - p[1] - uz * t; b = Math.min(b, dx * dx + dz * dz); } return Math.sqrt(b); };
+  const open = (x, z) => { let o = 0; for (const c of CLEAR) { const d = Math.hypot(x - c[0], z - c[1]); if (d < c[2]) o = Math.max(o, 1 - sst(c[2] * 0.6, c[2], d)); } return Math.max(o, 1 - sst(WIDE * 0.8, WIDE * 1.5, lane(x, z))); };
   /* ---- the deep in the south: a reef, a canyon that winds down through it, and a wide dark basin with the sunken lamp at its bottom. Only south of z = 175: not one block north of it is touched ---- */
   const SOUTH = 175, DEEP = -31.5, POOL = [72, 297, 38], FOOT = [71, 300];
   const WAY = [[60, 168, 8, 30], [56, 190, 7.5, 19], [59, 206, 3, 11.5], [75, 220, -4, 9.5], [90, 233, -11, 9], [91, 248, -18.5, 11.5], [84, 263, -27, 18], [74, 282, -31, 13]];   // the middle of the canyon: x, z, how high its floor is, how wide it is to either side
@@ -108,7 +111,7 @@ function bayModule() {
       const tr = rng(hash3(SEED + 7, cx, cz));
       for (let k = 0; k < 8; k++) {
         const x = cx * 16 + ((tr() * 16) | 0), z = cz * 16 + ((tr() * 16) | 0), roll = tr(), kr = tr(), hr = tr(); spot(x, z, S); const th = Math.round(S[0]), tb = kindOf(S);
-        if (th <= SEA || th > 108 || CLEAR.some(c => Math.hypot(x - c[0], z - c[1]) < c[2])) continue;
+        if (th <= SEA || th > 108 || CLEAR.some(c => Math.hypot(x - c[0], z - c[1]) < c[2]) || lane(x, z) < WIDE) continue;
         const dens = tb === 3 ? 0.8 : tb === 2 ? 0.07 : tb === 6 && th < 96 ? 0.05 : 0; if (roll >= dens) continue;
         const kind = tb === 3 ? (kr < c01((th - 40) / 18) + 0.12 ? 2 : kr > 0.8 ? 1 : 0) : tb === 2 ? (kr < 0.15 ? 1 : 0) : 2;
         const sl = Math.abs(H(x + 1.5, z + 0.5) - H(x - 0.5, z + 0.5)) + Math.abs(H(x + 0.5, z + 1.5) - H(x + 0.5, z - 0.5)); if (sl > 2.6) continue;
@@ -129,7 +132,7 @@ function bayModule() {
   }
   /* a coarse map of heights, some rows at a time (for the sea's depth and the mountains' long shadows) */
   function rows(x0, z0, step, n, r0, r1) { const d = new Float32Array(n * (r1 - r0)); for (let z = r0; z < r1; z++) for (let x = 0; x < n; x++) d[(z - r0) * n + x] = H(x0 + (x + 0.5) * step, z0 + (z + 0.5) * step); return d; }
-  return { SEA, H, spot, open, kindOf, tile, trees, grass, rows, N, WAY, HEADS, SPIRES, POOL, FOOT };
+  return { SEA, H, spot, open, kindOf, tile, trees, grass, rows, N, WAY, LANE, HEADS, SPIRES, POOL, FOOT };
 }
 /* the background worker's own few lines */
 function bayWorker() {

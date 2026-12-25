@@ -365,6 +365,9 @@
     finish(head, text, buttons) { SPK.book.finish(story.which); ui.card(head, text, buttons); },
   };
 
+  /* what the acts of chapters 1 and 2 (a12.js) need from here. brand(dt): whoever has no fire carries the burning branch (gives back the place of its flame, or null). snuff(l): a lamp goes out again. film(on): the chapter holds still */
+  story.hand = { kindle, burnt: l => { l.lit = true; l.heat = 1; }, snuff(l) { l.lit = false; l.heat = 0; }, brand() { if (branch) carry(branch, SPK.me, tip, S.mode !== 'stand'); return branch ? tip : null; }, get branch() { return branch; }, pose: pose_, feel, tallOf, smooth, drift, shine, get filming() { return filming; }, set filming(v) { filming = v; },
+    get guards() { return guards; }, get crumb() { return crumb; }, get friend() { return friend; }, get net() { return net; }, get nest() { return nest; }, get theirs() { return theirs; }, get tries() { return tries; }, NEST, POSTS, get top() { return top; }, baby, pal, guard, hop, inBeam, once };
   /* ---------- starting and stopping ---------- */
   story.start = function (n) { story.stop(); if (SPK.acts) SPK.acts.begin(n); const from = SPK.acts ? SPK.acts.from : 0; story.on = n > 0; story.which = n; story.clock = 0; story.count = 0; story.told = false; story.knot = -1; for (const k in said) delete said[k]; fly.gift = GIFTS[S.tribe][0]; if (n === 1) startLamps(from); else if (n === 2) startNet(from); else if (SPK.chapters[n]) { story.phase = 'play'; chapter = SPK.chapters[n]; chapter.start(from); } else { story.phase = ''; mood('hope'); SPK.music.play('bay'); if (SPK.chapters[6] && SPK.chapters[6].after) SPK.chapters[6].after(); } };
   story.stop = function () { swing(false); loose = 0;
