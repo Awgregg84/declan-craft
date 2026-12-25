@@ -199,7 +199,7 @@
    puffs hide where the solid thing ends ===== */
 (function () {
   'use strict';
-  const SPK = window.SPK, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI, SLOTS = 8, STEP = 1.4;   // (STEP: how fine the skin is woven)
+  const SPK = window.SPK, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), PI = Math.PI, SLOTS = 8, STEP = 1.6;
   /* the bay south of the meadow. Free: the rock at x 98, z 60, and the place at x 10, z 62. at: the middle of the foot; hollow: which way it opens (yaw as with dragons: 0 looks along -z) and how high above the foot its middle lies */
   const T = (x, y, z, r, h, seed, hollow) => ({ at: [x, y, z], r, h, seed, glow: null, glowAt: [x, y + h * 0.45, z], glowK: 0, hollow: hollow || null, shake: 0 });
   const TOWERS = [T(-50, 54, 82, 16, 66, 3), T(55, 50, 114, 20, 84, 11), T(143, 56, 96, 17, 62, 5), T(-12, 48, 160, 22, 76, 23, { yaw: -PI / 2, y: 34 }), T(94, 54, 184, 18, 70, 8), T(20, 52, 238, 22, 85, 31), T(172, 50, 170, 17, 80, 14)];
@@ -229,12 +229,12 @@
   function weave(T, sun) {
     const c = STEP, B = heap(T), n = B.length / 4, pad = 3 * c; let x0 = 0, x1 = 0, y1 = 0, z0 = 0, z1 = 0;
     for (let i = 0; i < n; i++) { const q = B[i * 4 + 3]; x0 = Math.min(x0, B[i * 4] - q); x1 = Math.max(x1, B[i * 4] + q); y1 = Math.max(y1, B[i * 4 + 1] + q); z0 = Math.min(z0, B[i * 4 + 2] - q); z1 = Math.max(z1, B[i * 4 + 2] + q); }
-    x0 -= pad; z0 -= pad; const y0 = -pad, nx = Math.ceil((x1 + pad - x0) / c) + 1, ny = Math.ceil((y1 + pad - y0) / c) + 1, nz = Math.ceil((z1 + pad - z0) / c) + 1, sx = 1, sy = nx, sz = nx * ny, N = nx * ny * nz, F = new Float32Array(N), K = 1.5, REACH = 3.2;
+    x0 -= pad; z0 -= pad; const y0 = -pad, nx = Math.ceil((x1 + pad - x0) / c) + 1, ny = Math.ceil((y1 + pad - y0) / c) + 1, nz = Math.ceil((z1 + pad - z0) / c) + 1, sx = 1, sy = nx, sz = nx * ny, N = nx * ny * nz, F = new Float32Array(N), K = 2.0, REACH = c * 2.2;
     for (let b = 0; b < n; b++) {   // melted together: the logarithm of a sum of powers is a soft "the largest of them"
       const X = B[b * 4], Y = B[b * 4 + 1], Z = B[b * 4 + 2], q = B[b * 4 + 3], o = q + REACH, i0 = Math.max(0, Math.ceil((X - o - x0) / c)), i1 = Math.min(nx - 1, Math.floor((X + o - x0) / c)), j0 = Math.max(0, Math.ceil((Y - o - y0) / c)), j1 = Math.min(ny - 1, Math.floor((Y + o - y0) / c)), k0 = Math.max(0, Math.ceil((Z - o - z0) / c)), k1 = Math.min(nz - 1, Math.floor((Z + o - z0) / c));
-      for (let k = k0; k <= k1; k++) { const dz = z0 + k * c - Z; for (let j = j0; j <= j1; j++) { const dy = y0 + j * c - Y, e = dz * dz + dy * dy; for (let i = i0, p = k * sz + j * sy + i0; i <= i1; i++, p++) { const dx = x0 + i * c - X, d2 = e + dx * dx; if (d2 < o * o) F[p] += q > 5 && d2 < (q - 5) * (q - 5) ? 1808 : Math.exp((q - Math.sqrt(d2)) * K); } } }
+      for (let k = k0; k <= k1; k++) { const dz = z0 + k * c - Z; for (let j = j0; j <= j1; j++) { const dy = y0 + j * c - Y, e = dz * dz + dy * dy; for (let i = i0, p = k * sz + j * sy + i0; i <= i1; i++, p++) { const dx = x0 + i * c - X, d2 = e + dx * dx; if (d2 < o * o) F[p] += q > 5 && d2 < (q - 5) * (q - 5) ? 22026 : Math.exp((q - Math.sqrt(d2)) * K); } } }
     }
-    for (let p = 0; p < N; p++) F[p] = F[p] > 0.0082 ? Math.log(F[p]) / K : -REACH;
+    const least = Math.exp(-REACH * K); for (let p = 0; p < N; p++) F[p] = F[p] > least ? Math.log(F[p]) / K : -REACH;
     for (let k = 0; k < nz; k++) for (let j = 0; j < 8; j++) for (let i = 0, p = k * sz + j * sy; i < nx; i++, p++) { const f = y0 + j * c + 0.6 * Math.sin(i * 0.55 + T.seed) * Math.sin(k * 0.48), q = Math.max(1.6 - Math.abs(f - F[p]), 0); F[p] = Math.min(F[p], f) - q * q * 0.156; }   // (flat below, as such clouds are)
     const H = T.hollow; let hx = 0, hy = 0, hz = 0, dx = 0, dz = 0; const at = (x, y, z) => { const u = clamp((x - x0) / c, 0, nx - 1.001), v = clamp((y - y0) / c, 0, ny - 1.001), w = clamp((z - z0) / c, 0, nz - 1.001), i = u | 0, j = v | 0, k = w | 0, a = u - i, b = v - j, d = w - k, p = k * sz + j * sy + i, e = 1 - a; return ((F[p] * e + F[p + 1] * a) * (1 - b) + (F[p + sy] * e + F[p + sy + 1] * a) * b) * (1 - d) + ((F[p + sz] * e + F[p + sz + 1] * a) * (1 - b) + (F[p + sz + sy] * e + F[p + sz + sy + 1] * a) * b) * d; };
     if (H) {   // the hollow: 16 wide, 14 high, 12 deep, measured from where the skin was
@@ -260,7 +260,7 @@
     const quad = (p, a, b, turn) => { const A = id[p], B_ = id[p - a], C_ = id[p - a - b], D = id[p - b]; if (turn) I.push(A, B_, C_, A, C_, D); else I.push(A, C_, B_, A, D, C_); };
     for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1, p = k * sz + j * sy + 1; i < nx - 1; i++, p++) { const s = F[p] > 0; if (F[p + 1] > 0 !== s) quad(p, sy, sz, s); if (F[p + sy] > 0 !== s) quad(p, sz, sx, s); if (F[p + sz] > 0 !== s) quad(p, sx, sy, s); }
     /* the weave is coarse: its normals (and a little its places) are evened out with their neighbours, or it would show as ripples */
-    for (let turn = 0; turn < 2; turn++) { const M = new Float32Array(count * 6); for (let q = 0; q < I.length; q += 3) for (let a = 0; a < 3; a++) { const v = I[q + a] * 6, b = I[q + (a + 1) % 3], c_ = I[q + (a + 2) % 3]; for (let j = 0; j < 3; j++) { M[v + j] += Q[b * 6 + j] + Q[c_ * 6 + j]; M[v + 3 + j] += P[b * 3 + j] + P[c_ * 3 + j]; } } const deg = new Uint8Array(count); for (const v of I) deg[v] += 2;
+    for (let turn = 0; turn < 1; turn++) { const M = new Float32Array(count * 6); for (let q = 0; q < I.length; q += 3) for (let a = 0; a < 3; a++) { const v = I[q + a] * 6, b = I[q + (a + 1) % 3], c_ = I[q + (a + 2) % 3]; for (let j = 0; j < 3; j++) { M[v + j] += Q[b * 6 + j] + Q[c_ * 6 + j]; M[v + 3 + j] += P[b * 3 + j] + P[c_ * 3 + j]; } } const deg = new Uint8Array(count); for (const v of I) deg[v] += 2;
       for (let v = 0; v < count; v++) { const m = deg[v] || 1; let l = 0; for (let j = 0; j < 3; j++) { Q[v * 6 + j] = Q[v * 6 + j] * 0.4 + M[v * 6 + j] / m * 0.6; l += Q[v * 6 + j] * Q[v * 6 + j]; if (deg[v]) P[v * 3 + j] += (M[v * 6 + 3 + j] / m - P[v * 3 + j]) * 0.35; } l = Math.sqrt(l) || 1; for (let j = 0; j < 3; j++) Q[v * 6 + j] /= l; } }
     return { P, Q, I, n: count };
   }
@@ -285,12 +285,18 @@ uniform highp sampler2D uDat; uniform highp sampler3D uLump;
 vec3 churn(vec3 p) { return p * 0.0385 + vec3(0.0021, -0.0070, 0.0016) * uTime; }
 vec3 place(vec3 p, vec3 n, vec4 a, vec4 b, vec4 c, float full, out float shine) {
   float k = clamp(a.w, 0.0, 1.0), t = clamp(p.y / c.w, 0.0, 1.0), kr = smoothstep(0.0, 1.0, clamp(k * 1.7 - t * 0.7, 0.0, 1.0)), ky = k * (2.0 - k);
-  float h = textureLod(uLump, churn(p), 0.0).a - 0.5; p += n * (h * (2.6 + 5.0 * k * (1.0 - k)) * full);
+  float h = sin(p.x * 0.34 + p.y * 0.11 + uTime * 0.13) * sin(p.y * 0.37 - uTime * 0.19 + p.z * 0.13) + 0.6 * sin(p.z * 0.41 - p.x * 0.17 + uTime * 0.11); p += n * (h * (0.62 + 3.0 * k * (1.0 - k)) * full);   // (the skin heaves slowly)
   p = vec3(p.x, p.y, p.z) * vec3(kr * (0.3 + 0.7 * ky), ky, kr * (0.3 + 0.7 * ky));
   float q = b.w * smoothstep(0.0, 0.5, t + 0.15); p += q * vec3(sin(p.y * 0.17 + uTime * 13.0) * 0.85, sin(p.x * 0.23 + p.z * 0.19 + uTime * 17.0) * 0.45, sin(p.y * 0.15 + uTime * 11.5 + 1.0) * 0.85);
   vec3 d = p - c.xyz; float l = length(d); shine = exp(-l * 0.115) * 1.3 + 0.16 * exp(-l * 0.035);
   return p + a.xyz - uCam;
 }`;
+  /* the haze in front of a spot, as air() in core.js has it, and finish(): here they are worked out for the corners only, which is enough for cloud and saves the dots a good deal */
+  const HAZE = `
+vec4 hazeAt(vec3 rp) {
+  float d = length(rp); vec3 dir = rp / max(d, 0.001); float thin = abs(rp.y * uAir.y) < 0.001 ? 1.0 : (1.0 - exp(-rp.y * uAir.y)) / (rp.y * uAir.y), f = min(1.0 - exp(-max(d - uAir.z, 0.0) * uAir.x * exp(-max(uCam.y - 48.0, 0.0) * uAir.y) * thin), uAir.w);
+  dir = normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)); float s = max(dot(dir, uSun), 0.0); vec3 c = mix(uHor, uZen, pow(max(smoothstep(0.0, 0.75, dir.y), 0.00001), 0.62)) + uSunCol * (0.020 * pow(max(s, 0.001), 6.0) + 0.055 * pow(max(s, 0.001), 48.0)) * (0.35 + 0.65 * exp(-dir.y * 3.0)); return vec4(c, f); }
+vec3 done(vec3 c) { c *= uExpo; float lu = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(lu), c, 1.06), 0.0); c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0001, 1.0), vec3(1.0 / 2.2)); }`;
   /* light on cloud. n, v: normal and towards you; s: how much sunlight gets through to here; o: how open the place is (0 deep in a fold); den: in the hollow */
   const LIGHT = `
 vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
@@ -303,74 +309,92 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
   float w = 1.0 - den; vec3 in_ = uSunCol * vec3(0.100, 0.130, 0.100) * (w * w * 1.1 + 0.16 + 0.22 * front) + uHor * vec3(0.24, 0.20, 0.30);   // in the hollow: warm near its mouth, dim at the back
   return mix(c, in_ * (0.35 + 1.0 * o) * (0.65 + 0.7 * up), min(den * 2.2, 1.0));
 }`;
-  let P1 = null, P2 = null, skin = null, puffs = null, tex = null, dat = null, turn = 0, slots = [], ready_ = false, any = false, from = 0, to = 0; const D = new Float32Array(SLOTS * 3 * 4), planes = new Float32Array(24);
+  let P1 = null, P2 = null, skin = null, puffs = null, pick = null, size = null, count = 0, tex = null, dat = null, turn = 0, slots = [], ready_ = false, any = false; const D = new Float32Array(SLOTS * 3 * 4), planes = new Float32Array(24);
   function programs() {
-    P1 = SPK.program(WHERE + `layout(location=0) in vec4 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aL; out vec3 vRp, vN, vQ, vG; out vec4 vL;
+    P1 = SPK.program(WHERE + HAZE + `layout(location=0) in vec4 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aL; out vec3 vRp, vN, vQ, vG; out vec4 vL, vH;
       void main() { int i = int(aP.w); vec4 a = texelFetch(uDat, ivec2(i, 0), 0), b = texelFetch(uDat, ivec2(i, 1), 0), c = texelFetch(uDat, ivec2(i, 2), 0); if (a.w <= 0.0) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
-        vec3 p = aP.xyz / 256.0; float s; vN = aN.xyz; vQ = churn(p); vRp = place(p, aN.xyz, a, b, c, 1.0 - 0.6 * min(aL.z * 2.0, 1.0), s); vG = b.rgb * s; vL = vec4(aL.xyz, clamp(p.y / c.w, 0.0, 1.0)); gl_Position = uVP * vec4(vRp, 1.0); }`,
-    `precision highp sampler3D; uniform highp sampler3D uLump; in vec3 vRp, vN, vQ, vG; in vec4 vL; out vec4 outColor;` + LIGHT + `
+        vec3 p = aP.xyz / 256.0; float s; vN = aN.xyz; vQ = churn(p); vRp = place(p, aN.xyz, a, b, c, 1.0 - 0.6 * min(aL.z * 2.0, 1.0), s); vH = hazeAt(vRp); vG = b.rgb * s; vL = vec4(aL.xyz, clamp(p.y / c.w, 0.0, 1.0)); gl_Position = uVP * vec4(vRp, 1.0); }`,
+    `precision highp sampler3D; uniform highp sampler3D uLump; in vec3 vRp, vN, vQ, vG; in vec4 vL, vH; out vec4 outColor;` + LIGHT + `
       void main() {
-        vec4 a = texture(uLump, vQ), b = texture(uLump, vQ * 2.9 + 0.37); float d = length(vRp); vec3 v = -vRp / max(d, 0.001), m = normalize(vN);
-        vec3 n = normalize(m + (a.xyz - 0.502) * 1.25 + (b.xyz - 0.502) * 0.62 + 0.00001); float fold = clamp(0.62 + 0.55 * a.a + 0.22 * b.a, 0.0, 1.15);
+        vec4 a = texture(uLump, vQ), b = texture(uLump, vQ * 2.6 + 0.37); float d = length(vRp); vec3 v = -vRp / max(d, 0.001), m = normalize(vN);
+        vec3 n = normalize(m + (a.xyz - 0.502) * 1.45 + (b.xyz - 0.502) * 0.62 + 0.00001); float fold = clamp(0.56 + 0.62 * a.a + 0.24 * b.a, 0.0, 1.15);
         vec3 c = cloud(n, v, vL.y, vL.x * fold, vL.z, vL.w); float e = 1.0 - max(dot(m, v), 0.0); c *= 1.0 / (1.0 + dot(vG, vec3(0.5))); c += vG * (0.55 + 0.45 * fold + 1.6 * e * e) ;
-        outColor = vec4(finish(air(c, vRp)), 1.0); }`);
-    P2 = SPK.program(WHERE + LIGHT + `layout(location=0) in vec4 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aL; layout(location=3) in vec4 aS; uniform vec3 uRt, uUp; out vec2 vC; out vec3 vRp, vCol; out vec3 vA;
-      void main() { int i = int(aP.w); vec4 a = texelFetch(uDat, ivec2(i, 0), 0), b = texelFetch(uDat, ivec2(i, 1), 0), c = texelFetch(uDat, ivec2(i, 2), 0); gl_Position = vec4(0.0, 0.0, -2.0, 1.0); vC = vec2(0.0); vRp = vCol = vec3(0.0); vA = vec3(0.0); if (a.w <= 0.0) return;
+        outColor = vec4(finish(mix(c, vH.rgb, vH.a)), 1.0); }`);
+    P2 = SPK.program(WHERE + HAZE + LIGHT + `uniform highp usampler2D uPick; uniform vec3 uRt, uUp;
+      float lo(uint w) { return float(int(w << 16) >> 16); } float by(uint w, int s) { return float(int(w << (24 - s)) >> 24) / 127.0; } out vec2 vC; out vec3 vCol, vA;
+      void main() { int id = int(gl_VertexID), k6 = id % 6, u = id / 6; ivec2 at = ivec2((u & 63) * 2, u >> 6); uvec4 e0 = texelFetch(uPick, at, 0); vec4 aS = uintBitsToFloat(texelFetch(uPick, at + ivec2(1, 0), 0));   // (six spots for each puff, fetched from a table: no instances)
+        vec4 aP = vec4(lo(e0.x), float(int(e0.x) >> 16), lo(e0.y), float(int(e0.y) >> 16)), aL = vec4(uvec4(e0.w, e0.w >> 8, e0.w >> 16, e0.w >> 24) & 255u) / 255.0; vec3 aN = vec3(by(e0.z, 0), by(e0.z, 8), by(e0.z, 16));
+        int i = int(aP.w); vec4 a = texelFetch(uDat, ivec2(i, 0), 0), b = texelFetch(uDat, ivec2(i, 1), 0), c = texelFetch(uDat, ivec2(i, 2), 0); gl_Position = vec4(0.0, 0.0, -2.0, 1.0); vC = vec2(0.0); vCol = vec3(0.0); vA = vec3(0.0); if (a.w <= 0.0) return;
         vec3 p = aP.xyz / 256.0; float s, foot = aS.y; vec3 o = place(p, aN.xyz, a, b, c, 1.0 - foot, s); float d = length(o); vec3 v = -o / max(d, 0.001);
         float nv = dot(aN.xyz, v), e = foot > 0.5 ? 1.0 : (1.0 - smoothstep(0.10, 0.46, abs(nv - 0.06))) * (1.0 - aL.z); e *= smoothstep(3.0, 9.0, d) * smoothstep(0.0, 0.3, a.w); if (e < 0.03) return;
-        vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0; float z = aS.z * 6.283; vec2 w = foot > 0.5 ? q * vec2(aS.x, aS.x * 0.34) : mat2(cos(z), sin(z), -sin(z), cos(z)) * q * (aS.x * (0.55 + 0.45 * e));
-        vRp = o + v * (foot > 0.5 ? 0.0 : aS.x * 0.55) + uRt * w.x + uUp * w.y; vC = q; vA = vec3(e, aS.z, foot); vCol = cloud(normalize(aN.xyz + v * 0.25), v, aL.y, aL.x, 0.0, clamp(p.y / c.w, 0.0, 1.0)) + b.rgb * s * 1.9; gl_Position = uVP * vec4(vRp, 1.0); }`,
-    `uniform sampler2D uNz; in vec2 vC; in vec3 vRp, vCol; in vec3 vA; out vec4 outColor;
+        vec2 q = vec2(k6 == 1 || k6 == 2 || k6 == 4 ? 1.0 : -1.0, k6 == 2 || k6 == 4 || k6 == 5 ? 1.0 : -1.0); float z = aS.z * 6.283; vec2 w = foot > 0.5 ? q * vec2(aS.x, aS.x * 0.34) : mat2(cos(z), sin(z), -sin(z), cos(z)) * q * (aS.x * (0.55 + 0.45 * e));
+        vec3 vRp = o + v * (foot > 0.5 ? 0.0 : aS.x * 0.55) + uRt * w.x + uUp * w.y; vC = q; vA = vec3(e, aS.z, foot); vCol = cloud(normalize(aN.xyz + v * 0.25), v, aL.y, aL.x, 0.0, clamp(p.y / c.w, 0.0, 1.0)) + b.rgb * s * 1.9; vec4 hz = hazeAt(vRp); vCol = done(mix(vCol, hz.rgb, hz.a)); gl_Position = uVP * vec4(vRp, 1.0); }`,
+    `uniform sampler2D uNz; in vec2 vC; in vec3 vCol, vA; out vec4 outColor;
       void main() { float r = dot(vC, vC); if (r > 1.0) discard; float n = texture(uNz, vC * (vA.z > 0.5 ? vec2(0.16, 0.05) : vec2(0.11)) + vA.y * vec2(7.3, 3.1) + uTime * 0.0016).r; float k = clamp((1.0 - r) * 1.25 - (n - 0.28) * 1.5 * (0.25 + r), 0.0, 1.0), a = k * k * (3.0 - 2.0 * k) * vA.x * (vA.z > 0.5 ? 0.70 : 0.92);
-        outColor = vec4(finish(air(vCol, vRp)) * a, a); }`);
+        outColor = vec4(vCol * a, a); }`);
   }
 
   /* ---------- making them ---------- */
-  function bake(list) {
-    const sun = SPK.v3.norm(SPK.sky.sun('sunset')), W = list.map(T => weave(T, sun)), nv = W.reduce((n, w) => n + w.n, 0), ni = W.reduce((n, w) => n + w.I.length, 0), A = new ArrayBuffer(nv * 16), S = new Int16Array(A), B = new Int8Array(A), U = new Uint8Array(A), I = new Uint32Array(ni), sp = []; let v = 0, i = 0;
-    slots = W.map((w, s) => {
-      const T = list[s], first = i, seen = new Set(), R = rng(T.seed + 500), base = v;
-      for (let k = 0; k < w.n; k++, v++) {
-        for (let j = 0; j < 3; j++) S[v * 8 + j] = clamp(Math.round(w.P[k * 3 + j] * 256), -32767, 32767); S[v * 8 + 3] = s; for (let j = 0; j < 3; j++) { B[v * 16 + 8 + j] = Math.round(w.Q[k * 6 + j] * 127); U[v * 16 + 12 + j] = Math.round(w.Q[k * 6 + 3 + j] * 255); }
-      }
-      for (let k = 0; k < w.n; k++) { const j = (k * 7919) % w.n, x = w.P[j * 3], y = w.P[j * 3 + 1], z = w.P[j * 3 + 2], cell = Math.floor((x + 200) / 3.4) + 200 * Math.floor((y + 200) / 3.4) + 40000 * Math.floor((z + 200) / 3.4); if (seen.has(cell) || y < 1) continue; seen.add(cell); sp.push([base + j, 2.3 + 2.0 * R(), 0, R()]); }
-      for (let k = 0; k < 15; k++) { const a = k * 2.4, d = T.r * (0.25 + 0.75 * Math.sqrt(k / 15)); sp.push([-1, T.r * (0.62 + 0.30 * R()), 1, R(), Math.cos(a) * d, -1.6 + 2.0 * R(), Math.sin(a) * d, s]); }
-      for (const q of w.I) I[i++] = q + base; return { key: keyOf(T), from: first, to: i, den: T.den || null };
-    });
-    const st = 32, X = new ArrayBuffer(sp.length * st), XS = new Int16Array(X), XB = new Int8Array(X), XU = new Uint8Array(X), XF = new Float32Array(X), src = new Uint8Array(A);
-    sp.forEach((q, k) => { if (q[0] >= 0) XU.set(src.subarray(q[0] * 16, q[0] * 16 + 16), k * st); else { for (let j = 0; j < 3; j++) XS[k * 16 + j] = Math.round(q[4 + j] * 256); XS[k * 16 + 3] = q[7]; XB[k * st + 9] = 40; XU[k * st + 12] = 170; XU[k * st + 13] = 60; } XF[k * 8 + 4] = q[1]; XF[k * 8 + 5] = q[2]; XF[k * 8 + 6] = q[3]; });
-    for (const o of [skin, puffs]) if (o) { gl.deleteVertexArray(o.v); for (const b of o.b) gl.deleteBuffer(b); }
-    const lay = (size, div) => { gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, size, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, size, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, size, 12); if (div) { gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, size, 16); for (let l = 0; l < 4; l++) gl.vertexAttribDivisor(l, 1); } };
-    const mesh = (data, size, idx) => { const v = gl.createVertexArray(), b = [gl.createBuffer()]; gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b[0]); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); lay(size, !idx); if (idx) { b.push(gl.createBuffer()); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); } gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); return { v, b, n: idx ? idx.length : data.byteLength / size }; };
-    skin = mesh(new Uint8Array(A), 16, I); puffs = mesh(new Uint8Array(X), st, null); C.size = { spots: nv, triangles: ni / 3, puffs: sp.length, bytes: A.byteLength + I.byteLength + X.byteLength + LUMP * LUMP * LUMP * 4 * 8 / 7 };
+  let from = 0, to = 0, high = 0, none = null;
+  const lay = size => { gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.SHORT, false, size, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, size, 8); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, size, 12); };
+  const buffer = (kind, data, use) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, use); return b; };
+  const plain = (kind, w, h) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, kind, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, null); return t; };   // (a table of numbers for the programs)
+  /* one tower: its skin, and where its puffs sit */
+  function one(T, s, sun) {
+    const w = weave(T, sun), nv = w.n, A = new ArrayBuffer(nv * 16), S = new Int16Array(A), N = new Int8Array(A), U = new Uint8Array(A), sp = [], seen = new Set(), R = rng(T.seed + 500); let v = 0;
+    for (let k = 0; k < w.n; k++, v++) { for (let j = 0; j < 3; j++) S[v * 8 + j] = clamp(Math.round(w.P[k * 3 + j] * 256), -32767, 32767); S[v * 8 + 3] = s; for (let j = 0; j < 3; j++) { N[v * 16 + 8 + j] = Math.round(w.Q[k * 6 + j] * 127); U[v * 16 + 12 + j] = Math.round(w.Q[k * 6 + 3 + j] * 255); } }
+    const c = 3.8; for (let k = 0; k < w.n; k++) { const j = (k * 7919) % w.n, x = w.P[j * 3], y = w.P[j * 3 + 1], z = w.P[j * 3 + 2], cell = ((x + 99) / c | 0) + 64 * ((y + 9) / c | 0) + 4096 * ((z + 99) / c | 0); if (seen.has(cell) || y < 1) continue; seen.add(cell); sp.push([j, 2.5 + 2.1 * R(), 0, R()]); }
+    for (let k = 0; k < 15; k++) { const a = k * 2.4, d = T.r * (0.25 + 0.75 * Math.sqrt(k / 15)); sp.push([-1, T.r * (0.62 + 0.30 * R()), 1, R(), Math.cos(a) * d, -1.6 + 2.0 * R(), Math.sin(a) * d]); }
+    const X = new ArrayBuffer(sp.length * 32), XS = new Int16Array(X), XB = new Int8Array(X), XU = new Uint8Array(X), XF = new Float32Array(X), src = new Uint8Array(A);
+    sp.forEach((q, k) => { if (q[0] >= 0) XU.set(src.subarray(q[0] * 16, q[0] * 16 + 16), k * 32); else { for (let j = 0; j < 3; j++) XS[k * 16 + j] = Math.round(q[4 + j] * 256); XS[k * 16 + 3] = s; XB[k * 32 + 9] = 40; XU[k * 32 + 12] = 170; XU[k * 32 + 13] = 60; } XF[k * 8 + 4] = q[1]; XF[k * 8 + 5] = q[2]; XF[k * 8 + 6] = q[3]; });
+    return { key: keyOf(T), A, nv, I: w.I, den: T.den || null, n: sp.length, W: new Uint32Array(X), B: XB, F: XF, S: XS, from: 0, to: 0 };
   }
-  C.build = function () {
-    if (ready_) return; const t0 = performance.now(); programs(); const t1 = performance.now(); tex = lumps(); const t2 = performance.now(); bake(TOWERS); C.parts = [t1 - t0, t2 - t1, performance.now() - t2];
-    dat = [0, 1, 2].map(() => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, SLOTS, 3); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindTexture(gl.TEXTURE_2D, null); return t; });
-    gl.activeTexture(gl.TEXTURE0); ready_ = true; C.took = performance.now() - t0;
-  };
+  /* all of them into one row */
+  function join(made) {
+    if (skin) { for (const b of skin.b) gl.deleteBuffer(b); gl.deleteVertexArray(skin.v); for (const t of puffs) gl.deleteTexture(t); }
+    const nv = made.reduce((n, m) => n + m.nv, 0), A = new Uint8Array(nv * 16), I = new Uint32Array(made.reduce((n, m) => n + m.I.length, 0)); let at = 0, i = 0; for (const m of made) { A.set(new Uint8Array(m.A), at * 16); m.from = i; for (const q of m.I) I[i++] = q + at; m.to = i; at += m.nv; m.A = m.I = null; }
+    slots = made; const np = made.reduce((n, m) => n + m.n, 0); high = Math.ceil(np / 64); pick = new Uint32Array(high * 512); size = new Float32Array(pick.buffer);
+    const v = gl.createVertexArray(); gl.bindVertexArray(v); const b = [buffer(gl.ARRAY_BUFFER, A, gl.STATIC_DRAW)]; lay(16); b.push(buffer(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW)); gl.bindVertexArray(null); skin = { v, b };
+    puffs = [0, 1, 2].map(() => plain(gl.RGBA32UI, 128, high)); none = none || gl.createVertexArray(); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.activeTexture(gl.TEXTURE0);
+C.size = { spots: nv, triangles: I.length / 3, puffs: np, bytes: A.byteLength + I.byteLength + pick.byteLength * 3 + LUMP * LUMP * LUMP * 4 * 8 / 7 };
+  }
+  const sunset = () => SPK.v3.norm(SPK.sky.sun('sunset')), bake = list => { const sun = sunset(); join(list.map((T, s) => one(T, s, sun))); };
+  /* the same as build(), in small steps (each well under a tenth of a second) for a chapter's prepare list: prepare: [...SPK.clouds4.steps, ...] */
+  const made_ = []; C.steps = [() => { if (!ready_ && !P1) programs(); }, () => { if (!ready_ && !tex) tex = lumps(); }, ...TOWERS.map((T, s) => () => { if (!ready_ && !made_[s]) made_[s] = one(T, s, sunset()); }), () => {
+    if (ready_) return; join(made_.slice()); made_.length = 0;
+    dat = [0, 1, 2].map(() => plain(gl.RGBA32F, SLOTS, 3));
+    gl.activeTexture(gl.TEXTURE0); ready_ = true; }];
+  C.build = function () { if (ready_) return; const t0 = performance.now(); C.parts = C.steps.map(f => { const t = performance.now(); f(); return performance.now() - t; }); C.took = performance.now() - t0; };
   /* which towers stand there now. Any of TOWERS, or copies of them at other places; a tower of another shape (r, h, seed, hollow) has to be made first, which takes a moment: only behind the curtain */
   C.set = function (list) {
     if (!ready_) C.build(); list = (list || TOWERS).slice(0, SLOTS); const fit = () => { const used = new Set(); return list.every(T => { const k = keyOf(T), s = slots.findIndex((q, i) => q.key === k && !used.has(i)); if (s < 0) return false; used.add(s); T.slot = s; T.den = slots[s].den; return true; }); };
     if (!fit()) { bake(list); fit(); } C.list = list;
   };
-  C.clear = function () { C.list = []; any = false; };
+  C.clear = function () { C.list = []; any = false; count = 0; };
 
   /* ---------- once a picture ---------- */
+  /* the soft puffs are only wanted along the outline as it is seen from here: they are picked out by hand, so that the chip has little to do. Far away every second one will do, a little larger */
+  function choose(s, x, y, z, step) {
+    const N = s.B, P = s.S, F = s.F, W = s.W; for (let i = 0; i < s.n; i++) {
+      const o = i * 8, foot = F[o + 5] > 0.5; if (!foot) { if (step > 1 && i % 2) continue; const b = i * 32 + 8, p = i * 16, a = x - P[p] / 256, e = y - P[p + 1] / 256, f = z - P[p + 2] / 256, d = N[b] * a + N[b + 1] * e + N[b + 2] * f, l = 127 * 127 * (a * a + e * e + f * f); if (d > 0 ? d * d > 0.27 * l : d * d > 0.16 * l) continue; }
+      const q = count * 8; for (let j = 0; j < 7; j++) pick[q + j] = W[o + j]; if (step > 1 && !foot) size[q + 4] = F[o + 4] * 1.25; count++;
+    }
+  }
   C.ready = function () {
-    any = false; if (!ready_ || !C.shown || !C.list.length || !(C.k > 0)) return; D.fill(0); frustumPlanes(SPK.vp, planes); const c = SPK.cam; from = 1e9; to = 0;
+    any = false; count = 0; if (!ready_ || !C.shown || !C.list.length || !(C.k > 0)) return; D.fill(0); frustumPlanes(SPK.vp, planes); const c = SPK.cam; from = 1e9; to = 0;
     for (const T of C.list) {
-      const s = T.slot, x = T.at[0] - c[0], y = T.at[1] - c[1], z = T.at[2] - c[2], w = T.r * 1.6; if (!boxInFrustum(planes, x - w, y - 7, z - w, x + w, y + T.h * 1.08, z + w)) continue;
-      any = true; from = Math.min(from, slots[s].from); to = Math.max(to, slots[s].to); let o = s * 4; D[o] = T.at[0]; D[o + 1] = T.at[1]; D[o + 2] = T.at[2]; D[o + 3] = C.k; o += SLOTS * 4; const g = T.glow, q = g ? T.glowK === undefined ? 1 : T.glowK : 0; if (q > 0) { D[o] = g[0] * q; D[o + 1] = g[1] * q; D[o + 2] = g[2] * q; } D[o + 3] = T.shake || 0;
+      const s = T.slot, m = slots[s], x = T.at[0] - c[0], y = T.at[1] - c[1], z = T.at[2] - c[2], w = T.r * 1.6; if (!boxInFrustum(planes, x - w, y - 9, z - w, x + w, y + T.h * 1.08, z + w)) continue;
+      any = true; from = Math.min(from, m.from); to = Math.max(to, m.to); choose(m, -x, -y, -z, x * x + z * z < 8100 ? 1 : 2); let o = s * 4; D[o] = T.at[0]; D[o + 1] = T.at[1]; D[o + 2] = T.at[2]; D[o + 3] = C.k; o += SLOTS * 4; const g = T.glow, q = g ? T.glowK === undefined ? 1 : T.glowK : 0; if (q > 0) { D[o] = g[0] * q; D[o + 1] = g[1] * q; D[o + 2] = g[2] * q; } D[o + 3] = T.shake || 0;
       o += SLOTS * 4; const a = T.glowAt || T.at; D[o] = a[0] - T.at[0]; D[o + 1] = a[1] - T.at[1]; D[o + 2] = a[2] - T.at[2]; D[o + 3] = T.h;
     }
     if (!any) return; turn = (turn + 1) % 3; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dat[turn]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SLOTS, 3, gl.RGBA, gl.FLOAT, D); gl.activeTexture(gl.TEXTURE0);
+    if (count) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, puffs[turn]); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, Math.ceil(count / 64), gl.RGBA_INTEGER, gl.UNSIGNED_INT, pick); gl.activeTexture(gl.TEXTURE0); }
   };
   function begin(P) { SPK.use(P); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, tex); gl.uniform1i(P.u('uLump'), 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dat[turn]); gl.uniform1i(P.u('uDat'), 2); gl.activeTexture(gl.TEXTURE0); }
   C.draw = function () { if (!any || SPK.pass === 'shadow') return; begin(P1); gl.bindVertexArray(skin.v); gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_INT, from * 4); gl.bindVertexArray(null); };
   C.haze = function () {
-    if (!any) return; const m = SPK.vp, a = Math.hypot(m[0], m[4], m[8]) || 1, b = Math.hypot(m[1], m[5], m[9]) || 1; begin(P2); SPK.bindNoise(P2, 4); gl.uniform3f(P2.u('uRt'), m[0] / a, m[4] / a, m[8] / a); gl.uniform3f(P2.u('uUp'), m[1] / b, m[5] / b, m[9] / b);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.bindVertexArray(puffs.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, puffs.n); gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND);
+    if (!any || !count) return; const m = SPK.vp, a = Math.hypot(m[0], m[4], m[8]) || 1, b = Math.hypot(m[1], m[5], m[9]) || 1; begin(P2); SPK.bindNoise(P2, 4); gl.uniform3f(P2.u('uRt'), m[0] / a, m[4] / a, m[8] / a); gl.uniform3f(P2.u('uUp'), m[1] / b, m[5] / b, m[9] / b);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, puffs[turn]); gl.uniform1i(P2.u('uPick'), 3); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(none); gl.drawArrays(gl.TRIANGLES, 0, count * 6); gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND);
   };
 
   /* ---------- for whoever flies there: simple round shapes, from the same numbers ---------- */
@@ -427,12 +451,12 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
 
   /* a scarf round your neck. (Whoever wears one of its own gets it back) */
   let own; const tie = c => { if (own === undefined) own = SPK.me.ribbon || null; SPK.me.ribbon = c; }, untie = () => { if (own !== undefined) { SPK.me.ribbon = own; own = undefined; } };
-  const steady = [0, 0, 0], look0 = fly.look; let view = null;   // (view: an act looks at things in its own way: view(camera, aspect))
-  fly.look = function (dt, a) { const c = look0(dt, a); return view && S.mode === 'fly' ? view(c, a || 1.44, dt) || c : c; };
+  const OUT = [0, 0, 0], steady = [0, 0, 0], look0 = fly.look; let view = null;   // (view: an act looks at things in its own way: view(camera, aspect))
+  fly.look = function (dt, a) { const c = look0(dt, a); const q = SPK.story.which === 4 && sky(); if (q && q.k > 0.2 && q.built && q.push && S.mode === 'fly' && !view && q.push(c.pos[0], c.pos[1], c.pos[2], 3, OUT)) { T.eye = ease(T.eye || 0, 1, 9, dt); T.eo[0] = OUT[0]; T.eo[2] = OUT[2]; } else T.eye = ease(T.eye || 0, 0, 3, dt); if (T.eye > 0.01 && !view) { c.pos[0] += T.eo[0] * T.eye; c.pos[2] += T.eo[2] * T.eye; } return view && S.mode === 'fly' ? view(c, a || 1.44, dt) || c : c; };
 
   /* ================================================= act 1: in disguise ================================================= */
   /* one row flies high towards the evening sun, the other one low over the glittering water */
-  const WAYS = [M.pave([[30, 66, -4], [28, 82, 44], [14, 95, 104], [-20, 99, 160], [-66, 97, 176], [-104, 94, 132], [-98, 90, 70], [-50, 82, 20]]), M.pave([[24, 52, 60], [44, 47, 118], [70, 45, 176], [116, 47, 200], [148, 50, 160], [140, 52, 104], [80, 54, 24]])];
+  const WAYS = [M.pave([[30, 66, -4], [28, 82, 44], [14, 95, 104], [-20, 99, 160], [-66, 97, 176], [-104, 94, 132], [-98, 90, 70], [-50, 82, 20]]), M.pave([[24, 52, 60], [44, 47, 118], [70, 45, 176], [112, 47, 214], [162, 48, 204], [186, 48, 150], [178, 50, 92], [140, 54, 40], [70, 56, 18]])];
   const UP = 13, SIDE = 14;
   /* what is ordered when: [second, sign, where the row is then: sideways, up] */
   const ORDERS = [[[[3.6, 'up', 0, UP], [7.4, 'down', 0, -5], [11.6, 'left', -SIDE, 0], [13.6, 'right', SIDE, 0], [17.4, 'roll', 0, 0]], [[3.2, 'up', 0, UP], [5.4, 'down', 0, -7], [7.8, '', 0, -7], [9.6, 'left', -SIDE, 0], [11.0, 'right', SIDE, 0], [13.2, 'up', 0, UP], [15.4, 'roll', 0, 0], [17.4, 'down', 0, -6]]],
@@ -440,7 +464,7 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
   const row = { id: 'row' }; let W = null;
   function newRow(side) {
     const w = W; w.side = side; w.t = 0; w.i = -1; w.o = [0, 0]; w.g = [0, 0]; w.slip = 0; w.fell = 0; w.sleep = 0; w.woke = false; w.owe = 0; w.again = 0; w.said = {}; w.ring = 0; F.way = WAYS[side]; F.s = 0; F.fresh = true; F.v = 16; run(0.001, 16);
-    if (w.a) SPK.army.remove(w.a); w.dance = { at: [F.x, F.y, F.z], yaw: F.yaw, pitch: 0, form: 'vee', side: 0, spread: 1, turn: 0, hole: 12, k: side ? 1 : 0, ahead: 7, fan: -1, part: kit.mate ? 8 : 3, beat: 0, clock: 0, gap: -1, gates: [], moves: slots() }; w.a = SPK.army.add({ n: 14, side, at: [F.x, F.y, F.z], r: 20, mood: 'dance', dance: w.dance }); w.a.dance = w.dance; w.lead = side ? w.thud : w.bram; w.bram.d.shown = !side; w.thud.d.shown = !!side; w.ox = w.sx = kit.mate ? (two.host ? -7 : 7) : 0; w.oy = 0; R.sd = w.ox; R.up = 0; if (side) SPK.army.snap && SPK.army.snap(w.a); view = rowView; tie(side ? 'blue' : 'red'); if (!side) w.oy = -7;
+    if (w.a) SPK.army.remove(w.a); w.dance = { at: [F.x, F.y, F.z], yaw: F.yaw, pitch: 0, form: 'vee', side: 0, spread: 1, turn: 0, hole: 12, k: side ? 1 : 0, ahead: 5, fan: -1.7, part: kit.mate ? 7 : 2, beat: 0, clock: 0, gap: -1, gates: [], moves: slots() }; w.a = SPK.army.add({ n: 14, side, at: [F.x, F.y, F.z], r: 20, mood: 'dance', dance: w.dance }); w.a.dance = w.dance; w.lead = side ? w.thud : w.bram; w.bram.d.shown = !side; w.thud.d.shown = !!side; w.ox = w.sx = kit.mate ? (two.host ? -7 : 7) : 0; w.oy = 0; R.sd = w.ox; R.up = 0; if (side) SPK.army.snap && SPK.army.snap(w.a); view = rowView; tie(side ? 'blue' : 'red'); if (!side) w.oy = -7;
     fx.burst('poof', [S.x, S.y + 2, S.z], { size: 1.2, n: 9, color: side ? BLUE : RED }); dr().play('tie', 1);
   }
   const slots = () => [0, 1, 2, 3, 4, 5].map(() => ({ kind: '', at: -99, dur: 0.85, wave: 0.6, share: 1, amp: 1 }));
@@ -452,7 +476,7 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
   row.heard = w => { if (!W || two.host || !Array.isArray(w) || !w.every(num) || W.st !== 'fly') return; if (w[0] > W.side && w[1] === 0) { change(true); return; } if (w[0] === W.side && w[1] === 0) { const e = w[2] - W.t; if (Math.abs(e) > 0.15 && Math.abs(e) < 4 && !W.again) W.t += clamp(e, -0.004, 0.02); } };
   const once = (k, who, text, secs) => { if (!W.said[k]) { W.said[k] = 1; M.say(who, text, secs || 2.4); return true; } return false; };
   row.step = function (dt) {
-    M.chat(dt); const w = W; if (!w || w.st !== 'fly') return; w.t += dt; buttons(); const t = w.t, side = w.side, brave = kit.brave, list = ORDERS[side][brave ? 1 : 0], g = w.lead, d = w.dance; run(dt, side ? 17 : 16);
+    M.chat(dt); sg(); const w = W; if (!w || w.st !== 'fly') return; w.t += dt; buttons(); const t = w.t, side = w.side, brave = kit.brave, list = ORDERS[side][brave ? 1 : 0], g = w.lead, d = w.dance; run(dt, side ? 17 : 16);
     /* the orders. (In the red row the sign and the word come first; Thud does it, and says it afterwards) */
     const n = list[w.i + 1]; if (n && t >= n[0]) { w.i++; w.at = t; w.kind = n[1]; if (n[1]) { w.g = [n[2], n[3]]; w.want = n[1] === 'roll' ? 2.6 : 0; if (n[1] === 'roll') { g.spin = 0.001; wave(d, 'roll', S.t + 0.35, 1.2); } if (!side) { sound.play('grunt', { n: 0, at: g.at }); if (n[1] === 'right' && !brave) M.say('Bramble', 'The OTHER left!', 1.8, true); else M.say('Bramble', { up: 'UP!', down: 'DOWN!', left: 'LEFT!', right: 'RIGHT!', roll: 'ROLL!' }[n[1]], 1.2, true); } else w.owe = 1.2; } else { g.up += 0; w.trick = 0.7; M.say('Bramble', 'Up! ... Ha! Not yet.', 2, true); } }
     if (w.owe > 0 && (w.owe -= dt) <= 0) M.say('Thud', { up: 'Up.', down: 'Down.', left: 'Left.', right: 'Right.', roll: 'And roll.' }[w.kind], 1.4);
@@ -490,22 +514,22 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
   }
   /* both rows meet head on. "One of us!" "No, one of us!" And then the two of them see each other */
   function clash() {
-    const w = W; if (w.st !== 'fly') return; w.st = 'film'; point(''); S.whirl = 0; S.aim = null; const b = w.bram, h = w.thud, pal = M.pal, y = F.yaw; F.y = Math.max(F.y, 62); b.d.shown = h.d.shown = true; let bonk = false, horn = false; w.a.gasp = 0;
-    const da = w.dance; da.fan = 1; da.ahead = 0; da.part = 0; const db = Object.assign({}, da, { at: da.at.slice(), moves: slots(), k: 1 }); w.b = SPK.army.add({ n: 14, side: 0, at: da.at.slice(), r: 20, mood: 'dance', dance: db }); w.b.dance = db;
+    const w = W; if (w.st !== 'fly') return; w.st = 'film'; point(''); S.whirl = 0; S.aim = null; const b = w.bram, h = w.thud, pal = M.pal; b.d.shown = h.d.shown = true; let bonk = false, horn = false; w.a.gasp = 0; { const q = SPK.sky.sun('sunset'), l = hyp(q[0], q[2]) || 1; F.x = 60; F.y = 76; F.z = 150; F.yaw = Math.atan2(-q[2] / l, q[0] / l); F.turn = 0; }
+    const da = w.dance; da.fan = 1.4; da.ahead = 0; da.part = 0; const db = Object.assign({}, da, { at: da.at.slice(), moves: slots(), k: 1 }); w.b = SPK.army.add({ n: 14, side: 0, at: da.at.slice(), r: 20, mood: 'dance', dance: db }); w.b.dance = db;
     const set = (t, dt, gap) => { const f = 22; at(0, 4, f + gap / 2 + 6, P); db.at[0] = P[0]; db.at[1] = P[1]; db.at[2] = P[2]; db.yaw = F.yaw + PI; at(0, 4, f - gap / 2 - 6, P); da.at[0] = P[0]; da.at[1] = P[1]; da.at[2] = P[2]; da.yaw = F.yaw; da.clock = db.clock = S.t; da.beat = db.beat = S.t / 0.433 % 1;
       for (const [g, s] of [[b, 1], [h, -1]]) { at(s * 0.6, 4, f + s * gap / 2, Q); M.hover(g.p, Q[0], Q[1], Q[2], s > 0 ? F.yaw + PI : F.yaw, dt, t < 0.05 ? 0 : 6); g.p.jaw = M.lips(g, g.name, dt); put(g.d, g.p, g.size); g.d.pose.mood = g.mood; g.d.pose.moodK = 1; } };
-    const nose_ = () => [(b.p.x + h.p.x) / 2, (b.p.y + h.p.y) / 2 + 2.6, (b.p.z + h.p.z) / 2], beside = (r, up, a) => { const n = nose_(), f = Math.max(1, Math.pow(1.35 / a, 0.8)); return { pos: [n[0] + Math.cos(y) * r * f, n[1] + up, n[2] - Math.sin(y) * r * f], at: n, fov: 46, roll: 0 }; };
+    const nose_ = () => [(b.p.x + h.p.x) / 2, (b.p.y + h.p.y) / 2 + 2.6, (b.p.z + h.p.z) / 2], beside = (r, up, a) => { const c = M.against(nose_(), r * Math.max(1, Math.pow(1.35 / a, 0.8)), up); c.fov = 46; return c; }, you = (dt, sd) => { hang(0, 0, 22, F.yaw, 0); const q = SPK.sky.sun('sunset'), l = hyp(q[0], q[2]) || 1; S.x += q[0] / l * 15; S.z += q[2] / l * 15; S.y += sd; S.yaw = Math.atan2(q[0], q[2]); };
     tie([0.55, 0.12, 0.85]); b.mood = h.mood = 'cross';
     M.film([
-      { secs: 4.7, lamp: 4, free: [5, 6, 0], start() { set(0, 0.001, 46); }, step(t, dt) { set(t, dt, 46 - 18 * sst(0, 1.6, t)); hang(0, 2, 22, F.yaw + PI / 2 * (t < 2.4 ? -1 : 1), dt); M.feel('surprised'); if (pal) pal.d.shown = false; }, say: [[0.3, 'Bramble', 'Hey! You are one of US!'], [2.5, 'Thud', 'No! He is one of US!'.replace('He is', 'You are')]], cam: (t, u, a) => { const n = nose_(), f = Math.max(1, Math.pow(1.35 / a, 0.8)), k = 34 - 6 * u; return { pos: [n[0] - Math.cos(y) * k * f + Math.sin(y) * 6, n[1] + 7 - 4 * u, n[2] + Math.sin(y) * k * f + Math.cos(y) * 6], at: [n[0], n[1] + 0.5, n[2]], fov: 50, roll: 0 }; } },
-      { secs: 6.0, lamp: 4, free: [6, 9, 20], start() { set(0, 0.001, 24); }, step(t, dt) { const g = t < 1 ? 24 - 14.5 * sst(0, 0.9, t) : 9.5 + 3 * sst(1, 1.6, t); set(t, dt, g); hang(-9, -3, 30, F.yaw, dt); if (t > 0.85 && !bonk) { bonk = true; const n = nose_(); dr().play('bonk', 1); sound.play('mask', { n: 2, at: n }); fx.burst('star', n, { size: 1.3, n: 9 }); fly.cam.shake = 0.5; } b.mood = h.mood = t < 1 ? 'cross' : t < 3.2 ? 'surprised' : 'happy'; M.feel('happy'); }, say: [[1.1, 'Bramble', 'Thud? YOU?'], [2.6, 'Thud', 'Bramble! YOU!'], [4.2, 'Thud', 'Which side am I on?']], cam: (t, u, a) => beside(17 - 2 * u, 0.6, a) },
-      { secs: 2.6, lamp: 4, free: [6, 9, 20], step(t, dt) { set(t, dt, 12.5 + 16 * sst(0.8, 2.4, t)); hang(-9, -3, 30, F.yaw, dt); if (!horn) { horn = true; sound.play('horn', { at: nose_() }); } b.p.look = h.p.look = 0.2 * Math.sin(t * 9); }, say: [[0.5, 'Red Captain', 'Back in line! ALL of you!']], cam: (t, u, a) => beside(19 + 9 * u, 2 + 3 * u, a) },
+      { secs: 4.7, lamp: 4, free: [5, 6, 0], start() { set(0, 0.001, 46); }, step(t, dt) { set(t, dt, 46 - 18 * sst(0, 1.6, t)); you(dt, 3.5); S.aimYaw = ease(S.aimYaw, t < 0.6 ? 0 : t < 2.4 ? 0.9 : -0.9, 7, dt); M.feel('surprised'); if (pal) pal.d.shown = false; }, say: [[0.3, 'Bramble', 'Hey! You are one of US!'], [2.5, 'Thud', 'No! He is one of US!'.replace('He is', 'You are')]], cam: (t, u, a) => beside(52 - 12 * u, 3.5, a) },
+      { secs: 6.0, lamp: 4, free: [6, 9, 20], start() { set(0, 0.001, 24); }, step(t, dt) { const g = t < 1 ? 24 - 14.5 * sst(0, 0.9, t) : 9.5 + 3 * sst(1, 1.6, t); set(t, dt, g); you(dt, 7); S.aimYaw = 0; if (t > 0.85 && !bonk) { bonk = true; const n = nose_(); dr().play('bonk', 1); sound.play('mask', { n: 2, at: n }); fx.burst('star', n, { size: 1.3, n: 9 }); fly.cam.shake = 0.5; } b.mood = h.mood = t < 1 ? 'cross' : t < 3.2 ? 'surprised' : 'happy'; M.feel('happy'); }, say: [[1.1, 'Bramble', 'Thud? YOU?'], [2.6, 'Thud', 'Bramble! YOU!'], [4.2, 'Thud', 'Which side am I on?']], cam: (t, u, a) => beside(19 - 2.5 * u, 0.8, a) },
+      { secs: 2.6, lamp: 4, free: [6, 9, 20], step(t, dt) { set(t, dt, 12.5 + 16 * sst(0.8, 2.4, t)); you(dt, 7); if (!horn) { horn = true; sound.play('horn', { at: nose_() }); } b.p.look = h.p.look = 0.2 * Math.sin(t * 9); }, say: [[0.5, 'Red Captain', 'Back in line! ALL of you!']], cam: (t, u, a) => beside(19 + 16 * u, 1 + 3 * u, a) },
     ], () => { M.feel(); if (pal) { pal.d.shown = true; pal.near = 1; } S.mode = 'fly'; if (acts.now === row) kit.actDone(); });
   }
 
   /* ================================================= new tricks of the two captains ================================================= */
-  const T = { gates: null, passed: 0, near: 0, n: 0, masks: [], shuffle: null, k: 0, tower: 0, dir: 1, meets: 0, seek: null, early: 0, boo: 0, told: {} };
-  X.stop = function () { T.gates = null; T.n = T.passed = 0; T.masks = []; T.shuffle = null; T.k = 0; T.meets = 0; T.seek = null; T.early = T.boo = 0; T.told = {}; view = null; untie(); const c = sky(); if (c) { c.k = 0; c.clear(); } S.whirl = 0; if (SPK.drums4 && SPK.drums4.stop) SPK.drums4.stop(); };
+  const T = { eye: 0, eo: [0, 0, 0], gates: null, passed: 0, near: 0, n: 0, masks: [], shuffle: null, k: 0, tower: 0, dir: 1, meets: 0, seek: null, early: 0, boo: 0, told: {} };
+  X.stop = function () { X.quiet = false; T.gates = null; T.n = T.passed = 0; T.masks = []; T.shuffle = null; T.k = 0; T.meets = 0; T.seek = null; T.early = T.boo = 0; T.told = {}; view = null; untie(); const c = sky(); if (c) { c.k = 0; c.clear(); } S.whirl = 0; if (SPK.drums4 && SPK.drums4.stop) SPK.drums4.stop(); };
   const told = (k, who, text, secs, now) => { if (!T.told[k]) { T.told[k] = 1; M.say(who, text, secs || 2.6, now); } }, pal = () => (M.pal ? M.pal.name : null);
 
   /* the red one, first strap: his army makes gates to fly through, along the way of the chase. Each one throws you forwards */
@@ -514,7 +538,7 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
     const a = M.armies[0]; if (a) { a.dance = { at: l[0].at.slice(), yaw: l[0].yaw, pitch: 0, form: 'gate', side: 0, spread: 1, turn: 0, hole: 20, k: 0, beat: 0, clock: 0, gap: -1, gates: l, moves: slots() }; a.mood = 'dance'; }
   }
   X.crowd = function (t, dt) {
-    const a = M.armies[0], b = M.armies[1], c = sky(); if (c) { const want = M.caps[1] && !M.caps[1].off && (M.aimed === M.caps[1] || kit.mate) && (M.caps[0].off || kit.mate) ? 1 : 0; if (want && !T.set && c.built) { T.set = 1; c.set(c.TOWERS); } T.k = clamp(T.k + (want ? dt : -dt) / 4, 0, 1); c.k = T.k; }
+    sg(); const a = M.armies[0], b = M.armies[1], c = sky(); if (c) { const want = M.caps[1] && !M.caps[1].off && (M.aimed === M.caps[1] || kit.mate) && (M.caps[0].off || kit.mate) ? 1 : 0; if (want && !T.set && c.built) { T.set = 1; c.set(c.TOWERS); } T.k = clamp(T.k + (want ? dt : -dt) / 4, 0, 1); c.k = T.k; if (T.k > 0.3 && c.built && c.push && S.mode === 'fly' && !(T.seek && t === M.caps[1] && hyp(S.x - T.seek.h.at[0], S.z - T.seek.h.at[2]) < T.seek.h.o.r + 26) && c.push(S.x, S.y + 1.5, S.z, 5, OUT)) { const e = 1 - Math.exp(-5 * dt), l = hyp(OUT[0], OUT[2]) || 1, off = turnTo(S.yaw, Math.atan2(-OUT[0], -OUT[2])); S.x += OUT[0] * e; S.z += OUT[2] * e; if (Math.abs(off) > 1.2) S.turn -= Math.sign(off) * 2.4 * dt * Math.min(1, l / 4); if ((T.puff = (T.puff || 0) - dt) < 0) { T.puff = 0.14; fx.burst('steam', [S.x - OUT[0] / l * 5, S.y + 1.5, S.z - OUT[2] / l * 5], { size: 2.2, n: 3 }); if (!T.soft) { T.soft = 1; sound.play('gust', { loud: 0.5 }); } } } }   // (a cloud is soft, but one slides round it)
     if (t && t.i === 1 && (t.how === 'cloud' || t.how === 'boo' || t.how === 'seek') && a && b) { M.armies.forEach((o, i) => { o.mood = 'circle'; o.still = t; o.r = 78; o.fire = 0; o.at[0] = 50; o.at[1] = 138 + i * 12; o.at[2] = 135; }); return true; }   // (they wheel high above the towers: here one shall hear a giggle)
     if (!T.gates || !a) return false; const r = M.caps[0]; if (!t || t !== r || r.off || r.n > 0 || r.how === 'hide') { T.gates = null; a.mood = 'rush'; a.still = null; return false; }
     const d = a.dance; d.k = Math.min(1, d.k + dt / 1.6); d.clock = S.t; d.beat = S.t / 0.433 % 1; let next = null; for (const g of T.gates) { g.turn += dt * (kit.brave ? 1.1 : 0.35) * (g.i % 2 ? -1 : 1); g.open = kit.brave ? 1.05 + 0.28 * Math.sin(S.t * 1.9 + g.i * 2) : 1.15; const fx_ = -Math.sin(g.yaw), fz = -Math.cos(g.yaw), dx = S.x - g.at[0], dy = S.y + 1.5 - g.at[1], dz = S.z - g.at[2], ahead = dx * fx_ + dz * fz, off = hyp(dx * fz - dz * fx_, dy); if (!g.done && ahead > 0 && ahead < 9 && g.was <= 0) { g.done = 1; if (off < 12.5 * g.open) { T.passed++; dr().play('gate' + Math.min(5, T.passed - 1), 1); sound.play('gust', { loud: 0.7 }); fx.burst('star', [S.x, S.y + 2, S.z], { size: 1.3, n: 9 }); S.speed = Math.min(34, S.speed + 11); fly.cam.shake = Math.max(fly.cam.shake, 0.25); T.rush = 1.2; } else if (kit.brave) { S.speed *= 0.6; dr().play('slip', 0.6); } } if (!g.done && ahead >= 9) g.done = 2; g.was = ahead; if (!g.done && !next) next = g; }
@@ -537,10 +561,13 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
 
   /* the blue one, second strap: round and round a tower of cloud. Whoever flies after him never gets him; whoever turns round (or bursts right through) runs into him */
   const towers = () => (sky() ? sky().TOWERS : []);
-  function cloudy(c, i) { const l = towers(); if (!l.length) return false; let b = 0, bd = 1e9; l.forEach((o, k) => { if (k === i || o.hollow) return; const d = hyp(o.at[0] - c.p.x, o.at[2] - c.p.z); if (d < bd) { bd = d; b = k; } }); T.tower = b; c.how = 'cloud'; c.t = 0; T.angle = Math.atan2(c.p.x - l[b].at[0], c.p.z - l[b].at[2]); T.dir = 0; T.close = 0; return true; }
+  function cloudy(c, i) { const l = towers(); if (!l.length) return false; let b = 0, bd = 1e9; l.forEach((o, k) => { if (k === i || o.hollow) return; const d = hyp(o.at[0] - c.p.x, o.at[2] - c.p.z); if (d < bd) { bd = d; b = k; } }); T.tower = b; c.how = 'cloud'; c.t = 0; T.angle = Math.atan2(c.p.x - l[b].at[0], c.p.z - l[b].at[2]); T.dir = 0; T.close = 0; T.there = false; T.stop = undefined; return true; }
   /* the third: now YOU hide */
   function hideout() { const o = towers().find(t => t.hollow); if (!o) return null; const y = o.hollow.yaw, r = o.r * 0.62; return { o, yaw: y, at: [o.at[0] - Math.sin(y) * r, o.at[1] + o.hollow.y - 1, o.at[2] - Math.cos(y) * r] }; }
 
+  /* three lost sparks: on the rock where two friends once sat, behind a tower of cloud, high in the middle of the wheel of dragons. (Brave: at the foot of that rock, on top of the highest cloud, low over the water by the island) */
+  X.start = function () { const l = towers(), free = () => kit.phase_ === 'chase' && !acts.now && S.mode === 'fly', cloud = () => free() && T.k > 0.6, k = M.ROCK, g = (x, z, up) => [x, Math.max(kit.ground(x, z), fly.sea) + up, z]; let far = l[0], top = l[0]; for (const o of l) { if (!o.hollow && o.at[0] < far.at[0]) far = o; if (o.at[1] + o.h > top.at[1] + top.h) top = o; } if (!far) return;
+    kit.sparks(kit.brave ? [{ at: g(k[0] + 13, k[1] + 9, 3.5), when: free }, { at: [top.at[0], top.at[1] + top.h + 5, top.at[2]], r: 7, when: cloud }, { at: g(-8, 30, 4), when: free }] : [{ at: g(k[0], k[1], 4), r: 6, when: free }, { at: [far.at[0] - far.r - 9, far.at[1] + far.h * 0.5, far.at[2]], r: 7, when: cloud }, { at: [-40, 128, 78], r: 7, when: free }]); };
   X.trick = function (c) {
     if (c.i === 0 && c.n === 2) { five(c); return true; } if (c.i === 1 && c.n === 1 && towers().length) { c.after = 1; return false; } if (c.i === 1 && c.n === 2) { const h = hideout(); if (!h) return false; c.how = 'seek'; c.t = 0; T.seek = { h, st: 'go', t: 0, u: 0, early: 0 }; const b = h.at, y = h.yaw; c.hold = [b[0] - Math.sin(y) * 70 + Math.cos(y) * 40, b[1] + 8, b[2] - Math.cos(y) * 70 - Math.sin(y) * 40]; return true; } return false;
   };
@@ -557,9 +584,9 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
     if (c.how === 'cloud') {
       const o = towers()[T.tower]; if (!o) { c.how = 'run'; return false; } const r = o.r + 9, y = clamp(q.y + 2, o.at[1] + 14, o.at[1] + o.h * 0.7), b = Math.atan2(q.x - o.at[0], q.z - o.at[2]), dq = hyp(q.x - o.at[0], q.z - o.at[2]), near = dq < r + 30; c.hide = ease(c.hide, 0, 3, dt); c.safe = Math.max(c.safe, c.easy > 0.75 ? 0 : 0.7);
       let sw = turnTo(T.last === undefined ? b : T.last, b) / Math.max(dt, 0.001); T.last = b; T.swing = ease(T.swing || 0, clamp(sw, -2, 2), 3, dt); if (!T.dir) { T.dir = 1; if (Math.abs(T.swing) > 0.12) T.dir = Math.sign(T.swing); } if (kit.brave && near) { T.turned = Math.sign(T.swing) !== T.dir && Math.abs(T.swing) > 0.15 ? (T.turned || 0) + dt : 0; if (T.turned > 2.1) { T.dir = -T.dir; T.turned = 0; dr().play('giggle', 0.6); } }
-      const side = near ? T.dir * (2.35 - 0.9 * c.easy) : PI * 0.62, want = b + side, step = clamp(turnTo(T.angle, want), -1, 1), most = (near ? 24 : 15) * (1 - 0.45 * c.easy) / r; T.angle += (near && Math.sign(step) !== T.dir && Math.abs(step) > 0.35 ? T.dir * 0.4 : clamp(step * 2, -1, 1)) * most * dt; const tired = c.t > (kit.brave ? 26 : 11); if (tired) T.angle = T.stop === undefined ? (T.stop = T.angle) : T.stop; else T.stop = undefined; const f = T.angle + (tired ? 0 : T.dir * 0.35); steer(p, o.at[0] + Math.sin(f) * r, y + 3 * Math.sin(c.t), o.at[2] + Math.cos(f) * r, 25, 3.2, dt); p.look = clamp(turnTo(p.yaw, M.bearing(p, q)), -1.3, 1.3) * 0.7;
-      if (o) { o.glow = BLUE; o.glowAt = c.at; o.glowK = 0.9; } if (c.t > 1 && gap < 60) told('hee', K.mask, 'Hee hee! Round and round!', 2.4); if (c.t > 6.5) told('other', pal(), 'Fly round the OTHER way!', 2.6); T.close = gap < 17 ? (T.close || 0) + dt : 0;
-      if (gap < 13 || T.close > 0.35 || (c.t > 34 && gap < 45)) { T.meets++; if (o) o.glowK = 0; c.how = 'boo'; c.t = 0; c.hold = [p.x, p.y, p.z]; dr().play('bonk', 1); fx.burst('star', c.at, { size: 1.6, n: 12 }); fx.burst('steam', c.at, { size: 3, n: 8 }); fly.cam.shake = Math.max(fly.cam.shake, 0.6); if (hyp(S.x - p.x, S.z - p.z) < 30) S.speed = 5; M.say(K.mask, T.meets > 1 || !kit.brave ? 'Oh! Where did YOU come from?' : 'Oops! Again! Again!', 2.4, true); }
+      const side = near ? T.dir * (2.35 - 0.9 * c.easy) : PI * 0.62, want = b + side, step = clamp(turnTo(T.angle, want), -1, 1), most = (near ? 24 : 15) * (1 - 0.45 * c.easy) / r; T.angle += (near && Math.sign(step) !== T.dir && Math.abs(step) > 0.35 ? T.dir * 0.4 : clamp(step * 2, -1, 1)) * most * dt; const tired = c.t > (kit.brave ? 26 : 11); if (tired) T.angle = T.stop === undefined ? (T.stop = T.angle) : T.stop; else T.stop = undefined; const f = T.angle + (tired ? 0 : T.dir * 0.35); steer(p, o.at[0] + Math.sin(f) * r, y + 3 * Math.sin(c.t), o.at[2] + Math.cos(f) * r, T.there ? 25 : 34, 3.2, dt); p.look = clamp(turnTo(p.yaw, M.bearing(p, q)), -1.3, 1.3) * 0.7;
+      if (o) { o.glow = BLUE; o.glowAt = c.at; o.glowK = 0.9; } if (c.t > 1 && gap < 60) told('hee', K.mask, 'Hee hee! Round and round!', 2.4); if (c.t > 6.5) told('other', pal(), 'Fly round the OTHER way!', 2.6); T.there = T.there || hyp(p.x - o.at[0], p.z - o.at[2]) < r + 7 || c.t > 9; T.close = T.there && c.t > 2.5 && gap < 17 ? (T.close || 0) + dt : 0;
+      if ((T.there && c.t > 2.5 && gap < 13) || T.close > 0.35 || (c.t > 34 && gap < 45)) { T.meets++; if (o) o.glowK = 0; c.how = 'boo'; c.t = 0; c.hold = [p.x, p.y, p.z]; dr().play('bonk', 1); fx.burst('star', c.at, { size: 1.6, n: 12 }); fx.burst('steam', c.at, { size: 3, n: 8 }); fly.cam.shake = Math.max(fly.cam.shake, 0.6); if (hyp(S.x - p.x, S.z - p.z) < 30) S.speed = 5; M.say(K.mask, T.meets > 1 || !kit.brave ? 'Oh! Where did YOU come from?' : 'Oops! Again! Again!', 2.4, true); }
       return true;
     }
     if (c.how === 'boo') {   // he laughs so much that he can only hang there
@@ -575,7 +602,7 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
     if (u > 1.2 && !k.a) { k.a = 1; M.say(c.K.mask, 'Where are you?', 2, true); } if (u > 4.0 && !k.b) { k.b = 1; M.say(c.K.mask, 'Hello? Little dragon?', 2); } if (kit.brave && u > last + 3.2 && k.early < 3) { k.u = 1; k.a = k.b = 0; k.early++; M.say(c.K.mask, 'Nobody here ...', 2, true); }   // (brave: he does not stay for ever; he comes back once more)
     if (u > (kit.brave ? last + 9 : last + 6.5)) boo(c, k);
   }
-  function boo(c, k) { T.boo = 1; k.st = 'done'; T.seek = null; view = null; S.hang = false; const p = c.p; dr().play('boo', 1.2); sound.play('roar', { n: VOICE[S.tribe] }); fx.burst('star', c.at, { size: 2, n: 16 }); fx.burst('steam', [S.x, S.y + 2, S.z], { size: 3.4, n: 12 }); fly.cam.shake = 0.9; c.how = 'spin'; c.t = c.turnA = 0; c.dizzy = 0; c.yaw0 = p.yaw; c.hold = [p.x, Math.max(p.y + 1, 48), p.z]; M.say(c.K.mask, 'AAAH! Ha ha ha!', 2.2, true); }
+  function boo(c, k) { T.boo = 1; k.st = 'done'; T.seek = null; view = null; X.quiet = false; S.hang = false; const p = c.p; dr().play('boo', 1.2); sound.play('roar', { n: VOICE[S.tribe] }); fx.burst('star', c.at, { size: 2, n: 16 }); fx.burst('steam', [S.x, S.y + 2, S.z], { size: 3.4, n: 12 }); fly.cam.shake = 0.9; c.how = 'spin'; c.t = c.turnA = 0; c.dizzy = 0; c.yaw0 = p.yaw; c.hold = [p.x, Math.max(p.y + 1, 48), p.z]; M.say(c.K.mask, 'AAAH! Ha ha ha!', 2.2, true); }
 
   /* the child's side of it: where to look, where to go, which button. true: m4.js need not do anything */
   X.chase = function (c, dt) {
@@ -591,11 +618,11 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
       if (c.hid && real && !kit.brave) { ARROW[0] = b[0]; ARROW[1] = b[1]; ARROW[2] = b[2]; } T.pickT = c.hid ? (T.pickT || 0) + dt : 0; ui.arrow(null); ui.pulse('power', !!(c.hid && tgt && S.breath === 0 && T.pickT > 1.4)); c.safe = real && c.hid && c.t - c.hid > 1 ? 0 : 0.7; if (T.pickT > 0.8) told('which', null, 'Which one is he? Point and hold ' + kind[1], 3.4);
       if (m && S.breath > 0.2 && kit.held > 0.35) { m.bare = 0.001; T.wrong++; m.d.mask = 'red'; if (dragon.toss) dragon.toss(m.d); m.d.mask = null; dr().play('bonk', 0.9); sound.play('mask', { n: 3, at: m.buckle }); fx.burst('star', m.buckle, { size: 1, n: 7 }); M.say({ name: 'Nope', tribe: 'mud', pitch: 0.9 + 0.3 * T.wrong }, 'Nope!', 1.2, true); T.hx += T.hx > 0 ? -1 : 1; } return true;
     }
-    if (c.how === 'cloud') { const d = M.gapTo(S, p), off = turnTo(S.yaw, M.bearing(S, p)); kit.lead(c.at, dt, c.K.col, 0); S.hang = false; const idle = hyp(I.x, I.y) < 0.12; if (idle) { S.turn += clamp(-off * 1.6, -1, 1) * 2.4 * dt; S.pitch += (clamp(Math.atan2(p.y - 2 - S.y, Math.max(hyp(p.x - S.x, p.z - S.z), 6)), -0.6, 0.6) - S.pitch) * 2 * dt; } ui.pulse('power', false); ui.pulse('flap', d > 60); S.aim = null; S.near = false; const cl = sky(), i = cl ? cl.inside(S.x, S.y + 1.5, S.z) : 0; if (i > 0.2 && (T.puff = (T.puff || 0) - dt) < 0) { T.puff = 0.12; fx.burst('steam', [S.x - Math.sin(S.yaw) * 5, S.y + 1.5, S.z - Math.cos(S.yaw) * 5], { size: 2.6, n: 3 }); } return true; }
+    if (c.how === 'cloud') { const d = M.gapTo(S, p), off = turnTo(S.yaw, M.bearing(S, p)); kit.lead(c.at, dt, c.K.col, 0); S.hang = false; const idle = hyp(I.x, I.y) < 0.12; if (idle) { S.turn += clamp(-off * 1.6, -1, 1) * 2.4 * dt; S.pitch += (clamp(Math.atan2(p.y - 2 - S.y, Math.max(hyp(p.x - S.x, p.z - S.z), 6)), -0.6, 0.6) - S.pitch) * 2 * dt; } ui.pulse('power', false); ui.pulse('flap', d > 60); S.aim = null; S.near = false; return true; }
     /* seek */
     const k = T.seek; S.aim = null; S.near = false; if (!k) { kit.lead(c.at, dt, c.K.col, 40); return true; } const h = k.h; if (!M.mine(c) && kit.mate) { kit.lead(c.at, dt, c.K.col, 40); ui.pulse('power', false); return true; }
     if (k.st === 'go') { const g = h.at, d = hyp(g[0] - S.x, g[1] - S.y, g[2] - S.z), ax = g[0] - Math.sin(h.yaw) * 34, az = g[2] - Math.cos(h.yaw) * 34, side = (S.x - g[0]) * -Math.sin(h.yaw) + (S.z - g[2]) * -Math.cos(h.yaw), to = side < 16 && d > 24 ? [ax, g[1], az] : g, off = turnTo(S.yaw, Math.atan2(-(to[0] - S.x), -(to[2] - S.z))), idle = hyp(I.x, I.y) < 0.12; kit.lead(to, dt, GOLD, 0); P[0] = g[0] - Math.sin(h.yaw) * 6; P[1] = g[1] + 1; P[2] = g[2] - Math.cos(h.yaw) * 6; fx.glow(P, 7, GOLD, 0.5 + 0.2 * Math.sin(S.t * 5)); sg().show('ring', P, 7.5, GOLD, 0.8 + 0.2 * Math.sin(S.t * 5)); S.turn += clamp(-off * 1.7, -1, 1) * (idle ? 2.8 : kit.brave ? 0.5 : 1.3) * dt; S.pitch += (clamp(Math.atan2(to[1] - S.y, Math.max(d, 8)), -0.6, 0.6) - S.pitch) * (idle ? 2.2 : 1) * dt; ui.pulse('power', false); ui.pulse('flap', d > 80); if (d < 40) S.speed += (Math.max(8, d * 0.6) - S.speed) * Math.min(1, 2 * dt);
-      if (d < 15 || (k.t > 22 && d < 30)) { k.st = 'in'; k.t = k.u = 0; fx.burst('steam', [S.x, S.y + 1.5, S.z], { size: 3, n: 9 }); dr().play('gate0', 0.5); M.say(pal(), 'Shhh ... wait until he is close!', 2.6, true); powered = true; view = lurk; } return true; }
+      if (d < 18 || (k.t > 16 && d < 34)) { k.st = 'in'; k.t = k.u = 0; fx.burst('steam', [S.x, S.y + 1.5, S.z], { size: 3, n: 9 }); dr().play('gate0', 0.5); M.say(pal(), 'Shhh ... wait until he is close!', 2.6, true); powered = true; view = lurk; X.quiet = true; } return true; }
     /* in the hollow: it is quiet, and he comes nearer */
     const g = h.at, e = 1 - Math.exp(-3.5 * dt), last = kit.brave ? 7.4 : 5.6, u = k.u; buttons(); S.x += (g[0] - S.x) * e; S.y += (g[1] + 0.25 * Math.sin(S.t * 1.3) - S.y) * e; S.z += (g[2] - S.z) * e; S.yaw += turnTo(S.yaw, h.yaw) * e; S.speed = 0.5; S.turn = S.pitch = S.roll = S.lift = 0; S.slow = 0.7; S.breath = 0; S.whirl = 0; ui.arrow(null); ui.pulse('flap', false); const ready = u > last && M.gapTo(S, p) < 24;
     if (!kit.brave) { const q = sst(2.6, last, u); if (u > 2.6) sg().show('ring', c.at, 12 - 7 * q, ready ? GOLD : BLUE, 0.6 + 0.6 * q); } ui.pulse('power', !!(ready && !kit.brave)); if (ready && Math.floor(S.t * 4) !== Math.floor((S.t - dt) * 4)) dr().play('tick', 0.4);
@@ -670,7 +697,7 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
     D.falls++; D.tangle = BAR * 1.2; both2(d => { d.was = d.form; d.form = 'huddle'; }); M.say(pick(['Bramble', 'Thud']), 'Oof! That was my nose!', 2, true); const bar = Math.floor(D.t / BAR), back = Math.max(12, bar - 3 - (bar - 3) % 2); D.back = bar + 2 - back; const from = back * BAR; for (const q of D.notes) if (q.show >= from - 0.1) { q.got = 0; q.shown = false; q.blind = q.at < D.t + 0.2 ? false : q.blind; } D.t = from - 2 * BAR + (D.t - bar * BAR); D.quiet = from - 0.05;
   }
   dance.step = function (dt) {
-    M.chat(dt); M.beckon(dt); if (!D || D.scene) return; const brave = kit.brave, was = D.t; tock(dt); const t = D.t, bar = t / BAR, beat = Math.floor(t / BEAT), tangled = D.tangle > 0; buttons(); if (D.tangle > 0 && (D.tangle -= dt) <= 0) both2(d => { d.form = d.was; });
+    M.chat(dt); M.beckon(dt); sg(); if (!D || D.scene) return; const brave = kit.brave, was = D.t; tock(dt); const t = D.t, bar = t / BAR, beat = Math.floor(t / BEAT), tangled = D.tangle > 0; buttons(); if (D.tangle > 0 && (D.tangle -= dt) <= 0) both2(d => { d.form = d.was; });
     F.lift = 34 * sst(34, 43, bar); run(dt, 17 + 5 * sst(24, 40, bar)); const form = bar < 24 ? 'walls' : bar < 36 ? 'ring' : 'helix'; if (form !== D.form) { D.form = form; if (!tangled) both2(d => { d.form = form; }); if (form !== 'walls') sound.play('crowdcheer', { loud: 0.7 }); } frames(dt);
     /* the drums: asked for a little ahead of time, so that they are exact */
     const now = dr().now(); if (now >= 0 && t < 44 * BAR) while (D.next === undefined || D.next < t + 0.14) { if (D.next === undefined) D.next = Math.ceil(t / BEAT) * BEAT; const k = Math.round(D.next / BEAT), q = ((k % 4) + 4) % 4, w = now + (D.next - t) - dr().lag(), hot = bar > 24; if (q === 0 || q === 1) dr().at('boom', w, q ? 0.6 : 0.95); if (q === 2) dr().at('clap', w, 0.7); if (q === 3) dr().at(hot ? 'tom1' : 'tick', w, 0.5); if (hot) dr().at('shake', w + BEAT / 2, 0.4); D.next += BEAT; } if (D.next < t - 1) D.next = undefined;
@@ -696,7 +723,7 @@ vec3 cloud(vec3 n, vec3 v, float s, float o, float den, float t) {
     if (bar > 11.2) once_('watch', 'Bramble', 'My turn! Do as I do!', 2.2); if (bar > 13.7) once_('better', 'Thud', 'I can do that BETTER!', 2.2); if (bar > 23.6) once_('mix', 'Bramble', 'Come here, blue one! Dance!', 2.4); if (bar > 35.6) once_('who', 'Thud', 'Am I red? Am I blue?', 2.4); if (bar > 40.4) once_('breathe', null, 'And now ALL of you! Breathe!', 2.6);
 
     /* your own dragon */
-    const side = kit.mate ? (two.host ? -8 : 8) : 0, o = hop(D.step, D.stepT / 0.8), lean = t > 0 ? 1 : 0; D.lx = ease(D.lx || 0, I.x * 2.2 * lean, 8, dt); D.ly = ease(D.ly || 0, I.y * 1.6 * lean, 8, dt); const wing = ((t / (BEAT * 2)) % 1 + 1) % 1, nod = 0.5 * Math.cos(t / BEAT * TAU); ride(side + o.sd * (kit.mate ? 0.7 : 1) + D.lx, o.up + D.ly + nod * 0.6, 0, dt, { pitch: o.pitch, roll: o.roll, flap: wing }); if (D.blow > 0) { S.breath = Math.max(S.breath, 0.8); const m = dragon.spot(SPK.me, 'mouth'), kd = GIFTS[S.tribe][0]; if (kd !== 'flash' && !I.power) fx.stream(kd, m.p, m.f, null, dt, 1, D); fly.pose.jaw = 0.9; } buddy(dt, kit.mate ? 0 : 11, -3, -5, wing);
+    const side = kit.mate ? (two.host ? -8 : 8) : 0, o = hop(D.step, D.stepT / 0.8), lean = t > 0 ? 1 : 0; D.lx = ease(D.lx || 0, I.x * 2.2 * lean, 8, dt); D.ly = ease(D.ly || 0, I.y * 1.6 * lean, 8, dt); const wing = ((t / (BEAT * 2)) % 1 + 1) % 1, nod = 0.5 * Math.cos(t / BEAT * TAU); ride(side + o.sd * (kit.mate ? 0.7 : 1) + D.lx, o.up + D.ly + nod * 0.6, 0, dt, { pitch: o.pitch, roll: o.roll, flap: wing }); if (D.blow > 0) { S.breath = Math.max(S.breath, 0.8); const m = dragon.spot(SPK.me, 'mouth'), kd = GIFTS[S.tribe][0]; if (kd !== 'flash' && !I.power) fx.stream(kd, m.p, m.f, null, dt, 1, D); fly.pose.jaw = 0.9; } buddy(dt, kit.mate ? 0 : 14, -3.5, 5, wing);
     if (D.band > 0 && kit.mate && kit.mate.n.seen) { D.band -= dt; const n = kit.mate.n, l = D.pts || (D.pts = Array.from({ length: 8 }, () => [0, 0, 0])); for (let i = 0; i < 8; i++) { const u = i / 7; l[i][0] = S.x + (n.x - S.x) * u; l[i][1] = S.y + 2 + (n.y - S.y) * u + 7 * Math.sin(PI * u); l[i][2] = S.z + (n.z - S.z) * u; } sg().band(l, sst(2.2, 1.8, D.band), Math.min(1, D.band)); }
 
     /* nobody knows any more who is red and who is blue */
