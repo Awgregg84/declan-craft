@@ -203,6 +203,7 @@ const STALE_T = new Set(['st', 'set', 'open', 'tile', 'close', 'tnt', 'egg', 'po
 /* the blocks with things inside that only one player at a time can use */
 const isBoxBlock = id => id === B.CHEST || id === B.FURNACE || id === B.FURNACE_LIT || id === B.DISPENSER || id === B.BREWING_STAND;
 const boxName = id => id === B.CHEST ? 'chest' : id === B.DISPENSER ? 'dispenser' : id === B.BREWING_STAND ? 'brewing stand' : 'furnace';
+const tileName = kind => (kind === 'brew' ? 'brewing stand' : kind);
 const MP = {
   role: null, code: '', token: '', sig: null, roomOpen: false, hostLink: null, hostName: '', we: 0,
   links: new Map(), newLinks: new Set(), pending: [], remotes: new Map(), proxies: new Map(), guestSaves: {},
@@ -577,7 +578,7 @@ const MP = {
   useTile(x, y, z, kind) {
     if (this.role === 'guest') return this.openTile(x, y, z, kind);
     const t = game.world.getTile(x, y, z, kind), by = this.role === 'host' ? this.tileUser(t, 'host') : null;
-    if (by) { toast(by + ' is using this ' + kind + '.', 2.5); return null; }
+    if (by) { toast(by + ' is using this ' + tileName(kind) + '.', 2.5); return null; }
     return t;
   },
   /* someone clicked a slot in an open chest or furnace screen on this iPad */
@@ -826,7 +827,7 @@ const MP = {
         if (!t || !t.remote || t.x !== m.x || t.y !== m.y || t.z !== m.z) break;
         t.loading = false; t.gone = true;
         game.closeUI();
-        toast(m.by ? cleanName(m.by) + ' is using this ' + t.type + '.' : 'Try that again in a moment.', 2.5);
+        toast(m.by ? cleanName(m.by) + ' is using this ' + tileName(t.type) + '.' : 'Try that again in a moment.', 2.5);
         break;
       }
       case 'chat': {
