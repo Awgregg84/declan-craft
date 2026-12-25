@@ -79,7 +79,7 @@
   }
 
   /* ---------- opening and closing ---------- */
-  const state = () => page().state, can = () => { const s = state(); return !P.on && !!plainOk() && !SPK.scene.on && (s === 'title' ? S.mode === 'stand' : s === 'fly' ? !SPK.story.which && S.mode === 'fly' : s === 'card' ? S.mode === 'stand' || S.mode === 'fly' || S.mode === 'film' : false); }, plainOk = () => doc && doc.body;
+  const state = () => page().state, can = () => { const s = state(); return !P.on && !!plainOk() && !SPK.scene.on && (s === 'title' ? S.mode === 'stand' : s === 'fly' ? (!SPK.story.which || SPK.story.which === 8) && S.mode === 'fly' : s === 'card' ? S.mode === 'stand' || S.mode === 'fly' || S.mode === 'film' : false); }, plainOk = () => doc && doc.body;
   function open(pose) {
     if (!can()) return false; const T = page(); if (T.fixed0 === undefined) T.fixed0 = !!T.fixed; T.fixed = true; holdFix = 0; build();
     Object.assign(P, { on: true, stage: 'pose', t: 0, state: state(), which: SPK.story.which, mode: S.mode, land: S.mode === 'stand' || (S.y < fly.floor(S.x, S.z) + 0.6 && !fly.wet), pose: pose || P.pose, since: 0, el: 0.09, far: 1, swing: 0, in: 0, fire: 0, puff: 0, ly: 0, lp: 0, rate: 0, wow: 0.9, still: 0, bob: 0, side: 1, walk: 0, walk0: fly.pose.walkAmt || 0 }); M.x = M.z = M.wide = 0;
@@ -283,7 +283,7 @@
   function share(a, more) { const w = SPK.two; if (w && w.on) w.send(Object.assign({ t: 'x', id: 'photo', a }, more || {})); }
   function news(m) {
     const num = (v, most) => typeof v === 'number' && Math.abs(v) < most, xyz = a => Array.isArray(a) && a.length === 3 && a.every(v => num(v, 5000));
-    if (m.a === 'on' && POSES[m.p]) { if (!their.on && !P.on && state() === 'fly' && !SPK.story.which && S.t - their.said > 40) { their.said = S.t; SPK.ui.say('Your friend takes a picture. Fly closer!', 5000); play('chime'); } their.on = true; their.pose = m.p; their.land = !!m.l; } else if (m.a === 'off') their.on = false;
+    if (m.a === 'on' && POSES[m.p]) { if (!their.on && !P.on && state() === 'fly' && (!SPK.story.which || SPK.story.which === 8) && S.t - their.said > 40) { their.said = S.t; SPK.ui.say('Your friend takes a picture. Fly closer!', 5000); play('chime'); } their.on = true; their.pose = m.p; their.land = !!m.l; } else if (m.a === 'off') their.on = false;
     else if (m.a === 'go' && xyz(m.c) && xyz(m.o) && num(m.f, 3)) { their.cam = { pos: m.c, at: m.o, fov: 38, roll: 0 }; their.f0 = Math.max(0.05, m.f); their.tall = !!m.v; their.t = 0; their.n = 4; their.guest = GUESTS[m.g] ? [m.g, m.s === 1 ? 1 : -1] : null; if (!P.on) { their.mood = [fly.pose.mood, fly.pose.moodK]; hook(); } }
   }
   const hook = () => { if (fly.shape !== shape) { plainShape = fly.shape; fly.shape = shape; } };
@@ -404,7 +404,7 @@ body.snapping #play > *, body.snapping #title > * { opacity: 0 !important; point
   let styled = false; const css = () => { if (styled) return; styled = true; const st = doc.createElement('style'); st.textContent = CSS; doc.head.append(st); };
   function offer() {
     if (!buttons.length) { css(); for (const id of ['play', 'title']) { const b = doc.createElement('button'); b.className = 'snap-go'; b.setAttribute('aria-label', 'Take a picture'); b.innerHTML = icon('camera'); b.hidden = true; const p = $(id); if (!p) continue; p.append(b); let last = 0; const f = e => { if (performance.now() - last < 700) return; last = performance.now(); wake(); open(); }; b.addEventListener('click', f); b.addEventListener('touchend', e => { if (e.touches.length) f(e); }); b.where = id; buttons.push(b); } }
-    const s = state(), b = SPK.book; if (s === 'title' && !P.on) { const n = ['cloud', 'gull', 'goat', 'arm'].find(k => !made[k]); if (n) try { make(n); } catch (e) { made[n] = []; note('shape ' + n + ' ' + e.message); } } for (const e of buttons) { const show = e.where === 'title' ? s === 'title' && S.mode === 'stand' && (!b || b.page === 'story' || b.page === 'dragon' || b.page === 'set') : (s === 'fly' && !SPK.story.which && S.mode === 'fly') || s === 'card' || P.on; if (e.hidden === show) e.hidden = !show; }
+    const s = state(), b = SPK.book; if (s === 'title' && !P.on) { const n = ['cloud', 'gull', 'goat', 'arm'].find(k => !made[k]); if (n) try { make(n); } catch (e) { made[n] = []; note('shape ' + n + ' ' + e.message); } } for (const e of buttons) { const show = e.where === 'title' ? s === 'title' && S.mode === 'stand' && (!b || b.page === 'story' || b.page === 'dragon' || b.page === 'set') : (s === 'fly' && (!SPK.story.which || SPK.story.which === 8) && S.mode === 'fly') || s === 'card' || P.on; if (e.hidden === show) e.hidden = !show; }
   }
 
   /* ---------- the album: a page of the book. The last six pictures, for this visit only ---------- */

@@ -22,3 +22,15 @@ Why: only the four most important lights are used, and the seven great lamps far
 Old: `i += thin) { const o = n * 8;`
 New: `i += thin) { if (land.mown && land.mown(a[i], a[i + 2])) continue; const o = n * 8;`
 Why: `land.mown(x, z)` is put there by village.js only while a village is to be seen, and is null otherwise.
+
+## 5. `dragons/src/start.js`, `two.event`, message 'go': nobody is thrown out of building
+Old: `T.fixed = false; } toFly(n, true); }`
+New: `T.fixed = false; } if (n === 8 && story.which === 8 && (T.state === 'fly' || T.state === 'menu')) { two.send({ t: 'set', n }); return; } toFly(n, true); }`
+Why: when a child comes back to the village from the book, the friend who is building there simply goes on (before, it was sent behind the curtain and began anew).
+
+## 6. `dragons/src/photo.js`: the camera also works when one flies through the village (chapter 8)
+Three places, each `!SPK.story.which` becomes `(!SPK.story.which || SPK.story.which === 8)`: in `can()` (`s === 'fly' ? ...`), in the row that hears `m.a === 'on'` (`state() === 'fly' && ...`), and in `offer()` (`(s === 'fly' && ...`).
+
+## 7. `dragons/src/together.js`: friends can hug over the village
+Old: `free = () => !SPK.story.which &&`
+New: `free = () => (!SPK.story.which || SPK.story.which === 8) &&`
