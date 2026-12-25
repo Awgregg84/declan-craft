@@ -31,6 +31,12 @@ function inAirBubble(p) {
   if (inMartianDome(p.x, p.y, p.z)) return true;
   return airMakersNear(w, p.x, p.z).some(m => Math.hypot(m.x + 0.5 - p.x, m.y + 0.5 - (p.y + 1), m.z + 0.5 - p.z) <= AIR_R);
 }
+/* how many flowers and tufts of grass there are close by (a lawn stays a lawn: it does not grow over altogether) */
+function plantsNear(w, x, y, z) {
+  let n = 0;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 1; dy++) if ([B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER].includes(w.getBlock(x + dx, y + dy, z + dz))) n++;
+  return n;
+}
 function airTick(game, dt) {
   const pl = game.player, w = game.world;
   if (!w || game.state !== 'playing') return;
@@ -69,7 +75,7 @@ function airTick(game, dt) {
           if (b === B.AIR) continue;
           const above = w.getBlock(x, y + 1, z);
           if (b === B.MARS_DUST && above === B.AIR) w.setBlock(x, y, z, B.GRASS, 0);
-          else if (b === B.GRASS && above === B.AIR && Math.random() < 0.06) w.setBlock(x, y + 1, z, [B.TALL_GRASS, B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER][randInt(0, 4)], 0);
+          else if (b === B.GRASS && above === B.AIR && Math.random() < 0.06 && plantsNear(w, x, y + 1, z) < 3) w.setBlock(x, y + 1, z, [B.TALL_GRASS, B.TALL_GRASS, B.DANDELION, B.POPPY, B.CORNFLOWER][randInt(0, 4)], 0);
           break;
         }
       }
