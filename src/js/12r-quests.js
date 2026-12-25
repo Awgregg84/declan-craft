@@ -11,6 +11,25 @@ const QUEST_FETCH = () => ({
   martian: [[B.OAK_LOG, 6], [B.GLASS, 6], [I.BOOK, 1], [B.WOOL, 4], [B.TORCH, 8], [I.COAL, 5], [I.MARS_CRYSTAL, 3], [B.OAK_SAPLING, 2]],
   student: [[I.BOOK, 2], [I.PAPER, 4], [I.FEATHER, 3], [I.GLASS_BOTTLE, 2], [B.TORCH, 6], [I.APPLE, 3], [B.POPPY, 3]],
 });
+/* what can't be had in this world: there are no hens, cows or shops at Hogwarts, and Earth can't be reached from the Mars
+   world (where the things from Earth are all in your base, which some older worlds don't have) */
+function questNever(id) {
+  if (game.mode === 'creative') return false;
+  if (game.mapId === 'hogwarts') return [I.FEATHER, I.LEATHER, I.BOOK].includes(id);
+  if (game.mapId === 'marsworld') return id === I.BOOK || (game.overVB.includes('mbase') && [B.OAK_LOG, B.OAK_SAPLING, B.GLASS, B.TORCH, I.COAL].includes(id));
+  return false;
+}
+/* are there ancient ruins left to find? (some older Mars worlds don't have all five) */
+const ruinsLeft = () => [0, 1, 2, 3, 4].some(k => !((game.stats.ruins | 0) & (1 << k)) && !game.overVB.includes('mruin' + k));
+/* a quest taken earlier that can't be finished here is swapped for one that can (the reward stays) */
+function questMend(q) {
+  if (questDone(q)) return;
+  if (q.k === 'fetch' && questNever(q.id)) { const l = QUEST_FETCH()[q.g].filter(f => !questNever(f[0])); [q.id, q.n] = l[randInt(0, l.length - 1)]; }
+  else if (q.k === 'ruin' && !ruinsLeft()) { q.k = 'race'; q.n = 1; q.b = game.stats.races | 0; }
+  else return;
+  toast('There are none of those left to find here, so your quest is now: ' + questTask(q).replace('bring me', 'bring') + '.', 5);
+  if (MP.role === 'guest') MP.sendSave();
+}
 const QUEST_WHY = { villager: ['My roof needs mending.', 'I am baking for the whole village.', 'The winter is coming.', 'My workshop has run out.'], martian: ['We have none of those on Mars!', 'It is for my collection.', 'My dome needs brightening up.'], student: ['It is for my homework.', 'Professor will be cross if I forget.', 'It is for a potion.'] };
 const plural = (id, n) => n + ' ' + itemName(id) + (n > 1 && !/s$/.test(itemName(id)) ? 's' : '');
 const questBits = n => { let c = 0; for (let v = n | 0; v; v >>= 1) c += v & 1; return c; };
@@ -29,10 +48,10 @@ const questWants = e => { const g = questGiver(e), q = game.stats.quest; return 
 function questOffer(e) {
   if (e.questOffer) return e.questOffer;
   const g = questGiver(e), S = game.stats, done = S.quests | 0, opts = [];
-  for (const f of QUEST_FETCH()[g]) opts.push({ k: 'fetch', id: f[0], n: f[1] });
+  for (const f of QUEST_FETCH()[g]) if (!questNever(f[0])) opts.push({ k: 'fetch', id: f[0], n: f[1] });
   opts.push({ k: 'mine', n: 20 + 10 * randInt(0, 2) });
   if (difficulty() > 0 && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
-  if (g === 'martian') { if (questBits(S.ruins) < 5) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
+  if (g === 'martian') { if (ruinsLeft()) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
   const q = Object.assign({ g }, opts[randInt(0, opts.length - 1)]);
   q.why = QUEST_WHY[g][randInt(0, QUEST_WHY[g].length - 1)];
   q.r = questReward(done + 1);
@@ -136,10 +155,11 @@ function questTalk(e, also) {
 }
 
 /* ---- every frame: the quest at the top left, and the marks over people's heads ---- */
-const QUESTS = { told: false, markT: 0, marks: [] };
+const QUESTS = { told: false, seen: null, markT: 0, marks: [] };
 function questTick(game, dt) {
   const S = game.stats, q = S.quest, pl = game.player;
   let d = el('quest-hud');
+  if (q && q !== QUESTS.seen && game.state === 'playing') { QUESTS.seen = q; questMend(q); }   // (one just read back from a save, or just taken)
   if (!d) { d = h('div', { id: 'quest-hud', role: 'status' }); el('hud').appendChild(d); }
   if (!q || game.state !== 'playing') { if (!d.hidden) d.hidden = true; }
   else {
