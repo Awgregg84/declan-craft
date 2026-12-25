@@ -76,6 +76,7 @@ const game = {
     this.touchOn = S.touch === 1 || (S.touch === 0 && (IS_TOUCH || this.sawTouch));
     el('touch').hidden = !this.touchOn;
     el('hud').classList.toggle('touch', this.touchOn);
+    el('hud').classList.toggle('topbtns', this.touchOn);   // (there are buttons at the top right)
     if (this.touchOn) el('click-hint').hidden = true;
   },
   setMode(m) {
