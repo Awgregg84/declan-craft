@@ -113,6 +113,7 @@ class World {
     this.dirtyList = new Set();
     this.urgentList = new Set();
     this.liquidQ = []; this.liquidSet = new Set();
+    this.flowWait = new Map(); // running water and lava in chunks just loaded: chunk -> where, until the chunks beside it are there too
     this.gravQ = [];
     this.portalQ = [];         // portal blocks to check (they vanish when their frame is broken)
     this.saplings = new Map();
@@ -282,12 +283,13 @@ class World {
     if (this.chunks.has(chunkKey(cx, cz))) return;
     const c = new Chunk(cx, cz, blocks, light, data);
     const em = this.edits.get(c.key);
-    let late = null;
+    let late = null, flow = null;
     if (em) for (const [i, v] of em) {
       if (blocks[i] !== (v & 255)) (late || (late = [])).push(i, v);
       c.data[i] = v >> 8;
       const id = v & 255;
       if (SAPLING_KIND[id] !== undefined) this.saplings.set(posKey(cx * 16 + (i & 15), i >> 8, cz * 16 + ((i >> 4) & 15)), this.clock + randRange(30, 90));
+      if (LIQUID[id] && v >> 8 && !this.remote) (flow || (flow = [])).push(i);
     }
     this.chunks.set(c.key, c); this._lk = -1;
     this.dirtyList.add(c);
@@ -319,10 +321,20 @@ class World {
       this.onChange = hook;
     }
     if (spawns) for (const s of spawns) this.spawnQueue.push(s);
+    if (flow) this.flowWait.set(c.key, flow);
+    if (this.flowWait.size) { this.wakeFlow(cx, cz); for (let d = 0; d < 4; d++) this.wakeFlow(cx + HX[d], cz + HZ[d]); }
+  }
+  /* water that was still running (or running dry) when the world was saved goes on, once what feeds it is loaded too */
+  wakeFlow(cx, cz) {
+    const k = chunkKey(cx, cz), list = this.flowWait.get(k);
+    if (!list || !this.getChunk(cx, cz)) return;
+    for (let d = 0; d < 4; d++) if (!this.getChunk(cx + HX[d], cz + HZ[d])) return;
+    this.flowWait.delete(k);
+    for (const i of list) this.scheduleLiquid(cx * 16 + (i & 15), i >> 8, cz * 16 + ((i >> 4) & 15));
   }
   removeChunk(c) {
     for (let s = 0; s < NSEC; s++) { freeSectionMesh(c.meshes[s]); freeSectionMesh(c.tmeshes[s]); c.meshes[s] = c.tmeshes[s] = null; }
-    this.chunks.delete(c.key); this._lk = -1;
+    this.chunks.delete(c.key); this._lk = -1; this.flowWait.delete(c.key);
     this.dirtyList.delete(c); this.urgentList.delete(c);
     this.orderDirty = true;
   }
