@@ -78,7 +78,7 @@ function flySounds(e, sp) {
 /* the rider in the air can't just step out: Sneak takes it down instead (and gets out once it has landed) */
 function flyControls(game, pl, v, fx, fz, inp) {
   v.up = !!inp.jump; v.down = !!inp.sneak && !!v.flying;
-  if (inp.sneak && !pl.sneakHeld && !v.flying) { pl.sneakHeld = true; dismountVehicle(game); return; }
+  if (inp.sneak && !pl.sneakHeld && !v.flying) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
   pl.sneakHeld = !!inp.sneak;
   v.ctrlX = fx; v.ctrlZ = fz;
 }

@@ -286,19 +286,22 @@ function applyVehState(v, s) {
   v.wheel += sp * 0.1 / VEHICLES[v.type].wheel;
   if (v.type === 'tank' && s.length >= 11) { v.turret = (+s[9] || 0) % TAU; v.gun = clamp(+s[10] || 0, -0.3, 0.6); tankTracks(v, sp * 0.1, 0); }
 }
-function dismountVehicle(game) {
+function dismountVehicle(game, byHand) {
   const pl = game.player, v = pl.riding;
   if (!v) return;
   if (pl.seat) { leaveSeat(game, pl, v); return; }
+  const at = dismountSpot(game.world, v);
+  if (byHand && (!boxFree(game.world, at[0], at[1], at[2], 0.3, 1.8) || Math.hypot(at[0] - v.x, at[2] - v.z) > 12)) { toast('There is no room to get out here. Drive out first!', 3); return; }   // (deep in a low gap: stay in it)
   pl.riding = null;
   if (v.type === 'train') v.running = 0;   // (the driver got out: it stops)
   if (MP.role === 'guest') { if (v.local) { MP.send({ t: 'dismount', e: v.nid, s: vehicleState(v) }); v.local = false; v.tx = v.x; v.ty = v.y; v.tz = v.z; } }
   else if (v.rider === 'me') v.rider = null;
   v.ctrlX = v.ctrlZ = 0; v.push = null;
-  [pl.x, pl.y, pl.z] = dismountSpot(game.world, v);
+  [pl.x, pl.y, pl.z] = at;
   pl.vx = pl.vz = pl.vy = 0; pl.fallDist = 0;
 }
-/* where you step out: beside it to the left, the right, behind or in front, or else on top */
+/* where you step out: beside it to the left, the right, behind or in front, or else on top (or, where that is inside a
+   low ceiling, the nearest place with room to stand) */
 function dismountSpot(w, v) {
   const spots = [[Math.cos(v.yaw), -Math.sin(v.yaw)], [-Math.cos(v.yaw), Math.sin(v.yaw)], [Math.sin(v.yaw), Math.cos(v.yaw)], [-Math.sin(v.yaw), -Math.cos(v.yaw)]];
   const d = v.w + 0.6, wet = v.type === 'boat' || v.type === 'submarine';
@@ -306,7 +309,22 @@ function dismountSpot(w, v) {
     const x = v.x + ox * d, z = v.z + oz * d, y = Math.floor(v.y + 0.2) + oy, below = w.getBlock(Math.floor(x), y - 1, Math.floor(z));
     if (boxFree(w, x, y, z, 0.3, 1.8) && (SOLID[below] || (water && below === B.WATER))) return [x, y, z];
   }
-  return [v.x, v.y + v.h + 0.05, v.z];
+  const top = [v.x, v.y + v.h + 0.05, v.z];
+  return boxFree(w, top[0], top[1], top[2], 0.3, 1.8) ? top : wayOut(w, v, wet) || top;
+}
+/* the nearest place to stand that can be reached from here without going through a wall, or null */
+function wayOut(w, v, wet) {
+  const start = [Math.floor(v.x), Math.floor(v.y + 0.2), Math.floor(v.z)], todo = [start], seen = new Set([start.join()]);
+  for (let i = 0; i < todo.length && todo.length < 6000; i++) {
+    const [x, y, z] = todo[i], below = w.getBlock(x, y - 1, z);
+    if (below !== B.UNLOADED && (SOLID[below] || (wet && below === B.WATER)) && boxFree(w, x + 0.5, y, z + 0.5, 0.3, 1.8)) return [x + 0.5, y, z + 0.5];
+    for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]) {
+      const n = [x + dx, y + dy, z + dz], k = n.join(), b = w.getBlock(n[0], n[1], n[2]);
+      if (n[1] < 1 || n[1] >= WH || seen.has(k) || SOLID[b] || b === B.UNLOADED || b === B.LAVA) continue;
+      seen.add(k); todo.push(n);
+    }
+  }
+  return null;
 }
 /* where a player is kept in a save: someone sitting in a car or minecart is saved standing beside it (and someone on the
    Ferris wheel or in a bumper car, where you get off) */
@@ -334,11 +352,11 @@ function rideControls(game, pl, fx, fz, inp, dt) {
   if (isFlyer(v)) { flyControls(game, pl, v, fx, fz, inp); return; }
   if (isPlane(v)) { planeControls(game, pl, v, fx, fz, inp); return; }
   if (v.type === 'rocket') {   // nothing to steer; you can get out unless it is taking off or landing
-    if (inp.sneak && !pl.sneakHeld && !(v.launchT > 0) && !v.landing) { pl.sneakHeld = true; dismountVehicle(game); return; }
+    if (inp.sneak && !pl.sneakHeld && !(v.launchT > 0) && !v.landing) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
     pl.sneakHeld = !!inp.sneak;
     return;
   }
-  if (inp.sneak && !pl.sneakHeld) { pl.sneakHeld = true; dismountVehicle(game); return; }
+  if (inp.sneak && !pl.sneakHeld) { pl.sneakHeld = true; dismountVehicle(game, true); return; }
   pl.sneakHeld = !!inp.sneak;
   if (v.type === 'tank') { v.turret = pl.yaw; v.gun = clamp(pl.pitch, -0.3, 0.6); }   // (the turret and gun turn to where you look)
   if (v.type === 'train') { trainControls(game, pl, v, fx, fz); return; }

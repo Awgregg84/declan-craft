@@ -110,7 +110,7 @@ function planeControls(game, pl, v, fx, fz, inp) {
   if (inp.sneak && !pl.sneakHeld && !v.flying) {
     pl.sneakHeld = true;
     if ((v.spd || 0) > 2) { toast('Slow down first: pull the joystick back to brake.', 2.5); return; }
-    dismountVehicle(game); return;
+    dismountVehicle(game, true); return;
   }
   pl.sneakHeld = !!inp.sneak;
   v.ctrlX = fx; v.ctrlZ = fz;
