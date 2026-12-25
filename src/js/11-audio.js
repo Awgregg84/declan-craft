@@ -32,7 +32,7 @@ function out(pan, dest) {
 }
 function nz(o) {
   const ctx = AUDIO.ctx, t = ctx.currentTime + (o.when || 0), dur = o.dur || 0.12;
-  const src = ctx.createBufferSource(); src.buffer = AUDIO.noise;
+  const src = ctx.createBufferSource(); src.buffer = AUDIO.noise; src.loop = true;   // (the recording is one second long: a longer sound goes round again)
   const fl = ctx.createBiquadFilter(); fl.type = o.type || 'bandpass'; fl.Q.value = o.q || 1;
   fl.frequency.setValueAtTime(o.f || 1000, t);
   if (o.fEnd) fl.frequency.exponentialRampToValueAtTime(o.fEnd, t + dur);
