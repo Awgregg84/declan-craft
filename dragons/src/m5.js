@@ -182,7 +182,7 @@
     const b = coming(), way_ = b ? out(b) : 0, safe = way_ < 0 ? R.side < way_ * 0.75 : way_ > 0 ? R.side > way_ * 0.75 : false; if (!push && R.idle > 1.1) to = safe ? 0 : clamp(-R.side * 0.6, -2.4, 2.4); if (b && b.go === 'up' && iy <= 0 && R.high > 3.5) up = Math.max(up, R.high);   // (whoever is out of the way already stays there until the rock has passed, even with the thumb off the glass)
     if (hover || kit.phase_ !== 'ride') S.whirl = 0; else if (S.whirl) R.whirl = true; else if (R.whirl) { R.whirl = false; let n = 0; for (const k of kids) if (k.on === 'me' && k.at === 'back') { k.joy = 1; k.peek = 2; n++; } if (n) sound.play('squeak', { n: 3 }); }   // (a roll with all of them on your back: again!)
     if (b && b.to !== undefined) wide = 13.5; if (b && R.help > 0 && !hover) { const k = R.help / 3, d = out(b) - R.side, need = b.go === 'left' ? d < 0 : b.go === 'right' ? d > 0 : false; if (need) to += clamp(d * 1.9, -13, 13) * k; if (b.go === 'up') up = Math.max(up, 10.5 * k); }   // (helped after a hit: a little, more, all the way)
-    if (hover) { to = (hover.side - R.side) * 1.5; up = hover.high; } else if (front) { to = ((m ? (two.host ? 6.5 : -6.5) : 0) + ix * (kit.brave ? -7.5 : -4) - R.side) * 1.6; up = 1 + 1.5 * Math.sin(S.t * 1.7); }
+    if (hover) { to = (hover.side - R.side) * 1.5; up = hover.high; } else if (front) { to = ((m ? (two.host ? 6.5 : -6.5) * (kit.brave ? 0.5 : 1) : 0) + ix * (kit.brave ? (m ? -10 : -7.5) : -4) - R.side) * (kit.brave ? 2.2 : 1.6); up = 1 + 1.5 * Math.sin(S.t * 1.7); }
     /* two dragons do not fly through each other */
     let near = 0; if (m && m.n.seen && !hover) { const dx = S.x - m.n.x, dz = S.z - m.n.z, d = Math.hypot(dx, dz, (S.y - m.n.y) * 1.5); if (d < 10) near = (10 - d) / 10 * (two.host ? 1 : -1); }
     R.vs = ease(R.vs, to, 5.5, dt); R.side += R.vs * dt; if (Math.abs(R.side) > wide) { const e = Math.sign(R.side) * wide; R.side = ease(R.side, e, 7, dt); if (R.vs * e > 0) R.vs *= Math.exp(-6 * dt); }
@@ -256,7 +256,7 @@
   function seat(k, o) {
     const me = k.on === 'me' || !kit.mate, d = me ? SPK.me : kit.mate.d, D = d.pose, s = k.seat, a = dragon.spot(d, 'back', BACK); let f = 0, u = 0; seatYaw.yaw = D.yaw; seatYaw.pitch = D.pitch; seatYaw.roll = D.roll;
     if (s === 'head') { const h = dragon.spot(d, 'head', HEAD); const on = 0.35 * R.close - 0.15, up = 0.06 - 0.10 * R.close; for (let i = 0; i < 3; i++) o[i] = h.p[i] + h.u[i] * up + h.f[i] * on; seatYaw.yaw = Math.atan2(-h.f[0], -h.f[2]); seatYaw.pitch = Math.asin(clamp(h.f[1], -1, 1)) * 0.7; return o; }
-    if (s === 'neck') { f = 1.25; u = 0.16; } else if (s === 'middle') { f = -0.05; u = -0.03; } else if (s === 'hips') { f = -1.5; u = -0.04; } else { f = -4.9 + 0.2 * Math.sin(S.t * 5); u = 0.25 + 0.25 * Math.sin(S.t * 3.1); }
+    if (s === 'neck') { f = 1.25; u = 0.16; } else if (s === 'middle') { f = -0.22; u = -0.03; } else if (s === 'hips') { f = -1.5; u = -0.04; } else { f = -4.9 + 0.2 * Math.sin(S.t * 5); u = 0.25 + 0.25 * Math.sin(S.t * 3.1); }
     const rx = a.f[1] * a.u[2] - a.f[2] * a.u[1], ry = a.f[2] * a.u[0] - a.f[0] * a.u[2], rz = a.f[0] * a.u[1] - a.f[1] * a.u[0], w = s === 'tail' ? 0.55 * Math.sin(D.t * 1.15 - 3.2) + (D.turn || 0) * -1.7 : 0; for (let i = 0; i < 3; i++) o[i] = a.p[i] + a.f[i] * f + a.u[i] * u; o[0] += rx * w; o[1] += ry * w; o[2] += rz * w; return o;
   }
   function squeak(k, n) { k.open = 0.5; sound.play('squeak', { n: n === undefined ? k.i % 4 : n, at: [k.p.x, k.p.y, k.p.z] }); }
@@ -415,7 +415,7 @@
   function put(u) { R.u = u; R.fore = 0; way(u, W); Object.assign(S, { mode: 'fly', x: W.x, y: W.y, z: W.z, yaw: W.yaw, pitch: 0, roll: 0, turn: 0, speed: 13, fold: 0, legs: 1, glide: 0.4, slow: 0 }); }
   function go() { if (kit.phase_ !== 'film' || !R.on) return; S.mode = 'fly'; R.v = 6; rocks.quake = 0.35; kit.phase('ride'); kit.ui.quiet(false); hush = S.t; if (iShout()) tell('Rocks! Press the arrow and shout!', 3600); else if (theySee()) tell('Listen! Your friend shouts LEFT or RIGHT', 3600); else if (iSee()) tell('Violet light: a rock lands there!', 3600); else if (half()) tell('Violet light? Shout to your friend!', 3600); else tell('Fly where Button shouts!', 3200); }
   /* what those on your back think about it, in the quiet moments. [where, who, what] */
-  const CHAT = [[312, 0, 'Again! Again!'], [424, 1, 'That rock looks like a potato.'], [434, 0, 'Bigger ones, please!'], [596, 3, 'I see a rock! No. A cloud.'], [746, 4, 'I am pushing!']], WHO = ['Pip', 'Dumpling', 'Snooze', 'Bubble', 'Spark'];
+  const CHAT = [[312, 0, 'Again! Again!'], [424, 1, 'That rock looks like a potato.'], [434, 0, 'Bigger ones, please!'], [596, 3, 'I see a rock! No. A cloud.'], [742, 4, 'I am pushing!']], WHO = ['Pip', 'Dumpling', 'Snooze', 'Bubble', 'Spark'];
   function chat() { for (let i = 0; i < CHAT.length; i++) { const c = CHAT[i]; if (R.talked >> i & 1 || R.u < c[0]) continue; R.talked |= 1 << i; if (R.u > c[0] + 12 || !kids[c[1]] || kids[c[1]].at !== 'back' || (coming() && !coming().said) || waiting() < 1.4) continue; talk({ name: WHO[c[1]], tribe: LITTLE[c[1]].tribe, baby: 1 }, c[2], 1.8); return; } }
   /* the lost sparks, and the goat, who is already there */
   function treasures() {

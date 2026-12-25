@@ -47,7 +47,7 @@
   const C0 = { pos: [0, 0, 0], at: [0, 0, 0], fov: 56, roll: 0 };
   A.cam = function (dt, pos, at, fov, roll, k) {
     const C = fly.cam, h = C.snap || k === 0 ? 1 : 1 - Math.exp(-(k || 8) * Math.max(dt, 0.001)); for (let i = 0; i < 3; i++) { C0.pos[i] += (pos[i] - C0.pos[i]) * h; C0.at[i] += (at[i] - C0.at[i]) * h; } C0.fov += ((fov || 56) - C0.fov) * h; C0.roll += ((roll || 0) - C0.roll) * h; C.snap = false;
-    for (let i = 0; i < 3; i++) { C.pos[i] = C0.pos[i]; C.at[i] = C0.at[i]; } C.fov = C0.fov; C.roll = C0.roll; C.yaw = S.yaw; C.pitch = 0; if (C.shake > 0.001) { const t = S.t * 37, s = 0.55 * Math.min(1, C.shake) * Math.min(1, C.shake); C.pos[0] += Math.sin(t) * s; C.pos[1] += Math.sin(t * 1.31 + 1) * s; C.pos[2] += Math.sin(t * 0.83 + 2) * s; } return C;
+    for (let i = 0; i < 3; i++) { C.pos[i] = C0.pos[i]; C.at[i] = C0.at[i]; } C.fov = C0.fov; C.roll = C0.roll; C.yaw = S.yaw; C.pitch = 0; if (C.shake > 0.001) { const t = S.t * 37, s = (SPK.sky.gentle ? 0.2 : 0.55) * Math.min(1, C.shake) * Math.min(1, C.shake); C.pos[0] += Math.sin(t) * s; C.pos[1] += Math.sin(t * 1.31 + 1) * s; C.pos[2] += Math.sin(t * 0.83 + 2) * s; } return C;
   };
   A.shake = k => { fly.cam.shake = Math.max(fly.cam.shake, k); };
   /* on a stage high above the bay the ground is what the act says. (The camera asks too, for the grass: it gets the real ground, so that no grass is gathered) */
@@ -726,7 +726,14 @@
     if (!built || !shown) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); SPK.use(dotP); SPK.bindNoise(dotP, 4); const y = SPK.yaw, p = SPK.pitch; gl.uniform3f(dotP.u('uRt'), Math.cos(y), 0, -Math.sin(y)); gl.uniform3f(dotP.u('uUp'), Math.sin(y) * Math.sin(p), Math.cos(p), Math.cos(y) * Math.sin(p)); gl.bindVertexArray(dv[turn]); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, shown); gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
 
-  const act = { secs: END, from: 2, floor: () => A.base[1] - 140, prepare: steps, start, stop, casts: false,
+  /* behind the curtain: every program draws one triangle in its usual state, so that the chip has them all ready before play */
+  function warm(pass) {
+    if (!built || pass === 'shadow') return; const one = (Q, m) => { SPK.use(Q); SPK.bindNoise(Q, 4); gl.uniform3f(Q.u('uO'), 0, -9e4, 0); gl.uniformMatrix3fv(Q.u('uM'), false, IDENT); gl.bindVertexArray(m.a); gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 1); };
+    if (pass === 'main') { gl.disable(gl.CULL_FACE); const m = SPK.land.mats(); SPK.use(rockP); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, m.alb); gl.uniform1i(rockP.u('uA'), 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, m.nrm); gl.uniform1i(rockP.u('uN'), 2); gl.activeTexture(gl.TEXTURE0); one(rockP, M.tube); one(cloudP, M.cloud); one(seaP, M.lake); gl.bindVertexArray(null); gl.enable(gl.CULL_FACE); return; }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); SPK.use(dotP); SPK.bindNoise(dotP, 4); gl.uniform3f(dotP.u('uRt'), 1, 0, 0); gl.uniform3f(dotP.u('uUp'), 0, 1, 0); gl.bindVertexArray(dv[0]); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); gl.bindVertexArray(null); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  }
+
+  const act = { warm, secs: END, from: 2, floor: () => A.base[1] - 140, prepare: steps, start, stop, casts: false,
     step(dt, t) { L.prev = t < 0.01 ? -1 : L.t; L.t = t; me(dt, t); pose(dt, t); goat(t, dt); story(dt, t); friend(dt, t); pipStep(dt, t); chain(t); }, look, ready, draw, clear, alone() { for (const h of all) h.c.sent = false; } };
   A.add('fall', act);
 })();
@@ -948,7 +955,12 @@
   const SAY = [[1.2, 'f', 'In here we are safe!', 1.6], [2.75, 'echo', 'Safe ... safe ...', 1.9], [9.05, 2, 'There is a rock.', 1.5], [13.6, 'f', 'Wait ... wait ...', 1.8], [19.7, 2, 'Bigger rock.', 1.1], [24.0, 4, 'Ooh! Blue!', 1.2], [27.5, 0, 'It is gone.', 1.2], [28.6, 2, 'Good night.', 1.2], [32.6, 'f', 'Wait ... wait ...', 1.8], [38.4, 'f', 'How does it DO that?', 1.5], [40.3, 'f', 'Wait ...', 0.9], [47.2, 'f', 'No way out!', 1.6], [AGAIN, 0, 'Again!', 1.4], [57.6, 2, 'Oh. Bigger.', 1.5]], EARS = ['My ear!', 'My other ear!', 'My nose!'];
   function say(l) { if (l[1] === 'echo') { T.tell(l[2], 2200); [0, 0.55, 1.1].forEach((w, i) => A.tone(620 - i * 40, 540 - i * 40, 0.45, 0.07 / (i + 1), { wait: w, to: 1200, attack: 0.05 })); } else if (l[1] === 'f') { if (A.friend) T.talk(A.friend.name, l[2], l[3]); else A.says(l[2][0] === 'H' ? 1 : 0, l[2], l[3]); } else { const k = A.kid(l[1]); if (k) { k.open = 0.5; if (l[1] === 2) { k.dozing = false; k.nod = -3; } } A.says(l[1], l[2], l[3]); } }
 
-  A.add('gorge', { secs: SECS, from: 4, floor: () => Y0 - 6, prepare: PREP, casts: true,
+  /* behind the curtain: every program draws one triangle, so that the chip has them all ready before play */
+  function warm(pass) {
+    if (!built || pass === 'clear') return; if (pass === 'shadow') { SPK.use(PS); gl.uniformMatrix3fv(PS.u('uRot'), false, ROT); gl.uniform3f(PS.u('uAt'), 0, -9e4, 0); gl.bindVertexArray(vr); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0); gl.bindVertexArray(null); return; }
+    const m = SPK.land.mats(); for (const Q of [PR, P]) { SPK.use(Q); SPK.bindNoise(Q, 4); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, m.alb); gl.uniform1i(Q.u('uA'), 1); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, m.nrm); gl.uniform1i(Q.u('uN'), 2); gl.activeTexture(gl.TEXTURE0); if (Q === PR) { gl.uniformMatrix3fv(PR.u('uRot'), false, ROT); gl.uniform3f(PR.u('uAt'), 0, -9e4, 0); } gl.bindVertexArray(Q === PR ? vr : va); gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0); } gl.bindVertexArray(null);
+  }
+  A.add('gorge', { warm, secs: SECS, from: 4, floor: () => Y0 - 6, prepare: PREP, casts: true,
     start() {
       Object.assign(G, { u: 0, side: 0, vs: 0, h: FLY, vh: 0, turn: 0, flat: 0, front: back() ? 1 : 0, cut: false, stuck: -1, b: null, down: false, early: 0, held: false, ow: 0, wide: 0, grind: 0, ducked: false, off: 0, gift: 0, giftAt: 0, seen: 0, rung: 0, mist: 1, knock: 0, mir: back() ? -1 : 1, to: back() ? -1 : 1, turned: 9, hasty: false, du: 0, gate: null, gateK: 0 }); RK.squash = 1; RK.eye = 0; last = 0; crash = -9; rumble = 0; F.u = 15; F.side = 3; F.h = 9; F.yaw = 0; F.vs = 0; extra = kit.brave || !!kit.braveMate; for (const h of LIST) { h.gone = h.done = h.got = false; h.late = 9; h.on = !h.more || extra || !!(h.both && A.duo); } for (const w of WALLS) { w.gone = w.done = w.sharp = false; w.heard = 0; }
       /* first what is the same on both iPads, then what only comes for the brave: so the numbers fit. Alone everything concerns you */
