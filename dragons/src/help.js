@@ -18,6 +18,7 @@
     if (!document.getElementById('stick-ways')) { const s = document.createElement('style'); s.id = 'stick-ways'; s.textContent = Object.keys(WAY).map(w => { const x = WAY[w][0], y = WAY[w][1]; return `#stick.go-${w} { opacity: 1; border-color: #ffc94d; box-shadow: ${x * 13}px ${y * 13}px 20px 3px rgba(255, 201, 77, .95), 0 0 0 2px rgba(13, 33, 49, .55); } #stick.rest.go-${w} i { background: #ffc94d; animation: go-${w} .87s ease-in-out infinite; } @keyframes go-${w} { 0%, 100% { transform: none; } 45%, 70% { transform: translate(${x * 36}px, ${y * 36}px); } }`; }).join(' '); document.head.appendChild(s); }
     if (shown) e.classList.remove('go-' + shown); if (k) e.classList.add('go-' + k); shown = k;
   };
+  kit.near_ = () => acts.sparks.some(q => !q.got && (!q.when || q.when()) && Math.hypot(q.at[0] - kit.S.x, q.at[2] - kit.S.z) < 55);
   const step = acts.step, news = acts.news, begin = acts.begin, end = acts.end, alone = acts.alone, off = () => { if (on > 0) kit.ui.pulse('power', false); hintT = on = waved = told = 0; };
   acts.step = function (dt) { if (hintT > 0) hintT -= dt; if (on > 0 && (on -= dt) <= 0) kit.ui.pulse('power', false); return step.call(acts, dt); };
   acts.news = function (m) { if (m && m.t === 'hint') { if (hintT <= 0) kit.ui.say('Your friend helps you!', 2200); hintT = 6; kit.sound.play('chime', { n: 5 }); return true; } return news.call(acts, m); };

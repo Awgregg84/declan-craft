@@ -128,10 +128,10 @@
     const young = tint(Array.from({ length: 24 }, (x, k) => Math.pow(k + 1, -1.05) * (k % 2 ? 0.9 : 1)));   // (a clear young voice, before it goes through the throat)
 
     /* -- the way out: a gentle hand that holds loud moments down, then a soft edge no sound can get past. The music (music.js) and spoken words come in beside it, so that sounds do not push them down -- */
-    const all = amp(1), calm = amp(1), lim = X.createDynamicsCompressor(), after = amp(0.564), edge = X.createWaveShaper(), wet = amp(1), room = X.createConvolver(), back = amp(BACK), run = amp(0), side = amp(1);
-    { fixed += 3; lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.22; const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.56 ? a : 0.56 + 0.27 * Math.tanh((a - 0.56) / 0.27)); } edge.curve = c; if (bare) all.connect(X.destination); else chain(all, calm, lim, after, edge, X.destination); side.connect(bare ? X.destination : edge); wet.connect(all); chain(wet, room, back, all); run.connect(all); }
+    const all = amp(1), calm = amp(1), lim = X.createDynamicsCompressor(), after = amp(0.564), edge = X.createWaveShaper(), wet = amp(1), room = X.createConvolver(), back = amp(BACK), run = amp(0), side = amp(1), near = amp(1);
+    { fixed += 3; lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.004; lim.release.value = 0.22; const c = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i - 1024) / 1024, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.56 ? a : 0.56 + 0.27 * Math.tanh((a - 0.56) / 0.27)); } edge.curve = c; if (bare) all.connect(X.destination); else chain(all, calm, lim, after, edge, X.destination); side.connect(bare ? X.destination : edge); near.connect(bare ? X.destination : edge); wet.connect(all); chain(wet, room, back, all); run.connect(all); }
     /* somebody speaks: all the sounds step back for so many seconds, softly, and come back slowly */
-    const hold = (secs, to) => { const t = X.currentTime, g = calm.gain; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.13); g.setTargetAtTime(1, t + secs, 0.45); };
+    const hold = (secs, to) => { const t = X.currentTime; for (const [g, v] of [[calm.gain, to], [near.gain, Math.max(to, 0.5)]]) { g.cancelScheduledValues(t); g.setTargetAtTime(v, t, 0.13); g.setTargetAtTime(1, t + secs, 0.45); } };
     const furnish = () => { if (room.buffer || !pot('room')) return; let b = pots.room; if (b.sampleRate !== X.sampleRate) { const c = X.createBuffer(2, b.length, X.sampleRate); for (let k = 0; k < 2; k++) c.getChannelData(k).set(b.getChannelData(k)); b = c; } room.buffer = b; }; furnish();   // (the canyon has to be written at the speed of this very context)
 
     /* where a sound comes from: further away is quieter and duller, and it is on the left or the right of where the camera looks */
@@ -266,7 +266,7 @@
         if (have('crowd')) { const g = amp(0); lin(g.gain, [0, 0, 0.05, 1, 2.2, 0.9, 3.4, 0]); chain(buf('crowd', any(1.05, 1.15), 0, 3.4, 0.1), g, V.in); seal(g); return; }
         even(0.54); throats([[0, 0.9, 150, 270, 170], [0.12, 1, 230, 380, 240], [0.4, 1.1, 110, 205, 125], [0.8, 0.85, 280, 450, 290], [1.1, 1.1, 170, 310, 180], [1.5, 1, 245, 400, 230], [1.95, 0.9, 130, 240, 140]], 0.6); rush('air', 1.2, 'bandpass', 0.9, [0, 520, 0.5, 900, 1.6, 760, 3, 500], [0, 0, 0.3, 0.8, 1.4, 0.6, 3, 0]);
       }],
-      chime: [90, 1, 2, 2, 0, () => { chain(ring('bell', [24, 29, 33], 0, 0.11, 0.3, 1.9), V.in); }],
+      chime: [90, 1, 2, 2, 0, n => { chain(ring('bell', [[24, 29, 33], [26, 31, 34], [28, 33, 36], [29, 34, 38], [31, 36, 40]][n], 0, 0.11, 0.3, 1.9), V.in); }],
       /*NEW*/
       splash: [80, 1, 2, 2, 0.4, () => {   // a slap, a plunge, a curtain of drops, and bubbles on their way up
         rush('hiss', 1, 'bandpass', 0.5, [0, 1300, 0.05, 3000, 0.5, 2100, 1.5, 3300], [0, 0, 0.02, 1.2, 0.09, 0.55, 0.5, 0.26, 1.5, 0]); rush('air', 1.2, 'lowpass', 1, [0, 1500, 0.1, 800, 0.8, 240], [0, 0, 0.022, 1.7, 0.12, 1, 0.35, 0.35, 0.9, 0]);
@@ -397,7 +397,7 @@
       }],
       /*END*/
     };
-    const MOST = { catch: 4, roar: 6, grunt: 1, hey: 1, squeak: 3, pop: 3, jelly: 4, tickle: 5, octopus: 3, mask: 4, thunder: 1, crystal: 6, snore: 1, gull: 2, goat: 2 }, TRIBES = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice'];   // (the highest n each of them knows. A roar without a number is the player's own)
+    const MOST = { catch: 4, roar: 6, grunt: 1, hey: 1, squeak: 3, pop: 3, jelly: 4, tickle: 5, octopus: 3, mask: 4, thunder: 1, crystal: 6, snore: 1, gull: 2, goat: 2, chime: 4 }, TRIBES = ['sky', 'night', 'sand', 'mud', 'rain', 'sea', 'ice'];   // (the highest n each of them knows. A roar without a number is the player's own)
     /* where the music steps back, for how long and how far: the band plays its own tune; the jellies and the crystals play the notes of the great tune, and one should hear them */
     const HUSH = { fanfare: [3.7, 0.08], cough: [5.6, 0.22], catch: [1.7, 0.5], crystal: [2, 0.4], jelly: [1.6, 0.55], crowdcheer: [2.6, 0.6], thunder: [1.4, 0.6], whale: [7.5, 0.55], hug: [3, 0.6], horn: [3, 0.5] };
     /* the silence before the great light (chapter 6): only the heart is heard in it, until the light is there */
@@ -470,7 +470,7 @@
       const t = X.currentTime; for (const v of voices) end(v, t, 0.012); breath = lamp = kind = null; if (bus) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, 0.012); bus.until = t + 0.2; leaving.push(bus); bus = null; } tune = '';
       back.gain.cancelScheduledValues(t); back.gain.setTargetAtTime(0, t, 0.012); back.gain.setTargetAtTime(BACK, t + 1.4, 0.15); run.gain.cancelScheduledValues(t); run.gain.setTargetAtTime(0, t, 0.015); nextRun = t + 0.1; aside = 0;   // (the canyon is still full of old sound: its door stays shut for a moment)
     }
-    return { X, all, calm, side, play, step, mood, stop, nodes, voices, hold, tune: () => tune, loud: v => { all.gain.cancelScheduledValues(X.currentTime); all.gain.setTargetAtTime(v ? 1 : 0, X.currentTime, 0.03); }, names: Object.keys(BOOK), LEVEL };
+    return { X, all, calm, side, near, play, step, mood, stop, nodes, voices, hold, tune: () => tune, loud: v => { all.gain.cancelScheduledValues(X.currentTime); all.gain.setTargetAtTime(v ? 1 : 0, X.currentTime, 0.03); }, names: Object.keys(BOOK), LEVEL };
   }
 
   /* ---------- the page's own instrument. It is made inside a tap, and mended when Safari takes it away (a call, a locked screen, another app) ---------- */
@@ -505,7 +505,7 @@
     get on() { return on; }, set on(v) { v = !!v; if (v === on) return; on = v; if (R) try { R.loud(v); if (!v) R.stop(); } catch (e) { /* silent anyway */ } if (v && begun) wake(); },
     wake, play, step, stop, mood(name) { want = name || ''; if (SPK.music && SPK.music.hint) SPK.music.hint(want); },
     hold(secs, to) { if (R && on && X.state === 'running') try { R.hold(secs, to); } catch (e) { /* as loud as before, then */ } },
-    share() { if (!R || X.state !== 'running' || frozen > 1) return null; pack.X = X; pack.out = R.side; return pack; },   // (for music and recorded words: the running instrument and the place to connect to, or null)
+    share(mine) { if (!R || X.state !== 'running' || frozen > 1) return null; pack.X = X; pack.out = mine ? R.side : R.near; return pack; },   // (for music and recorded words: the running instrument and the place to connect to, or null)
     when: { catch: 0.28, cough: 3.87, fanfare: 1.8 },   // (seconds from play() to the moment itself: the flame leaps up, the mountain coughs, the band has reached its last long note)
     stats: { get nodes() { return R ? R.nodes() : 0; }, get voices() { return R ? R.voices.map(v => v.name) : []; }, get state() { return X ? X.state : 'none'; }, get ready() { return !menu.length; }, get cooked() { return cooked; }, get rig() { return R; } },
     rig, cook, larder, ahead,

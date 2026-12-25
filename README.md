@@ -143,12 +143,13 @@ Every chapter has an easy way, on which everything works out in the end, and (on
 
 **Just fly** is flying wherever you like, by day, at sunset, at night, in the storm, at dawn or in the snow, over the sea or under it. There is always something to do:
 
-- **Build a village.** A meadow by the water, and more than fifty things to put there: nests, huts, a tree house, bridges, lanterns with strings of lights, a pond, a slide, a windmill and much more, big or small, in many colors. The friends from the story move in and use what you build, and every few pieces there is a present to unwrap. There is room for three villages, and two iPads can build one together.
+- **Build a village.** A meadow by the water, and more than fifty things to put there: nests, huts, a tree house, bridges, lanterns with strings of lights, a pond, a slide, a windmill and much more, big or small, in many colors. Every few pieces there is a present to unwrap. There is room for three villages, and two iPads can build one together.
+- **The village is home.** After a chapter the golden button says "Home!": the friend from that adventure comes flying to your village with a parcel, and what is in it is yours to put wherever you like: a lantern with a Smudge in it, a hammock for Crumb, a goat on a rock, a small moon with a mouse. The friend stays for good. In the evening everybody sits down at the long table, and there is a plate for each of them.
 - **Hide and seek.** One dragon counts with its paws over its eyes, the other turns into a haystack, a bush, a snowman or a rubber duck; only the ears and the wagging tail stick out. Alone, the five little dragons from the mountain hide from you, and then you from them.
 - **Ring race.** Twenty golden rings all round the bay. Each one rings a note and gives you a push, and at the finish the notes you caught paint a rainbow. Your best flight comes along as a golden dragon the next time. Side by side for two, and backwards for experts.
 - **Lost and found.** The dragons have lost fourteen things, from Rumble's slipper to the mountain's hankie. Each floats in a soap bubble somewhere; Crumb rides along and knows whether you are warm or cold.
 - **Take a picture.** The round red camera: your dragon poses (roar, laugh, sit, spread its wings), somebody may turn up in the background, and the picture can be kept on the iPad. Two iPads get into one picture, by day or under the northern lights.
-- **A day in the snow.** Snowballs, snow dragons and a great fir with lights.
+- **A day in the snow.** Snowballs, snow dragons and a great fir with lights. (From December 24 to 26 the bay lies under snow by itself when the page is opened.)
 
 Nobody gets hurt: whoever is hit or caught tumbles through the air, and whoever is beaten goes home in a huff. No chapter is locked, nobody can lose, and a child who does nothing for a while is helped along.
 

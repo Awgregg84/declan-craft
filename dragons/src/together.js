@@ -4,7 +4,7 @@
    the kind of dragon, and what happens in a mission. No names, nothing about anybody ===== */
 (function () {
   'use strict';
-  const SPK = window.SPK, N = SPK.net, PROTO = 4, PREFIX = 'dragonbay-v1-', PI2 = Math.PI * 2, TRIBES = ['mud', 'sand', 'sky', 'sea', 'rain', 'ice', 'night'], clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = n => Math.floor(Math.random() * n);
+  const SPK = window.SPK, N = SPK.net, PROTO = 5, PREFIX = 'dragonbay-v1-', PI2 = Math.PI * 2, TRIBES = ['mud', 'sand', 'sky', 'sea', 'rain', 'ice', 'night'], clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = n => Math.floor(Math.random() * n);
   /* the pictures of a room, so that a child who cannot read yet can find the right one */
   const PICS = [['Apple', 0x1F34E], ['Bear', 0x1F43B], ['Bee', 0x1F41D], ['Boat', 0x26F5], ['Cake', 0x1F382], ['Cat', 0x1F431], ['Cow', 0x1F42E], ['Crab', 0x1F980], ['Duck', 0x1F986], ['Fish', 0x1F41F], ['Fox', 0x1F98A], ['Frog', 0x1F438], ['Horse', 0x1F434], ['Lion', 0x1F981], ['Moon', 0x1F319], ['Mouse', 0x1F42D], ['Owl', 0x1F989], ['Panda', 0x1F43C], ['Pig', 0x1F437], ['Dog', 0x1F436], ['Star', 0x2B50], ['Tiger', 0x1F42F], ['Tree', 0x1F333], ['Balloon', 0x1F388]];
   /* state: 'off' | room: 'opening' 'open' 'asked' | looking for one: 'looking' 'linking' 'asking' | 'again' (the same friend as before) | 'on' | 'failed' (why says what went wrong) */

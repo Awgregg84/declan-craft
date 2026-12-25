@@ -85,8 +85,8 @@
   function drop(p, quiet, mine) { const i = V.all.indexOf(p); if (i >= 0) V.all.splice(i, 1); by.delete(p.id); if (V.picked === p) V.picked = null; if (!quiet) { p.left = 0.3; V.leaving.push(p); } regroup(p); if (!quiet) tell('gone', p, mine); } V.leaving = [];
   /* one step back: what I have done myself, up to 30 of them */
   const past = V.past = []; const note = f => { past.push(f); if (past.length > 30) past.shift(); };
-  V.full = () => V.all.length >= V.MAX;
-  V.add = function (k, x, z, o) { o = o || {}; if (V.full()) return null; const f = V.fit(k, x, z, o), p = { id: V.me + (Date.now() % 46656).toString(36) + (serial = (serial + 1) % 1296).toString(36), k, x: f.x, z: f.z, a: f.a, l: f.l, c: (o.c || 0) % V.kinds[k].hues.length, s: o.s === undefined ? 2 : o.s }; while (by.has(p.id) || gone.has(p.id)) p.id += 'x'; stamp(p); put_(p, SPK.time); note(() => { const q = by.get(p.id); if (q) take_(q); return !!q; }); tell('add', p, true); V.keep(); return p; };
+  V.full = k => V.all.length >= V.MAX && !(k && V.kinds[k].treasure && !V.all.some(p => p.k === k));   // (k: a treasure of the story always finds room, once)
+  V.add = function (k, x, z, o) { o = o || {}; if (V.full(o.gift && k)) return null; const f = V.fit(k, x, z, o), p = { id: V.me + (Date.now() % 46656).toString(36) + (serial = (serial + 1) % 1296).toString(36), k, x: f.x, z: f.z, a: f.a, l: f.l, c: (o.c || 0) % V.kinds[k].hues.length, s: o.s === undefined ? 2 : o.s }; while (by.has(p.id) || gone.has(p.id)) p.id += 'x'; stamp(p); put_(p, SPK.time); note(() => { const q = by.get(p.id); if (q) take_(q); return !!q; }); tell('add', p, true); V.keep(); return p; };
   V.move = function (p, x, z, o) { if (by.get(p.id) !== p) return; const was = V.plain(p), f = V.fit(p.k, x, z, { a: o && o.a !== undefined ? o.a : V.kinds[p.k].long ? undefined : p.a, s: p.s, but: p }); p.x = f.x; p.z = f.z; p.a = f.a; if (V.kinds[p.k].long) p.l = f.l; stamp(p); p.hop = 1; regroup(p); note(() => back(was)); tell('move', p, true); V.keep(); };
   /* a fence, a plank or a row of stones that is turned or changes its size keeps the end that touches the next one, like a gate on its hinge: so corners close. Never folded onto its neighbour, where nobody would see it any more: there it turns one step further */
   const tip = (q, e, i) => { const l = q.K.row * V.SIZES[q.s] / 2 * e, a = q.a / 64 * TAU; return i ? q.z - Math.sin(a) * l : q.x + Math.cos(a) * l; };
@@ -99,7 +99,7 @@
   V.change = function (p, o) { if (by.get(p.id) !== p) return; const was = V.plain(p); for (const k in o) p[k] = o[k]; p.a = ((p.a % 64) + 64) % 64; p.c %= V.kinds[p.k].hues.length; p.s = clamp(p.s, 0, 4); if (p.K.row) { if (p.a !== was.a || p.s !== was.s) hinge(p, was); } else if (p.K.long) { const l = i => Math.round(p.K.long * V.SIZES[i] * (p.K.big || 1) * 4); if (p.s !== was.s && p.l === l(was.s) && land(p.x, p.z) >= SEA + 0.25) p.l = l(p.s); } else if (p.s !== was.s) { const f = V.fit(p.k, p.x, p.z, { a: p.a, s: p.s, but: p }); p.x = f.x; p.z = f.z; } stamp(p); p.hop = 0.6; regroup(p); note(() => back(was)); tell('look', p, true); V.keep(); };
   const take_ = p => { stamp(p); gone.set(p.id, { n: p.n, w: p.w }); drop(p, false, true); V.keep(); };
   V.remove = function (p) { if (by.get(p.id) !== p) return; const was = V.plain(p); take_(p); note(() => back(was, true)); };
-  function back(was, put) { const p = by.get(was.id), r = V.clean(was); if (!r || (!p && !put)) return false; if (p) { Object.assign(p, r); stamp(p); p.hop = 1; regroup(p); tell('move', p, true); } else { if (V.full()) return false; gone.delete(was.id); const q = Object.assign(r, { id: was.id }); stamp(q); put_(q, SPK.time); tell('add', q, true); } V.keep(); return true; }   // (put: only what I have put away myself comes back, not what the friend has put away)
+  function back(was, put) { const p = by.get(was.id), r = V.clean(was); if (!r || (!p && !put)) return false; if (p) { Object.assign(p, r); stamp(p); p.hop = 1; regroup(p); tell('move', p, true); } else { if (V.full(was.k) || (V.kinds[was.k].treasure && V.all.some(q => q.k === was.k))) return false; gone.delete(was.id); const q = Object.assign(r, { id: was.id }); stamp(q); put_(q, SPK.time); tell('add', q, true); } V.keep(); return true; }   // (put: only what I have put away myself comes back, not what the friend has put away)
   V.undo = function () { while (past.length) { const f = past.pop(), n = past.length, did = f(); past.length = n; if (did) return true; } return false; };   // (a step that means nothing any more, because the friend has put that piece away, is passed over)
   V.clear = function () { V.all.length = 0; by.clear(); gone.clear(); past.length = 0; V.leaving.length = 0; V.picked = V.ghost = V.theirs = null; regroup(); };
 
@@ -312,7 +312,7 @@
   const ghosts = () => { for (let i = 0; i < ghostN; i++) part(ghostK[i], ghostAt + i, 0, ghostK[i].whole, 1); };
   V.clearDraw = function (wet) {
     if (!made || wet || (!ghostN && !hn)) return; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (ghostN) { bound = null; start(P, 0.88); gl.colorMask(false, false, false, false); ghosts(); gl.colorMask(true, true, true, true); ghosts(); ends(); }
+    if (ghostN) { bound = null; start(P, V.home && V.home.busy() ? 1.4 : 0.88); gl.colorMask(false, false, false, false); ghosts(); gl.colorMask(true, true, true, true); ghosts(); ends(); }
     if (hn) { gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); const m = SPK.vp, a = Math.hypot(m[0], m[4], m[8]) || 1, b = Math.hypot(m[1], m[5], m[9]) || 1; SPK.use(HP); gl.uniform3f(HP.u('uRt'), m[0] / a, m[4] / a, m[8] / a); gl.uniform3f(HP.u('uUp'), m[1] / b, m[5] / b, m[9] / b); gl.bindVertexArray(hao[turn]); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, hn); gl.depthMask(true); gl.enable(gl.CULL_FACE); list.draws++; }
     gl.bindVertexArray(null); gl.disable(gl.BLEND);
   };
@@ -1158,6 +1158,246 @@
     const on = (t, h) => [0, O[1] + dy * t + dz * h, O[2] + dz * t - dy * h], w = on(1.7, 0.98), BR = [0.46, 0.28, 0.15]; Y.wheel([[0.30, -0.1, 0.7], [0.50, 0.25, 0.9], [0.50, 0.65, 1], [0.44, 0.95, 1], [0.28, 1.2, 1], [0, 1.26, 1]], 8, BR, M.PAINT, 3, 2, { x: w[0], y: w[1], z: w[2] }); Y.ball(0, w[1] + 0.42, w[2] + 0.2, 0.36, CREAM, M.PAINT, { n: 5, m: 3 }); for (const s of [-1, 1]) { eye(Y, s * 0.19, w[1] + 0.90, w[2] + 0.36, 0.17, 0, 1); Y.rod([[s * 0.26, w[1] + 1.05, w[2]], [s * 0.36, w[1] + 1.42, w[2]]], 3, t => 0.12 * (1 - t) + 0.01, BR, M.PAINT); Y.ball(s * 0.48, w[1] + 0.45, w[2] - 0.05, 0.3, [0.34, 0.19, 0.10], M.PAINT, { n: 5, m: 3, sy: 1.4 }); } Y.wheel([[0.08, 0, 1], [0, 0.16, 1]], 5, [0.98, 0.58, 0.06], M.PAINT, 1, 1, { x: 0, y: w[1] + 0.72, z: w[2] + 0.5 }); Y.move();
   } });
 })();
+/* ===== the village: the first four treasures the friends bring (a lamp with a Smudge in it, a hammock, a bowl of jellies, a ribbon pole), the parcel they come in, and a Smudge ===== */
+(function () {
+  'use strict';
+  const SPK = window.SPK, V = SPK.village, { M, A, TAU, lerp, clamp, sst } = V, C = V.INK, PI = Math.PI, ONE = [1, 1, 1], DARK = [0.012, 0.010, 0.012], WHITE = [0.86, 0.84, 0.78], BRASS = [0.86, 0.40, 0.045], SOOT = [0.050, 0.042, 0.062], EYE = [0.98, 0.93, 0.78];
+  const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k], since = (p, t) => (p.pkT === undefined ? 99 : t - p.pkT);   // (how long ago it was tapped; from the clock, so that it also comes to rest where nobody looks)
+  /* a big round eye that looks to the front (turn: to the side, tip: upwards). gx, gy: where its pupil goes; k: how big that is. The white shines a little at night, so that one finds them in the dark */
+  const eye = (Y, x, y, z, r, turn, tip, gx, gy, k, n) => {
+    const c = Math.cos(turn), s = Math.sin(turn), ct = Math.cos(tip), st = Math.sin(tip), at = (a, b, d) => { const e = b * ct + d * st, f = d * ct - b * st; return [x + a * c + f * s, y + e, z - a * s + f * c]; }, R = [1, 0.80, k, k, 0];
+    Y.sheet(n, 4, (u, v, i, j) => { const a = i / n * TAU, q = R[j], g = j > 1 ? 1 : 0, X = Math.sin(a) * q + gx * g, Z = -Math.cos(a) * q + gy * g, w = at(X * r, Z * r, r * (0.62 * Math.sqrt(Math.max(1 - X * X - Z * Z, 0)) + (j > 2 ? 0.05 : 0))), d = j > 2, l = d ? DARK : EYE; return [w[0], w[1], w[2], l[0], l[1], l[2], d ? M.SHINY : M.LAMP, 9, 0]; }, true);
+    const w = at((gx - k * 0.36) * r, (gy + k * 0.40) * r, r * 0.74), e = r * k * 0.27; Y.sheet(1, 1, (u, v) => { const a = (u - 0.5) * 2 * e, b = (v - 0.5) * 2 * e; return [w[0] + a * c, w[1] + b, w[2] - a * s, 1, 1, 1, M.LAMP, 9, 0]; });
+  };
+  /* a ball of soot: its edge is all little points */
+  const fluff = (Y, x, y, z, r, n, m, col, k) => Y.ball(x, y, z, r, col, M.PAINT, { n, m, sy: 0.94, bend: a => 1 + k * Math.cos(a * n / 2) });
+  /* a sheet that can be seen from both sides */
+  const two = (Y, nu, nv, f) => { Y.sheet(nu, nv, f); Y.sheet(nu, nv, (u, v, i, j) => f(1 - u, v, nu - i, j)); };
+
+  /* ---------- a big lantern, and a small Smudge lives in it. It is the wick: the flame sits on its head ---------- */
+  const wave = (p, t) => { const u = since(p, t); let a = 0.05 * Math.sin(t * 1.4 + (p.seed || 0)); if (u < 1.5) a += 0.30 * Math.sin(u * 13) * sst(0, 0.15, u) * sst(1.5, 1.25, u); else if (u < 2.1) a -= 0.26 * sst(1.5, 2.0, u); else if (u < 3.2) a += 0.34 * Math.exp(-(u - 2.1) * 4) * Math.cos((u - 2.1) * 17); return a; };
+  V.kind('smudgelamp', { code: 100, chest: 'light', treasure: 1, name: 'Smudge lamp', r: 2.2, top: 7.6, pose: 0.3, hues: V.GLOWS, amp: wave, glow: [[0, 2.7, 0, 4.4, C.WARM, -0.4, 1, 0.55], [0, 3.9, 0.3, 1.5, C.WARM, 0.9, 1, 0.5]], light: [0, 2.9, 0, 17, C.WARM, 0.9],
+    poke(p, L) { p.pkT = SPK.time; p.pkS = 0; at(L, p, 0, 3.4, 0.6); L.sound('hey', W[0], W[1], W[2], 0.4, 1); L.sound('squeak', W[0], W[1], W[2], 0.8, 1); },
+    live(p, dt, L) { if (p.pkS === undefined || p.pkS > 1) return; const u = since(p, SPK.time); if (p.pkS === 0 && u > 1.5) { p.pkS = 1; at(L, p, 0, 3, 0.6); L.sound('squeak', W[0], W[1], W[2], 0.5, 3); } if (p.pkS === 1 && u > 2.05) { p.pkS = 2; p.hop = 1; at(L, p, 0, 2.6, 1.7); L.sound('sneeze', W[0], W[1], W[2], 0.7, 0); L.burst('spark', W[0], W[1], W[2], 0.7, 16); L.burst('star', W[0], W[1], W[2], 0.5, 5); } },
+    make(Y) {
+      /* three round feet, a wide bowl of brass, embers in it */
+      for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + PI / 4; Y.rod([[Math.sin(a) * 1.75, -1.2, Math.cos(a) * 1.75], [Math.sin(a) * 1.6, 0.35, Math.cos(a) * 1.6], [Math.sin(a) * 1.2, 0.8, Math.cos(a) * 1.2]], 6, 0.27, BRASS, M.GOLD); Y.ball(Math.sin(a) * 1.75, 0.12, Math.cos(a) * 1.75, 0.42, BRASS, M.GOLD, { n: 7, m: 4, sy: 0.75 }); }
+      Y.wheel([[0.9, 0.42, 0.5], [1.75, 0.62, 0.8], [2.05, 0.95, 1], [2.05, 1.18, 1], [1.80, 1.22, 1]], 18, BRASS, M.GOLD); Y.dye = 1; Y.wheel([[1.80, 1.2, 1], [1.5, 1.10, 1], [0, 1.12, 1]], 14, ONE, M.LAMP, 1, 1, { u0: 9 });
+      /* four bent bars, a roof like a hat, a ring to carry it */
+      Y.dye = 0; for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + PI / 4, s = Math.sin(a), c = Math.cos(a); Y.rod(V.smooth([[s * 1.85, 1.1, c * 1.85], [s * 2.12, 2.6, c * 2.12], [s * 1.8, 4.7, c * 1.8], [s * 1.35, 5.5, c * 1.35]], 7), 5, 0.13, BRASS, M.GOLD); }
+      Y.dye = 1; Y.wheel([[1.4, 5.42, 0.5], [2.02, 5.18, 0.8], [2.10, 5.38, 1], [1.52, 5.80, 1], [1.00, 6.36, 1], [0.60, 6.68, 1]], 16, [0.88, 0.52, 0.50], M.PAINT, 1, 1, { bend: (a, y) => 1 + (y < 5.4 ? 0.05 * Math.cos(a * 8) : 0) }); Y.dye = 0; Y.wheel([[0.70, 6.60, 0.8], [0.72, 6.78, 1], [0, 6.90, 1]], 10, BRASS, M.GOLD);
+      const ring = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * TAU; ring.push([Math.sin(a) * 0.42, 7.22 - Math.cos(a) * 0.42, 0]); } Y.rod(ring, 5, 0.12, BRASS, M.GOLD, { up: [0, 0, 1] });
+      /* the one who lives there */
+      Y.move(A.SPIN, [0, 1.125, 0]); fluff(Y, 0, 2.32, 0, 1.12, 22, 8, SOOT, 0.055); for (const s of [-1, 1]) { eye(Y, s * 0.43, 2.62, 0.80, 0.46, s * 0.30, 0.24, -s * 0.10, 0.02, 0.56, 10); Y.ball(s * 0.45, 1.24, 0.35, 0.26, [0.90, 0.30, 0.03], M.PAINT, { n: 6, m: 3, sy: 0.6, sz: 1.4 }); Y.ball(s * 0.80, 2.18, 0.76, 0.17, [1.0, 0.20, 0.12], M.LAMP, { n: 6, m: 3, u0: 9 }); }
+      Y.sheet(6, 1, (u, v) => { const a = (u - 0.5) * 2, x = a * 0.20; return [x * 1.15, 2.20 - (1 - a * a) * 0.26 * (1 - v), 1.17 - 0.05 * (1 - v) - a * a * 0.03, 0.80, 0.06, 0.05, M.PAINT, u, v]; });
+      Y.rod(V.smooth([[0.95, 2.3, 0.25], [1.32, 2.55, 0.45], [1.42, 3.1, 0.55]], 4), 5, 0.12, SOOT, M.PAINT); Y.ball(1.43, 3.2, 0.55, 0.22, SOOT, M.PAINT, { n: 6, m: 4 }); Y.rod([[-0.95, 2.1, 0.3], [-1.25, 1.75, 0.6]], 5, 0.12, SOOT, M.PAINT);
+      Y.dye = 1; Y.wheel([[0.10, 3.2, 1], [0.34, 3.5, 1], [0.36, 3.75, 1], [0.20, 4.12, 1], [0, 4.5, 1]], 8, ONE, M.LAMP, 1, 1, { u0: 9, lean: y => [0.10 * Math.sin((y - 3.2) * 4), 0] }); Y.dye = 0; Y.wheel([[0.05, 3.25, 1], [0.20, 3.5, 1], [0, 3.98, 1]], 6, [1, 0.88, 0.45], M.LAMP, 1, 1, { u0: 9, z: 0.24 }); Y.move();
+    } });
+  const W = [0, 0, 0], at = (L, p, x, y, z) => L.at(p, x, y, z, W);
+
+  /* ---------- a hammock knotted from a net, between two posts. For somebody small ---------- */
+  const TOP = 3.875, bed = (u, v) => { const e = 1 - u * u, w = 0.34 + 1.22 * Math.pow(e, 0.6); return [u * 2.55, 3.2 - 2.05 * e + v * v * (0.10 + 0.55 * e), v * w]; };   // (u along it, v across it, both -1..1)
+  const band = (Y, f, n, w, c, k) => Y.sheet(1, n, (u, v) => { const q = f(v), a = f(Math.min(v + 0.02, 1)), b = f(Math.max(v - 0.02, 0)), dx = a[0] - b[0], dz = a[2] - b[2], l = Math.hypot(dx, dz) || 1, s = (u - 0.5) * w; return [q[0] - dz / l * s, q[1] + (k || 0), q[2] + dx / l * s, c[0], c[1], c[2], M.CLOTH, u, v]; });
+  V.kind('hammock', { code: 101, chest: 'home', treasure: 2, name: 'Hammock', r: 3.9, top: 5.4, pose: 0.35, hues: [1, 4, 0, 6, 7, 2, 3].map(i => V.PAINTS[i]), amp: (p, t) => { const u = since(p, t); return 0.075 * Math.sin(t * 1.25 + (p.seed || 0)) + 0.30 * (p.act || 0) * Math.sin(t * 2) + (u < 8 ? 0.72 * Math.sin(u * 2.7) * Math.exp(-u * 0.38) * sst(8, 6, u) : 0); },
+    use: [{ do: 'sleep', at: [-0.15, 1.36, 0], turn: PI / 2, small: true, rides: true }], glow: [[-3.5, 5.0, 0, 1.6, C.WARM, 0.6, 0, 0.45], [3.5, 5.0, 0, 1.6, C.WARM, 0.6, 0, 0.45]],
+    poke(p, L) { p.pkT = SPK.time; p.pkS = 0; at(L, p, 0, 2, 0); L.sound('prop', W[0], W[1], W[2], 0.6, 0); L.sound('tickle', W[0], W[1], W[2], 0.4, 1); L.burst('star', W[0], W[1], W[2], 0.5, 5); },
+    live(p, dt, L) { if (p.pkS === undefined || p.pkS > 3) return; if (since(p, SPK.time) > 1.16 * (p.pkS + 1)) { at(L, p, 0, 2, 0); L.sound('flap', W[0], W[1], W[2], 0.4 - p.pkS * 0.08, 0); p.pkS++; } },
+    make(Y) {
+      for (const s of [-1, 1]) {
+        Y.rod(V.smooth([[s * 2.9, -1.2, 0], [s * 3.05, 1.2, 0.05], [s * 3.4, 3.2, -0.05], [s * 3.5, 4.6, 0]], 7), 7, t => 0.34 - 0.10 * t, C.TWIG, M.WOOD); for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.5; Y.ball(s * 2.98 + Math.sin(a) * 0.48, 0, Math.cos(a) * 0.48, 0.30, C.ROCK, M.STONE, { n: 6, m: 3 }); }
+        Y.wheel([[0.36, TOP - 0.32, 0.8], [0.44, TOP, 1], [0.36, TOP + 0.32, 1]], 8, C.HAY, M.WOOD, 1, 4, { x: s * 3.44 });
+        Y.wheel([[0.18, 4.5, 0.8], [0.44, 4.68, 1], [0.52, 5.0, 1], [0.38, 5.30, 1], [0, 5.42, 1]], 10, C.WARM, M.LAMP, 5, 1, { x: s * 3.5 });
+      }
+      Y.move(A.ROCK, [0, TOP, 0]); Y.dye = 1;
+      /* the net: broad bands that cross each other */
+      for (const g of [-1, 1]) for (let k = 0; k < 9; k++) { const m = -1.6 + k * 0.4, f = v => { const q = lerp(-1, 1, v); return bed(clamp(m + g * q * 0.42, -0.97, 0.97), q); }; if (Math.abs(m) < 1.35) band(Y, f, 6, 0.21, g > 0 ? ONE : shade(ONE, 0.86), g * 0.02); }
+      Y.dye = 0; for (const s of [-1, 1]) { const P = []; for (let i = 0; i <= 10; i++) P.push(bed(lerp(-1, 1, i / 10), s)); Y.rod(P, 5, 0.12, C.CREAM, M.WOOD); Y.rod([bed(s, -1), bed(s, 1)], 5, 0.13, C.TWIG, M.WOOD); for (const v of [-1, 0, 1]) Y.rod([[s * 3.42, TOP, 0], bed(s, v)], 3, 0.065, C.CREAM, M.WOOD); }
+      /* glass balls of a fishing net along the edge, and a fat pillow */
+      [[-0.55, 0], [0, 1], [0.55, 2]].forEach(([u, i]) => { for (const s of [-1, 1]) { const q = bed(u, s), c = [[0.95, 0.40, 0.05], [0.10, 0.62, 0.72], [0.90, 0.16, 0.30]][(i + (s > 0 ? 0 : 1)) % 3]; Y.ball(q[0], q[1] - 0.30, q[2] + s * 0.10, 0.25, c, M.SHINY, { n: 8, m: 5 }); } });
+      Y.sheet(12, 4, (u, v, i, j) => { const a = i / 12 * TAU, k = [0.55, 1, 1.02, 0.75, 0][j], sx = Math.sin(a), cz = Math.cos(a), e = Math.pow(Math.pow(Math.abs(sx), 3.5) + Math.pow(Math.abs(cz), 3.5), -1 / 3.5) * k; return [1.45 + sx * 0.62 * e, 2.06 + sx * 0.40 * e + [-0.12, 0.05, 0.26, 0.42, 0.46][j], cz * 0.95 * e, WHITE[0], WHITE[1], WHITE[2], M.PAINT, u, v]; }, true); Y.move();
+    } });
+
+  /* ---------- a stone bowl of sea water with two jellies. They sit on one see-saw under the water: whoever sings comes up, and the other one goes down ---------- */
+  const TUNE = [[0, -1, 0], [0.75, 1, 2], [1.5, -1, 1], [2.05, 1, 4]];   // (when, who, which note)
+  const JEL = [[-1.0, 0.98, 0.30], [1.12, 0.74, -0.35]], jelly = (Y, x, z, r, c, dye) => {
+    Y.dye = dye; const y = 1.75, n = 14; Y.wheel([[0.72, -0.10, 0.6], [1.0, -0.05, 0.8], [1.06, 0.12, 0.95], [1.0, 0.50, 1], [0.82, 0.88, 1], [0.46, 1.14, 1], [0, 1.22, 1]].map(p => [p[0] * r, p[1] * r, p[2]]), n, c, M.LAMP, 7, 1, { x, y, z, bend: (a, h) => 1 + (h < 0.2 * r ? 0.07 * Math.cos(a * 7) : 0) }); Y.dye = 0;
+    for (const s of [-1, 1]) { const a = s * 0.40; Y.ball(x + Math.sin(a) * r * 0.90, y + r * 0.50, z + Math.cos(a) * r * 0.90, r * 0.17, DARK, M.SHINY, { n: 7, m: 4, sy: 1.25 }); Y.sheet(1, 1, (u, v) => [x + Math.sin(a) * r * 1.06 + (u - 0.7) * r * 0.13, y + r * (0.56 + v * 0.11), z + Math.cos(a) * r * 1.07, 1, 1, 1, M.LAMP, 9, 0]); Y.ball(x + Math.sin(a * 1.9) * r * 0.92, y + r * 0.27, z + Math.cos(a * 1.9) * r * 0.92, r * 0.14, [1, 0.32, 0.36], M.LAMP, { n: 6, m: 3, u0: 9, sy: 0.7 }); }
+    Y.ball(x, y + r * 0.33, z + r * 0.97, r * 0.10, [0.45, 0.03, 0.05], M.PAINT, { n: 6, m: 3 });
+  };
+  V.kind('jellybowl', { code: 102, chest: 'garden', treasure: 3, name: 'Jelly bowl', r: 2.9, top: 3.0, pose: 0.3, hues: [2, 3, 0, 6, 1, 4].map(i => V.GLOWS[i]),
+    amp: (p, t) => { const u = since(p, t); let a = 0.09 * Math.sin(t * 1.3 + (p.seed || 0)); if (u < 3) { a *= 0.3; for (let i = 0; i < 4; i++) { const e = u - TUNE[i][0]; if (e > 0 && e < 0.7) a += TUNE[i][1] * 0.40 * Math.sin(PI * e / 0.7); } } return a; },
+    glow: [[JEL[0][0], 2.3, JEL[0][2], 2.3, V.GLOWS[2], 0.8, 1, 0.55], [JEL[1][0], 2.2, JEL[1][2], 1.9, V.GLOWS[4], 0.8, 0, 0.6]], light: [0, 2.8, 0, 11, [0.55, 0.45, 0.85], 0.55],
+    poke(p) { p.pkT = SPK.time; p.pkS = 0; },
+    live(p, dt, L) { if (p.pkS === undefined || p.pkS > 3) return; const T = TUNE[p.pkS]; if (since(p, SPK.time) < T[0]) return; const j = JEL[T[1] < 0 ? 0 : 1]; p.pkS++; at(L, p, j[0], 2.5, j[2]); L.sound('jelly', W[0], W[1], W[2], 0.7, T[2]); L.sound('tickle', W[0], W[1], W[2], 0.5, T[2]); L.bit('note', W[0], W[1] + 0.6, W[2], 1.1); at(L, p, j[0], 1.7, j[2]); L.burst('splash', W[0], W[1], W[2], 0.22, 5); L.burst('poof', W[0], W[1] + 0.9, W[2], 0.32, 5); },
+    make(Y) {
+      const S = shade(C.ROCK, 1.35); Y.wheel([[1.5, -1.2, 0.5], [1.45, 0.25, 0.7], [2.2, 0.55, 0.85], [2.72, 1.15, 1], [2.85, 1.72, 1], [2.74, 1.98, 1], [2.46, 1.98, 1], [2.32, 1.55, 0.6]], 22, S, M.STONE, 1, 1, { bend: a => 1 + 0.025 * Math.sin(a * 5 + 1) }); Y.wheel([[2.40, 1.70, 0.7], [1.5, 1.70, 1], [0, 1.70, 1]], 18, [0.04, 0.34, 0.40], M.WATER);
+      /* shells and a starfish on the outside */
+      for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + 0.45, s = Math.sin(a), c = Math.cos(a), o = [[0.95, 0.16, 0.05], [0.90, 0.78, 0.60], [0.95, 0.50, 0.03]][k % 3], star = k % 2 === 0; Y.sheet(10, 1, (u, v, i, j) => { const b = u * TAU, r = j ? 0 : star ? (i % 2 ? 0.20 : 0.50) : 0.40 * (i > 3 && i < 7 ? 1.05 : i % 2 ? 0.85 : 1), X = Math.sin(b) * r, H = -Math.cos(b) * r, y = 1.24 + H, R = 0.05 + (y < 1.15 ? 2.72 - (1.15 - y) * 0.87 : 2.72 + (y - 1.15) * 0.23) + (j ? 0.16 : 0) - X * X * 0.18; return [s * R + c * X, y, c * R - s * X, o[0] * (j ? 1 : 0.8), o[1] * (j ? 1 : 0.8), o[2] * (j ? 1 : 0.8), M.PAINT, u, v]; }, true); }
+      Y.move(A.SPIN, [0, 1.75, 0]); jelly(Y, JEL[0][0], JEL[0][2], JEL[0][1], ONE, 1); jelly(Y, JEL[1][0], JEL[1][2], JEL[1][1], [0.10, 0.72, 0.85], 0); Y.move();
+    } });
+
+  /* ---------- a tall pole with long ribbons to dance round. How far they have turned is kept with the piece, so that they never jump ---------- */
+  const twirl = (p, t) => { const d = t - p.twT, u = since(p, t); p.twT = t; p.tw = ((p.tw || 0) + (d > 0 && d < 0.2 ? d : 0) * (0.30 + 0.9 * (p.act || 0) + (u < 4 ? 8 * sst(0, 0.4, u) * sst(4, 1.2, u) : 0))) % TAU; return p.tw; };
+  V.kind('ribbonpole', { code: 103, chest: 'fun', treasure: 4, name: 'Ribbon pole', r: 3.3, top: 9.6, pose: 0.3, hues: [0, 7, 1, 2, 3, 6].map(i => V.PAINTS[i]), amp: twirl, use: [0, 1, 2, 3].map(i => { const a = (i + 0.5) * TAU / 4; return { do: 'dance', at: [Math.sin(a) * 5.8, 0, Math.cos(a) * 5.8], turn: a + PI }; }), glow: [[0, 9.0, 0, 2.6, C.GOLD, 0.6, 0, 0.5]], light: [0, 7.5, 0, 14, [1, 0.62, 0.22], 0.45],
+    poke(p, L) { p.pkT = SPK.time; p.pkS = 0; at(L, p, 0, 5, 0); L.sound('gust', W[0], W[1], W[2], 0.5, 0); L.sound('chime', W[0], W[1], W[2], 0.6, 0); },
+    live(p, dt, L) { if (p.pkS === undefined || p.pkS > 4) return; if (since(p, SPK.time) > 0.35 + p.pkS * 0.4) { const a = p.pkS * 2.4; at(L, p, Math.sin(a) * 2.4, 3.2 + p.pkS * 0.6, Math.cos(a) * 2.4); L.bit('note', W[0], W[1], W[2], 1.1); L.burst('star', W[0], W[1], W[2], 0.5, 3); p.pkS++; } },
+    make(Y) {
+      Y.wheel([[1.05, -1.2, 0.6], [1.0, 0.25, 0.9], [0.7, 0.42, 1], [0, 0.44, 1]], 12, C.ROCK, M.STONE, 1, 1, { bend: a => 1 + 0.05 * Math.sin(a * 5) }); Y.rod(V.line([0, 0.3, 0], [0, 8.4, 0], 4), 8, t => 0.24 - 0.06 * t, WHITE, M.PAINT);
+      for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, c = [[0.95, 0.62, 0.05], [0.90, 0.26, 0.48], WHITE][k % 3]; Y.ball(Math.sin(a) * 1.02, 0.20, Math.cos(a) * 1.02, 0.27, c, M.PAINT, { n: 6, m: 3 }); }
+      /* a shining star on top, so that one finds it at night */
+      const n = 10; Y.wheel([[0.20, 8.2, 0.8], [0.62, 8.05, 0.9], [0.66, 8.25, 1], [0.2, 8.45, 1]], 12, BRASS, M.GOLD); for (const s of [1, -1]) Y.sheet(n, 1, (u, v, i, j) => { const a = i / n * TAU * s, r = j ? 0 : i % 2 ? 0.42 : 0.92; return [Math.sin(a) * r, 9.15 + Math.cos(a + PI) * r * -1 * (1), j ? 0.24 * s : 0, 1, 0.66, 0.16, M.LAMP, 9, 0]; }, true);
+      Y.move(A.TURN, [0, 0, 0]); const N = 8; for (let k = 0; k < N; k++) { Y.dye = k % 2 ? 0 : 1; const c = k % 2 ? [0.035, 0.16, 0.72] : ONE, b = k / N * TAU; Y.sheet(1, 11, (u, v) => { const t = 1 - v, r = 0.55 + 2.75 * Math.pow(t, 0.75) - 0.25 * Math.sin(t * 9), w = (u - 0.5) * (0.10 + 0.62 * Math.min(t * 3, 1)), a = b - t * 1.15 + w / Math.max(r, 0.5); return [Math.sin(a) * r, 8.12 - 6.9 * Math.pow(t, 1.25) + 0.22 * Math.sin(t * 13 + k), Math.cos(a) * r, c[0], c[1], c[2], M.CLOTH, u, v]; }); } Y.dye = 0; Y.move();
+    } });
+
+  /* ---------- the parcel: too full, so it bulges and its lid sits askew ---------- */
+  V.kind('parcel', { code: 110, auto: true, name: 'Present', r: 1.4, top: 2.2, hues: [0, 5, 2, 6, 3, 7, 4, 1].map(i => V.PAINTS[i]), glow: [[0, 1.1, 0, 2.4, C.GOLD, -0.6, 0, 0.4]], make(Y) {
+    const sq = a => Math.pow(Math.pow(Math.abs(Math.sin(a)), 6) + Math.pow(Math.abs(Math.cos(a)), 6), -1 / 6), o = { bend: sq, off: PI / 12 }, lid = (x, z) => 1.32 + x * 0.07 - z * 0.04, tilt = (b, e) => { for (let i = b; i < e; i++) Y.p[i * 3 + 1] += Y.p[i * 3] * 0.07 - Y.p[i * 3 + 2] * 0.04; };
+    Y.dye = 1; Y.wheel([[0.92, 0, 0.6], [1.08, 0.45, 1], [1.02, 1.15, 0.8]], 12, ONE, M.PAINT, 1, 1, o); let b = Y.count; Y.wheel([[1.03, 1.0, 0.6], [1.18, 1.02, 0.9], [1.17, 1.36, 1], [1.06, 1.45, 1], [0, 1.50, 1]], 12, [0.80, 0.80, 0.80], M.PAINT, 1, 1, o); tilt(b, Y.count); Y.dye = 0;
+    /* two bands across it, and a bow much too big */
+    const B = [[-0.94, 0], [-1.11, 0.45], [-1.06, 1.0], [-1.21, 1.02], [-1.20, 1.38], [-1.07, 1.48], [0, 1.53], [1.07, 1.48], [1.20, 1.38], [1.21, 1.02], [1.06, 1.0], [1.11, 0.45], [0.94, 0]]; for (const s of [0, 1]) { b = Y.count; Y.sheet(1, 12, (u, v, i, j) => { const q = B[j], w = (u - 0.5) * 0.46; return s ? [q[0], q[1], w, WHITE[0], WHITE[1], WHITE[2], M.PAINT, u, v] : [w, q[1], -q[0], WHITE[0], WHITE[1], WHITE[2], M.PAINT, u, v]; }); tilt(b, Y.count); }
+    for (const s of [-1, 1]) { Y.sheet(1, 10, (u, v) => { const a = v * TAU, r = 0.5 - 0.5 * Math.cos(a), w = (u - 0.5) * (0.34 + 0.86 * r); return [s * 1.34 * Math.pow(r, 0.8), 1.62 + 0.34 * r + 0.46 * Math.sin(a) * Math.pow(r, 0.35), w, WHITE[0], WHITE[1], WHITE[2], M.CLOTH, u, v]; }); Y.sheet(1, 4, (u, v) => { const t = 1 - v, w = (u - 0.5) * (0.24 + 0.30 * t); return [s * (0.15 + 0.62 * t) + w * 0.6, 1.62 - 0.02 * t + 0.10 * Math.sin(t * 7) - (t > 0.95 ? 0.10 : 0), 0.18 + 0.95 * t - s * w * 0.8, WHITE[0], WHITE[1], WHITE[2], M.CLOTH, u, v]; }); }
+    Y.ball(0, 1.70, 0, 0.32, WHITE, M.PAINT, { n: 7, m: 3 });
+  } });
+
+  /* ---------- a Smudge: soot, two big eyes, two small feet ---------- */
+  V.kind('smudge', { code: 111, auto: true, name: 'Smudge', r: 0.6, top: 0.9, hues: [ONE, [1.5, 1.1, 1.0], [1.0, 1.1, 1.6]], glow: [[0, 0.5, 0, 1.0, C.WARM, -0.45, 0, 0.6]], make(Y) {
+    Y.dye = 1; fluff(Y, 0, 0.50, 0, 0.42, 14, 5, SOOT, 0.075); Y.rod([[0.02, 0.86, 0], [0.09, 1.02, -0.03]], 3, t => 0.07 * (1 - t) + 0.005, SOOT, M.PAINT); Y.rod([[-0.05, 0.86, 0], [-0.13, 0.97, 0]], 3, t => 0.06 * (1 - t) + 0.005, SOOT, M.PAINT); Y.dye = 0; for (const s of [-1, 1]) { eye(Y, s * 0.17, 0.60, 0.30, 0.185, s * 0.28, 0.22, -s * 0.12, 0, 0.58, 10); Y.ball(s * 0.17, 0.06, 0.12, 0.12, [0.90, 0.30, 0.03], M.PAINT, { n: 4, m: 2, sy: 0.6, sz: 1.5 }); }
+  } });
+})();
+/* ===== the village: treasures of the later chapters: a goat on a rock, a piece of the mountain's heart, a moon with a mouse, and the long table with its plates ===== */
+(function () {
+  'use strict';
+  const SPK = window.SPK, V = SPK.village, { M, A, TAU, sst, lerp, clamp } = V, C = V.INK, PI = Math.PI, ONE = [1, 1, 1], DARK = [0.012, 0.010, 0.012], WHITE = [0.86, 0.84, 0.78], BRASS = [0.86, 0.40, 0.045], PINK = [0.86, 0.30, 0.34];
+  const from = (l, i) => l.map((_, k) => l[(k + i) % l.length]), shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k], bump = (t, a, b) => (t <= a || t >= b ? 0 : Math.sin(PI * (t - a) / (b - a)));
+  /* four corners, seen from outside: below left, below right, above left, above right. Each has its own light, so edges stay sharp */
+  const facet = (Y, a, b, c, d, col, stuff) => Y.sheet(1, 1, (u, v) => { const q = v < 0.5 ? (u < 0.5 ? a : b) : u < 0.5 ? c : d; return [q[0], q[1], q[2], col[0], col[1], col[2], stuff, u, v]; });
+  const disc = (Y, x, y, z, r, n, col, stuff) => Y.wheel([[r, 0, 1], [0, 0, 1]], n, col, stuff, 1, 1, { x, y, z });
+  /* a point of the piece in the world, kept in W (V.life.at does the same, but here without asking whether it is there) */
+  const W = [0, 0, 0], at = (p, x, y, z) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), k = p.size; W[0] = p.x + (x * c + z * s) * k; W[1] = p.y + y * k; W[2] = p.z + (-x * s + z * c) * k; return W; };
+
+  /* ---------- a goat on a great round rock. Somebody pokes it: it looks. And looks. And then: bonk ---------- */
+  const RT = 4.5, BONK = 1.2;
+  V.kind('goatrock', { code: 104, chest: 'land', treasure: 5, name: 'Goat rock', r: 3.2, top: 8.6, pose: 0.25, hues: from(V.PAINTS, 0), amp: p => { const t = p.pk; return t === undefined || t > 3 ? 0 : 0.30 * bump(t, BONK, BONK + 0.32) - 0.07 * bump(t, BONK - 0.18, BONK) - 0.05 * bump(t, BONK + 0.32, BONK + 0.5); },
+    poke(p) { if (!(p.pk < 1.9)) { p.pk = 0; p.bonk = 0; } },
+    live(p, dt, L) { if (!(p.pk < 3)) return; p.pk += dt; if (!p.bonk && p.pk > BONK + 0.3) { p.bonk = 1; at(p, 1.0, RT + 3.9, 0.7); L.sound('tap', W[0], W[1], W[2], 0.3, 0); L.burst('star', W[0], W[1], W[2], 0.5, 1); } },
+    make(Y) {
+      const lump = (a, y) => 1 + 0.05 * Math.sin(a * 2 + 0.7) + 0.035 * Math.sin(a * 3 + 2 + y * 0.6), S = [0.205, 0.195, 0.19];
+      Y.wheel([[2.7, -1.2, 0.4], [3.0, 0, 0.6], [3.25, 1.0, 0.9], [3.1, 2.1, 1], [2.6, 3.1, 1], [1.85, 3.9, 1], [1.05, 4.38, 1], [0.6, RT, 1], [0, RT, 1]], 18, S, M.STONE, 1, 1, { bend: lump });
+      /* smaller stones at its foot, and a cap of moss with flowers that hangs down over its shoulders */
+      for (const [x, z, r, k] of [[-2.9, 1.7, 0.85, 1.1], [2.7, 2.1, 0.6, 1.25], [-2.1, 2.7, 0.45, 1.4]]) Y.ball(x, r * 0.25, z, r, shade(S, k), M.STONE, { n: 8, m: 4, sy: 0.8 });
+      const on = (a, r, up) => { const k = [[0, RT], [1.05, 4.38], [1.85, 3.9], [2.6, 3.1], [3.1, 2.1]]; let i = 1; while (i < 4 && r > k[i][0]) i++; const y = lerp(k[i - 1][1], k[i][1], (r - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), q = r * lump(a, y); return [Math.sin(a) * q, y + up, Math.cos(a) * q]; };
+      Y.sheet(20, 4, (u, v) => { const a = u * TAU, e = 2.0 + 0.42 * Math.sin(a * 3 + 0.4) + 0.26 * Math.sin(a * 5 + 1), k = 1 - v, p = on(a, e * k, k > 0.9 ? -0.06 : 0.12); return [p[0], p[1], p[2], 0.090, 0.185, 0.030, M.PAINT, u * 9, v * 3, k > 0.9 ? 0.6 : 1]; }, true);
+      for (const [a, r, c] of [[-0.5, 1.5, [0.95, 0.62, 0.05]], [0.15, 1.75, WHITE], [0.75, 1.35, PINK], [-1.3, 1.6, WHITE], [2.6, 1.5, [0.95, 0.62, 0.05]]]) { const p = on(a, r, 0.13); Y.wheel([[0.06, -0.06, 0.7], [0.23, 0.08, 1], [0, 0.10, 1]], 5, c, M.PAINT, 1, 1, { x: p[0], y: p[1], z: p[2] }); }
+      /* the goat: all four feet on one small spot, and a face that knows nothing */
+      const G = [0.90, 0.88, 0.82], wool = a => 1 + 0.05 * Math.sin(a * 5); Y.at(0, RT, 0, 0.12, 1.25); Y.move(A.RIDE, [0, 0, 0]);
+      for (const [x, z, X] of [[-0.75, 0.3, -0.42], [-0.75, -0.3, -0.36], [0.6, 0.32, 0.32], [0.6, -0.3, 0.26]]) { Y.rod([[X, 0.14, z * 0.8], [x, 1.25, z]], 5, t => 0.12 + 0.09 * t, G, M.PAINT); Y.wheel([[0.17, -0.1, 0.8], [0.13, 0.2, 1]], 6, [0.05, 0.04, 0.035], M.PAINT, 1, 1, { x: X, z: z * 0.8 }); }
+      Y.rod([[-1.22, 1.5, 0], [-1.12, 1.5, 0], [-0.8, 1.52, 0], [-0.1, 1.45, 0], [0.55, 1.52, 0], [0.95, 1.65, 0], [1.08, 1.7, 0]], 10, t => [0.05, 0.42, 0.62, 0.66, 0.60, 0.36, 0.05][Math.round(t * 6)], G, M.PAINT);
+      Y.rod([[-1.1, 1.75, 0], [-1.42, 2.1, 0], [-1.38, 2.42, 0]], 5, t => 0.16 - 0.12 * t, G, M.PAINT); Y.rod([[0.6, 1.6, 0], [0.85, 2.2, 0.08], [0.92, 2.6, 0.14]], 8, t => 0.42 - 0.1 * t, G, M.PAINT);
+      /* the head looks to the front, a little askew */
+      const hx = 0.95, hy = 2.72; Y.rod([[hx, hy + 0.16, -0.34], [hx, hy + 0.16, -0.24], [hx, hy + 0.12, 0.1], [hx, hy - 0.06, 0.5], [hx, hy - 0.2, 0.86], [hx, hy - 0.24, 0.98]], 9, t => [0.05, 0.36, 0.44, 0.35, 0.27, 0.06][Math.round(t * 5)], G, M.PAINT);
+      Y.ball(hx, hy - 0.13, 0.98, 0.16, PINK, M.PAINT, { n: 7, m: 4, sy: 0.65, sz: 0.6 }); Y.rod(V.smooth([[hx - 0.22, hy - 0.3, 0.86], [hx, hy - 0.4, 0.92], [hx + 0.24, hy - 0.26, 0.84]], 4), 3, 0.028, DARK, M.PAINT);
+      Y.rod(V.smooth([[hx, hy - 0.32, 0.72], [hx, hy - 0.75, 0.74], [hx + 0.08, hy - 1.12, 0.9]], 4), 5, t => 0.17 * (1 - t) + 0.01, WHITE, M.PAINT);
+      for (const s of [-1, 1]) {
+        Y.ball(hx + s * 0.29, hy + 0.36, 0.34, 0.235, [0.95, 0.70, 0.20], M.PAINT, { n: 10, m: 6 }); Y.box(hx + s * 0.30, hy + (s > 0 ? 0.34 : 0.30), 0.555, 0.25, 0.085, 0.05, DARK, M.PAINT, { round: 0.01 });
+        Y.rod([[hx + s * 0.3, hy + 0.12, -0.05], [hx + s * 0.68, hy + 0.10, 0.0], [hx + s * 0.98, hy - 0.10, 0.06]], 5, t => [0.10, 0.17, 0.02][Math.round(t * 2)], G, M.PAINT);
+        Y.rod(V.smooth([[hx + s * 0.17, hy + 0.42, 0.0], [hx + s * 0.30, hy + 0.95, -0.12], [hx + s * 0.55, hy + 1.25, -0.6], [hx + s * 0.72, hy + 1.05, -1.05]], 6), 6, t => 0.16 * (1 - t) + 0.02, [0.30, 0.20, 0.11], M.PAINT);
+      }
+      for (let k = 0; k < 3; k++) Y.ball(hx - 0.14 + k * 0.14, hy + 0.52 + (k === 1 ? 0.06 : 0), 0.08, 0.17, WHITE, M.PAINT, { n: 6, m: 3 });
+      /* its scarf takes the colour the child chooses */
+      Y.dye = 1; Y.wheel([[0.40, -0.14, 0.7], [0.53, -0.05, 1], [0.53, 0.09, 1], [0.38, 0.18, 0.9]], 10, ONE, M.PAINT, 1, 1, { x: 0.86, y: 2.20, z: 0.08 }); Y.box(1.08, 1.42, 0.52, 0.30, 0.86, 0.10, ONE, M.PAINT, { round: 0.04 }); Y.dye = 0; Y.box(1.08, 1.56, 0.53, 0.32, 0.12, 0.11, WHITE, M.PAINT, { round: 0.02 }); Y.move(); Y.at(0, 0, 0);
+    } });
+
+  /* ---------- a piece of the mountain's heart. It beats, and its light beats with it ---------- */
+  const EMBER = [[1.0, 0.06, 0.07], [1.0, 0.36, 0.05], [0.98, 0.14, 0.42], [0.50, 0.22, 1.0], [0.10, 0.45, 1.0], [0.08, 0.80, 0.50]], HOT = [1, 1, 1], thump = f => Math.exp(-(f - 0.12) * (f - 0.12) * 210) + 0.65 * Math.exp(-(f - 0.36) * (f - 0.36) * 170);
+  V.kind('heartstone', { code: 105, chest: 'light', treasure: 6, name: 'Heart stone', r: 2.7, top: 5.6, pose: 0.3, hues: EMBER, glow: [[0, 3.2, 0.3, 5.2, C.WARM, 0.8, 1, 0.46], [0, 1.1, 1.6, 2.6, C.WARM, 0.5, 1, 0.32]], light: [0, 3.6, 1.2, 24, [1.0, 0.35, 0.15], 1.15],
+    hue(p) { const h = EMBER[(p.c || 0) % EMBER.length], k = p.beat === undefined ? 1 : 0.84 + 0.42 * p.beat; for (let i = 0; i < 3; i++) HOT[i] = h[i] * k; return HOT; },   // (the same three numbers again and again: whoever asks takes them at once)
+    poke(p, L) { p.pk = 0; at(p, 0, 5.0, 0.6); L.burst('heart', W[0], W[1], W[2], 0.9, 4); L.sound('heart', W[0], W[1], W[2], 0.7, 0); },
+    live(p, dt, L) { if (p.pk < 9) p.pk += dt; const fast = p.pk < 9 ? sst(8, 4, p.pk) : 0, was = p.ph || 0; p.ph = was + dt * lerp(0.72, 1.9, fast); if (p.ph >= 1) { p.ph %= 1; if (fast > 0.1) L.sound('land', p.x, p.y + 2, p.z, 0.22, 0); } p.beat = thump(p.ph); p.size = V.SIZES[p.s] * (1 + 0.055 * p.beat); },
+    make(Y) {
+      const R = [0.105, 0.085, 0.095]; Y.wheel([[2.35, -1.2, 0.5], [2.5, 0, 0.7], [2.35, 0.6, 1], [1.8, 1.1, 1], [1.0, 1.25, 0.8], [0, 1.2, 0.5]], 14, R, M.STONE, 1, 1, { bend: a => 1 + 0.10 * Math.sin(a * 3 + 0.5) + 0.05 * Math.sin(a * 5) });
+      for (const [x, z, r] of [[-1.9, 1.1, 0.75], [1.95, 0.8, 0.7], [0.2, -2.0, 0.8], [2.1, -1.0, 0.55]]) Y.ball(x, 0.35, z, r, shade(R, 1.35), M.STONE, { n: 7, m: 4, sy: 0.85, ru: 2 });
+      Y.dye = 1;
+      /* the heart itself, cut like a jewel and leaning back a little, so that one sees it from above too */
+      const n = 16, P = []; for (let i = 0; i < n; i++) { const t = i / n * TAU; P.push([2.05 * Math.pow(Math.sin(t), 3), (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17 * 2.25]); }
+      const ct = Math.cos(0.24), st = Math.sin(0.24), put = (q, k, z) => { const x = q[0] * k, y = q[1] * k + (1 - k) * 0.25; return [x, 3.0 + y * ct + z * st, 0.1 - y * st + z * ct]; };
+      for (const s of [1, -1]) {
+        for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = s > 0 ? b : a, r = s > 0 ? a : b, k = [0.95, 0.62, 0.82, 0.5][i % 4]; facet(Y, put(l, 1, 0), put(r, 1, 0), put(l, 0.66, s * 0.85), put(r, 0.66, s * 0.85), [k, k, k], M.CRYSTAL); }
+        const mid = put([0, 0], 0, s * 1.05); for (let i = 0; i < n; i += 2) { const q = j => put(P[((s > 0 ? n - j : j) + n) % n], 0.66, s * 0.85), a = q(i), b = q(i + 1), c = q(i + 2), k = i % 4 ? 1 : 0.78; facet(Y, a, b, mid, c, [k, k, k], M.CRYSTAL); }
+      }
+      /* its smaller brothers and sisters */
+      [[-1.35, 0.7, 0.42, 1.9, -0.45, 0.25], [1.4, 0.6, 0.46, 2.2, 0.5, 0.2], [-0.75, 1.35, 0.30, 1.2, -0.25, 0.55], [0.8, 1.4, 0.34, 1.35, 0.3, 0.6], [-1.3, -0.7, 0.45, 2.5, -0.5, -0.35], [1.2, -0.8, 0.42, 2.3, 0.45, -0.4], [0.1, 1.65, 0.24, 0.75, 0.0, 0.6]].forEach(([x, z, r, h, lx, lz], q) => {
+        const m = 5, ring = (i, k, y) => { const a = i / m * TAU + q; return [x + Math.sin(a) * r * k + lx * y / 1.6, 0.5 + y, z + Math.cos(a) * r * k + lz * y / 1.6]; }, tip = [x + lx * (h + 0.55) / 1.6, 1.05 + h, z + lz * (h + 0.55) / 1.6];
+        for (let i = 0; i < m; i++) { const k = [0.9, 0.5, 0.7, 0.42, 0.62][i]; facet(Y, ring(i, 0.85, 0), ring(i + 1, 0.85, 0), ring(i, 1, h), ring(i + 1, 1, h), [k, k, k], M.CRYSTAL); facet(Y, ring(i, 1, h), ring(i + 1, 1, h), tip, tip, [k * 1.1, k * 1.1, k * 1.1], M.CRYSTAL); }
+      }); Y.dye = 0;
+    } });
+
+  /* ---------- a moon on a pole, and the moon mouse who eats it. (It never gets smaller: moons grow back) ---------- */
+  const MX = 0, MY = 6.4;
+  V.kind('moonpole', { code: 106, chest: 'light', treasure: 11, name: 'Mouse moon', r: 2.0, top: 9.4, pose: 0.15, hues: from(V.GLOWS, 6), glow: [[-0.5, MY - 0.5, 0, 5.0, C.WARM, 1.2, 1, 0.42]], light: [0, MY - 0.6, 1.4, 20, [1.0, 0.75, 0.38], 0.95],
+    amp: (p, t) => { const k = p.pk < 2.6 ? sst(0, 0.18, p.pk) * sst(2.5, 2.1, p.pk) : 0, w = (t + (p.seed || 0)) % 3.4; return 0.62 * k + (1 - k) * (w < 2.3 ? -0.08 + 0.10 * Math.sin(t * 19) : 0.10 * bump(w, 2.3, 3.4)); },
+    poke(p, L) { p.pk = 0; p.crumb = 0; at(p, 1.2, MY + 0.7, 0.4); L.sound('squeak', W[0], W[1], W[2], 0.5, 1); },
+    live(p, dt, L) { if (!(p.pk < 3)) return; p.pk += dt; if (p.crumb < 4 && p.pk > 0.2 + p.crumb * 0.32) { at(p, 1.75 + 0.2 * (p.crumb % 2), MY - 0.3 - p.crumb * 0.75, 0.7); L.burst('star', W[0], W[1], W[2], 0.45, 2); p.crumb++; } if (p.crumb === 4 && p.pk > 2.5) { p.crumb = 5; L.sound('tickle', W[0], W[1], W[2], 0.25, 3); } },
+    make(Y) {
+      Y.rod(V.smooth([[0.1, -1.2, 0], [0.16, 1.2, 0], [-0.10, 2.7, 0], [-0.25, MY - 2.5, 0]], 7), 7, t => 0.26 - 0.08 * t, C.BARK, M.WOOD); for (let k = 0; k < 5; k++) { const a = k * 1.26 + 0.3; Y.ball(0.1 + Math.sin(a) * 0.45, 0.05, Math.cos(a) * 0.45, 0.30, C.ROCK, M.STONE, { n: 7, m: 4 }); }
+      /* the moon: a thick sickle that lies like a cradle. Its right horn has been bitten: one bite beside the other */
+      const R = 1.95, a0 = 1.95, a1 = 6.45, n = 12, m = 26, tube = t => 0.06 + 1.16 * Math.pow(Math.sin(PI * clamp(t * 0.93, 0, 1)), 0.75);
+      Y.dye = 1; Y.sheet(n, m, (u, v, i) => { const a = lerp(a0, a1, v), w = -(i % n) / n * TAU, r = tube(v) * (v > 0.999 ? 0.02 : 1); let q = Math.cos(w) * r, z = Math.sin(w) * r * 0.86; const b = v > 0.74 ? Math.pow(Math.abs(Math.sin((v - 0.74) / 0.26 * PI * 2)), 0.6) * 0.66 * sst(0.2, -0.6, Math.cos(w)) : 0; q += b * Math.min(1, r * 1.3); const l = b > 0.12 ? 0.66 : 1; return [MX + Math.cos(a) * (R + q), MY + Math.sin(a) * (R + q), z, l, l, l, M.LAMP, 9, v]; }, true); Y.dye = 0;
+      /* it sleeps and smiles */
+      const fx = MX - 1.38, fy = MY - 1.42, fz = 1.0, ink = [0.16, 0.06, 0.03]; for (const s of [-1, 1]) Y.rod(V.smooth([[fx + s * 0.40 - 0.24, fy + 0.28, fz - 0.05], [fx + s * 0.40, fy + 0.10, fz + 0.03], [fx + s * 0.40 + 0.24, fy + 0.28, fz - 0.05]], 5), 4, 0.055, ink, M.PAINT); Y.rod(V.smooth([[fx - 0.32, fy - 0.22, fz - 0.03], [fx, fy - 0.46, fz - 0.02], [fx + 0.36, fy - 0.20, fz - 0.03]], 6), 4, 0.055, ink, M.PAINT);
+      for (const s of [-1, 1]) Y.ball(fx + s * 0.66, fy - 0.10, fz + (s > 0 ? 0.0 : -0.14), 0.17, [1.0, 0.22, 0.12], M.PAINT, { n: 8, m: 4, sz: 0.5, sy: 0.75 });
+      /* the mouse sits in it as in a chair */
+      const F = [0.50, 0.53, 0.66], B = [0.84, 0.82, 0.80]; Y.at(MX + 0.10, MY - 0.98, 0.12, -0.45, 1.12);
+      Y.ball(0, 0.60, 0, 0.56, F, M.PAINT, { n: 10, m: 6, sy: 1.15 }); Y.ball(0.20, 0.56, 0, 0.44, B, M.PAINT, { n: 8, m: 5, sy: 1.1 }); for (const s of [-1, 1]) { Y.ball(0.42, 0.10, s * 0.32, 0.20, F, M.PAINT, { n: 6, m: 4, sy: 0.7 }); Y.rod([[0.25, 0.86, s * 0.36], [0.62, 0.72, s * 0.30], [0.92, 0.92, s * 0.13]], 4, 0.09, F, M.PAINT); }
+      Y.rod(V.smooth([[-0.45, 0.25, 0.1], [-0.40, 0.16, 0.7], [0.10, -0.12, 1.02], [0.30, -0.65, 1.02], [0.70, -0.88, 0.86], [0.92, -0.62, 0.78]], 9), 4, t => 0.085 - 0.045 * t, PINK, M.PAINT);
+      Y.move(A.SPIN, [0.25, MY + 0.25, 0]); Y.rod([[-0.22, 1.52, 0], [-0.12, 1.52, 0], [0.12, 1.54, 0], [0.42, 1.46, 0], [0.74, 1.36, 0], [0.86, 1.34, 0]], 9, t => [0.05, 0.36, 0.45, 0.36, 0.14, 0.04][Math.round(t * 5)], F, M.PAINT); Y.ball(0.86, 1.36, 0, 0.10, PINK, M.PAINT, { n: 6, m: 4 });
+      for (const s of [-1, 1]) { Y.ball(-0.05, 2.02, s * 0.47, 0.42, F, M.PAINT, { n: 10, m: 5 , squash: 1, sy: 1, bend: a => lerp(1, 0.26, Math.abs(Math.sin(a))) }); Y.ball(0.055, 2.02, s * 0.47, 0.31, PINK, M.PAINT, { n: 8, m: 4, bend: a => lerp(1, 0.24, Math.abs(Math.sin(a))) }); Y.ball(0.40, 1.62, s * 0.26, 0.105, DARK, M.PAINT, { n: 6, m: 4 }); }
+      Y.move(); Y.at(0, 0, 0);
+    } });
+
+  /* ---------- a plate: on it a pudding that looks back at you ---------- */
+  V.kind('plate', { code: 112, auto: true, name: 'Plate', r: 0.7, top: 1.0, hues: [[0.90, 0.20, 0.42], [0.98, 0.60, 0.05], [0.16, 0.60, 0.12], [0.10, 0.36, 0.90], [0.46, 0.14, 0.70], [0.03, 0.55, 0.55], [0.75, 0.04, 0.03], [0.95, 0.34, 0.03]], make(Y) {
+    Y.wheel([[0.34, 0, 0.6], [0.66, 0.10, 1], [0.60, 0.12, 0.9], [0, 0.06, 0.9]], 11, WHITE, M.PAINT, 1, 1); Y.dye = 1; Y.wheel([[0.46, 0.07, 0.7], [0.44, 0.24, 1], [0.35, 0.55, 1], [0.22, 0.66, 1], [0, 0.68, 1]], 9, ONE, M.SHINY, 1, 1); Y.dye = 0;
+    for (const s of [-1, 1]) { Y.ball(s * 0.15, 0.50, 0.33, 0.115, WHITE, M.PAINT, { n: 5, m: 2 }); facetEye(Y, s * 0.13, 0.50, 0.455); } Y.ball(0, 0.75, 0, 0.12, [0.80, 0.02, 0.03], M.PAINT, { n: 5, m: 2 });
+  } });
+  function facetEye(Y, x, y, z) { Y.sheet(1, 1, (u, v) => [x + (u - 0.5) * 0.11, y + (v - 0.5) * 0.13, z, DARK[0], DARK[1], DARK[2], M.PAINT, u, v]); }
+
+  /* ---------- the long table. Everybody who lives here has a place at it, and the golden plate is the child's own ---------- */
+  const T = 1.75, LX = 5.6, LZ = 1.5;
+  /* where the plates are: x, z, which way they look; the first ones come first */
+  const SEATS = [[4.2, 0.95, 0], [-4.2, 0.95, 0], [1.35, -0.95, PI], [-4.2, -0.95, PI], [4.2, -0.95, PI], [5.0, 0, PI / 2], [-1.35, -0.95, PI], [-5.0, 0, -PI / 2]];
+  const setTable = () => SEATS.map((q, i) => ({ k: 'plate', K: V.kinds.plate, x: 0, y: 0, z: 0, yaw: 0, size: 1, long: 1, slope: 0, tx: 0, tz: 0, c: i, seed: i, r: 0.7, born: -99, hop: 0, amp: 0, act: 0, left: 0.6, raft: false }));
+  V.kind('longtable', { code: 107, askew: 32, chest: 'home', treasure: 12, name: 'Long table', r: 6.2, top: 6.9, pose: 0.3, mow: 5.6, hues: from(V.PAINTS, 0), steam: [[-1.9, T + 1.3, -0.1, 0.5]], glow: [-4.0, -2.0, 0, 2.0, 4.0].map((x, i) => [x, 4.55 + x * x * 0.035, 0, 2.3, V.GLOWS[[6, 2, 0, 5, 6][i]], 0.6, 0, 0.42]).concat([[0, T + 0.3, 0.7, 1.6, C.GOLD, 0.5, 0, 0.30]]), light: [0, 4.3, 0.6, 22, [1.0, 0.58, 0.22], 1.1],
+    use: [{ do: 'dine', at: [5.3, 0, 4.5], turn: PI }, { do: 'dine', at: [-5.3, 0, 4.5], turn: PI }, { do: 'dine', at: [-5.4, 0, -4.6], turn: 0, last: true }, { do: 'dine', at: [5.4, 0, -4.6], turn: 0, last: true }, { do: 'dine', at: [8.6, 0, 0], turn: -PI / 2 }, { do: 'dine', at: [-8.6, 0, 0], turn: PI / 2 }, { do: 'dine', at: [1.35, 0.95, -2.85], turn: 0, small: true }, { do: 'dine', at: [-1.35, 0.95, -2.85], turn: 0, small: true }],
+    poke(p, L) { p.pk = 0; p.clat = 0; },
+    live(p, dt, L) {
+      if (p.pk < 4) p.pk += dt; const P = p.set || (p.set = setTable()), n = clamp(Math.round(L.folk === undefined ? 4 : +L.folk || 0), 0, 8), away = p === V.picked && V.lifted; if (away) return;   // (while it is being carried nobody sets it: the plates fade by themselves)
+      for (let i = 0; i < n; i++) { const q = P[i], s = SEATS[i], u = p.pk < 4 ? clamp((p.pk - i * 0.13) / 0.42, 0, 1) : 1, h = u < 0.72 ? 0.75 * Math.sin(PI * u / 0.72) : 0.16 * Math.sin(PI * (u - 0.72) / 0.28); at(p, s[0], T + 0.03 + Math.max(0, h), s[1]); q.x = W[0]; q.y = W[1]; q.z = W[2]; q.size = p.size; q.yaw = p.yaw + s[2] + (u > 0 && u < 1 ? 0.35 * Math.sin(u * 19) * (1 - u) : 0); q.left = 0.6; q.r = 0.7 * p.size; if (!V.leaving.includes(q)) { V.leaving.push(q); q.born = SPK.time; } }
+      if (p.pk < 4 && p.clat < n && p.pk > p.clat * 0.13 + 0.28) { const s = SEATS[p.clat++]; at(p, s[0], T, s[1]); L.sound('tap', W[0], W[1], W[2], 0.4, 0); }
+    },
+    make(Y) {
+      /* the table: strong legs, thick planks that look out at both ends */
+      for (const s of [-1, 1]) { for (const e of [-1, 1]) Y.rod([[s * 4.5, -1.2, e * 1.25], [s * 4.3, T - 0.2, e * 0.75]], 5, 0.24, C.BARK, M.WOOD); }
+      for (let k = 0; k < 3; k++) Y.box((k - 1) * 0.12, T - 0.26, (k - 1) * 1.0, LX * 2, 0.24, 0.97, shade(C.PLANK, [1, 1.15, 0.95][k]), M.WOOD, { flip: true, round: 0.05 });
+      /* the cloth: white, a broad band of the chosen colour down the middle, and an edge of round flaps, one white, one coloured */
+      const cw = 4.9; for (const [z0, z1, d] of [[1.53, 0.5, 0], [0.5, -0.5, 1], [-0.5, -1.53, 0]]) { Y.dye = d; const c = d ? ONE : [0.88, 0.85, 0.76]; Y.sheet(2, 1, (u, v) => [lerp(-cw, cw, u), T + 0.025, lerp(z0, z1, v), c[0], c[1], c[2], M.PAINT, u, v]); }
+      const N = 9; for (const s of [1, -1]) for (let k = 0; k < N; k++) { const d = k % 2 === 0, c = d ? ONE : [0.88, 0.85, 0.76]; Y.dye = d ? 1 : 0; Y.sheet(4, 1, (u, v) => { const x = s * lerp(-cw, cw, (k + u) / N), y = v ? T + 0.025 : T - 0.22 - 0.55 * Math.sin(PI * u); return [x, y, s * (v ? 1.53 : 1.66), c[0], c[1], c[2], M.CLOTH, u, v]; }); } Y.dye = 0;
+      /* a bench for the little ones, or they would only see the table from below */
+      Y.box(0, 0.62, -2.85, 5.0, 0.28, 1.25, C.TWIG, M.WOOD, { flip: true }); for (const s of [-1, 1]) { Y.rod([[s * 2.0, -1.2, -2.85], [s * 2.0, 0.65, -2.85]], 5, 0.3, C.BARK, M.WOOD); Y.dye = 1; Y.wheel([[0.68, 0.88, 0.8], [0.66, 1.03, 1], [0, 1.0, 0.9]], 8, ONE, M.PAINT, 1, 1, { x: s * 1.35, z: -2.85 }); Y.dye = 0; }
+      /* the golden plate, with a star in it, and a place mat under it */
+      Y.wheel([[0.5, 0.03, 0.6], [0.88, 0.20, 1], [0.58, 0.11, 0.8], [0, 0.11, 0.9]], 15, BRASS, M.GOLD, 1, 1, { y: T, z: 0.60 }); Y.sheet(10, 1, (u, v, i) => { const a = u * TAU, r = (1 - v) * (i % 2 ? 0.22 : 0.52); return [Math.sin(a) * r, T + 0.15 + v * 0.08, 0.60 + Math.cos(a) * r, 1.0, 0.80, 0.25, M.PAINT, u, v]; }, true);
+      /* the feast. A cake with three floors */
+      const y = T + 0.03; [[0.70, 0, 0.62, [0.95, 0.30, 0.45]], [0.50, 0.62, 0.52, WHITE], [0.30, 1.14, 0.44, [0.95, 0.30, 0.45]]].forEach(([r, b, h, c]) => Y.wheel([[r, 0, 0.7], [r, h, 1], [0, h + 0.03, 1]], 11, c, M.PAINT, 1, 1, { x: 0, y: y + b, z: -0.78 })); Y.ball(0, y + 1.72, -0.78, 0.20, [0.80, 0.02, 0.03], M.PAINT, { n: 6, m: 3 });
+      /* a pot of soup, a pumpkin, a tower of fruit, a melon and a loaf */
+      Y.wheel([[0.42, 0, 0.7], [0.66, 0.25, 0.9], [0.72, 0.72, 1], [0.60, 0.74, 0.7]], 10, [0.05, 0.24, 0.42], M.SHINY, 1, 1, { x: -1.95, y, z: -0.1 }); disc(Y, -1.95, y + 0.62, -0.1, 0.62, 10, [0.92, 0.36, 0.04], M.SHINY); Y.rod([[-1.75, y + 0.55, -0.1], [-1.35, y + 1.30, -0.35]], 4, 0.07, C.PLANK, M.WOOD);
+      Y.ball(1.95, y + 0.50, -0.05, 0.72, [0.92, 0.28, 0.02], M.PAINT, { n: 12, m: 4, sy: 0.74, bend: a => 1 - 0.13 * Math.pow(Math.cos(a * 3), 2) }); Y.rod([[1.95, y + 0.95, -0.05], [2.02, y + 1.32, 0.05]], 5, t => 0.12 - 0.04 * t, [0.10, 0.22, 0.03], M.PAINT);
+      const fruit = [[0.75, 0.04, 0.03], [0.30, 0.52, 0.04], [0.95, 0.62, 0.05]]; Y.wheel([[0.30, 0, 0.7], [0.12, 0.2, 0.8], [0.62, 0.42, 1], [0, 0.40, 0.7]], 7, BRASS, M.GOLD, 1, 1, { x: 3.15, y, z: 0 }); for (let k = 0; k < 4; k++) { const a = k * TAU / 4; Y.ball(3.15 + Math.sin(a) * 0.32, y + 0.62, Math.cos(a) * 0.32, 0.27, fruit[k % 3], M.PAINT, { n: 5, m: 3 }); } Y.ball(3.15, y + 0.98, 0, 0.27, fruit[2], M.PAINT, { n: 5, m: 3 });
+      Y.ball(-3.2, y + 0.24, 0, 0.40, [0.62, 0.32, 0.09], M.PAINT, { n: 7, m: 4, sy: 0.75, sz: 1.7 });
+      /* two bent posts, and the lanterns between them */
+      for (const s of [-1, 1]) { Y.rod(V.smooth([[s * 6.7, -1.2, -2.0], [s * 6.75, 2.2, -2.0], [s * 6.7, 5.2, -1.8], [s * 6.2, 6.5, -0.9], [s * 5.45, 6.45, 0], [s * 5.35, 6.05, 0.1]], 8), 5, t => 0.24 - 0.13 * t, C.BARK, M.WOOD); Y.ball(s * 6.7, 0.05, -2.0, 0.45, C.ROCK, M.STONE, { n: 6, m: 3, sy: 0.7 }); }
+      const hang = x => 5.35 + 0.80 * (x / 5.4) * (x / 5.4); Y.rod(Array.from({ length: 9 }, (_, i) => { const x = lerp(-5.4, 5.4, i / 8); return [x, hang(x), 0]; }), 3, 0.045, [0.20, 0.15, 0.10], M.WOOD);
+      [-4, -2, 0, 2, 4].forEach((x, i) => { const c = V.GLOWS[[6, 2, 0, 5, 6][i]], h = hang(x); Y.move(A.SWAY, [x, h, 0]); Y.wheel([[0.16, -1.15, 0.8], [0.42, -0.98, 1], [0.50, -0.64, 1], [0.30, -0.26, 1]], 7, c, M.LAMP, 6, 1, { x, y: h }); Y.wheel([[0.31, -0.28, 0.7], [0, 0.02, 1]], 4, C.BARK, M.WOOD, 1, 1, { x, y: h }); }); Y.move();
+    } });
+})();
 /* ===== the village: everything the fingers do. The tray with its six chests, putting pieces down, moving and changing them, the camera above the meadow, presents, the shelf with three villages, and the chapter itself ===== */
 (function () {
   'use strict';
@@ -1191,7 +1431,10 @@
 
   /* ---------- the child's own dragon sits at the edge and watches ---------- */
   const seat = { x: 0, z: 0, yaw: 0 }, G = { t: 9, T: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, roll: 0, far: false }; let sitK = 0, ay = 0, ap = 0;
-  function choose(x0, z0) {   // (flat dry grass where nothing stands, to the right of the middle and a little behind it; or near x0, z0. In the picture, and with nothing in front of it: the child wants to see its dragon cheer)
+  /* in the evening the child's own dragon sits at the long table too, in the middle, where the golden plate is */
+  const chair = [0, 0, 0]; function table() { if (!(V.dusk > 0.45) || !V.life || !V.life.at || (SPK.two && SPK.two.on && !SPK.two.host)) return null; for (let i = 0; i < V.all.length; i++) { const p = V.all[i]; if (p.k !== 'longtable' || p.raft) continue; V.life.at(p, 0, 0, 4.6, chair); if (V.ground(chair[0], chair[2]) < V.SEA + 0.5 || !V.inside(chair[0], chair[2], 1)) return null; for (let j = 0; j < V.all.length; j++) { const q = V.all[j]; if (q !== p && !q.K.flat && !q.K.under && Math.hypot(q.x - chair[0], q.z - chair[2]) < q.r + 1) return null; } return p; } return null; }
+  function choose(x0, z0) { const p = table(); if (p) { seat.x = chair[0]; seat.z = chair[2]; seat.yaw = p.yaw; } else choose_(x0, z0); }
+  function choose_(x0, z0) {   // (flat dry grass where nothing stands, to the right of the middle and a little behind it; or near x0, z0. In the picture, and with nothing in front of it: the child wants to see its dragon cheer)
     const hx = Math.sin(cam.yaw), hz = Math.cos(cam.yaw), tall = L.W < L.H, two = SPK.two && SPK.two.on && !SPK.two.host, none = !V.all.length, u = (tall ? 7 : none ? 13 : 15) - (two ? 11 : 0), v = (tall ? (none ? 5 : 13) : none ? -1 : 6) + (two ? 4 : 0), o = fly.other, c = Math.cos(HOME), s = Math.sin(HOME), gx = x0 === undefined ? V.C[0] + c * u - s * v : x0, gz = x0 === undefined ? V.C[1] - s * u - c * v : z0; let best = 1e9;
     for (let r = 10; r <= 32; r += 4.4) for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, x = V.C[0] + Math.cos(a) * r, z = V.C[1] + Math.sin(a) * r, y = V.ground(x, z); let q = Math.hypot(x - gx, z - gz) * 0.6; if (y < V.SEA + 0.7) q += 60; for (let k = 0; k < 4; k++) q += Math.abs(V.ground(x + (k - 1.5) * 1.6, z + (k % 2 ? 2 : -2)) - y) * 5; if (fly.tops(x, z) > y + 3) q += 40; if (o && o.seen && Math.hypot(o.x - x, o.z - z) < 9) q += 200; { const e = seenAt(x, z), low = -(1 - 2 * L.tray / L.H) + 0.14; q += Math.min(40, (Math.max(0, Math.abs(e[0]) - (tall ? 0.6 : 0.72)) + Math.max(0, e[1] - 0.66) + Math.max(0, low - e[1])) * 90); } for (const p of V.all) { const d = Math.hypot(p.x - x, p.z - z) - p.r * (p.K.flat ? 0.6 : 1); if (d < 5) q += (5 - d) * 9; const h = p.K.top * p.size, dx = p.x - x, dz = p.z - z, l = dx * hx + dz * hz; if (h > 3 && l > 0 && l < (h - 1.5) * 1.3 + p.r && Math.abs(dx * hz - dz * hx) < p.r + 1.5) q += 22; } if (q < best) { best = q; seat.x = x; seat.z = z; } }
     const cx = Math.sin(HOME), cz = Math.cos(HOME), mx = V.C[0] - seat.x, mz = V.C[1] - seat.z, l = Math.hypot(mx, mz) || 1; seat.yaw = Math.atan2(-(cx + mx / l * 0.75), -(cz + mz / l * 0.75));
@@ -1249,10 +1492,10 @@
   };
 
   /* ---------- presents: after so many pieces another one comes ---------- */
-  const AFTER = [4, 9, 15, 22, 30, 39, 49, 60, 72, 85, 99, 114]; let gifts = null, undoing = false; const list = () => gifts || (gifts = V.order.filter(k => V.kinds[k].gift).sort((a, b) => V.kinds[a].gift - V.kinds[b].gift)), got = k => !V.kinds[k].gift || list().indexOf(k) < V.state().g;
+  const AFTER = [4, 9, 15, 22, 30, 39, 49, 60, 72, 85, 99, 114]; let gifts = null, undoing = false; const list = () => gifts || (gifts = V.order.filter(k => V.kinds[k].gift).sort((a, b) => V.kinds[a].gift - V.kinds[b].gift)), got = k => (V.kinds[k].treasure ? !!V.mayHave && V.mayHave(V.kinds[k]) : !V.kinds[k].gift || list().indexOf(k) < V.state().g), busy = () => !!V.home && V.home.busy();
   const due = () => { const q = V.state(); let n = 0; while (n < AFTER.length && q.b >= AFTER[n]) n++; return Math.min(n, list().length) > q.g; };
-  V.on((what, p, me) => { if (what === 'add' && me && !undoing) V.state().b++; if (on && (what === 'add' || what === 'move' || what === 'look') && p && G.t > G.T + 0.8 && !p.K.flat && Math.hypot(p.x - S.x, p.z - S.z) < p.r + 3.2) { choose(S.x, S.z); S.speed = 0; glide(1.5); } if (what === 'load') { if (carry && carry.p && V.by.get(carry.p.id) !== carry.p) up(carry.id, false); if (on && !prep) seatT = 0.8; if (V.picked && !V.by.has(V.picked.id)) V.picked = null; } marksDue = true; }); let marksDue = false, seatT = 0;   // (somebody builds where the dragon sits: it hops aside)
-  const gift = { t: -1, k: null }; V.giving = () => gift.t >= 0;   // (8life.js asks: nobody talks while a present is being shown)
+  V.on((what, p, me) => { if (what === 'load' || (p && V.kinds[p.k].treasure && (what === 'add' || what === 'gone'))) refill = true; if (what === 'add' && me && !undoing) V.state().b++; if (on && (what === 'add' || what === 'move' || what === 'look') && p && G.t > G.T + 0.8 && !p.K.flat && Math.hypot(p.x - S.x, p.z - S.z) < p.r + 3.2) { choose(S.x, S.z); S.speed = 0; glide(1.5); } if (what === 'load') { if (carry && carry.p && V.by.get(carry.p.id) !== carry.p) up(carry.id, false); if (on && !prep) seatT = 0.8; if (V.picked && !V.by.has(V.picked.id)) V.picked = null; } marksDue = true; }); let marksDue = false, seatT = 0, refill = false;   // (somebody builds where the dragon sits: it hops aside)
+  const gift = { t: -1, k: null }; V.giving = () => gift.t >= 0 || busy();   // (8life.js asks: nobody talks while a present is being shown)
   function unwrap() { const k = list()[V.state().g]; if (!k || gift.t >= 0) return; V.state().g++; V.keep(); gift.t = 0; gift.k = k; copy(ui.gpic, k); ui.gift.hidden = false; ui.gift.className = ''; ui.gpic.style.transform = ''; try { SPK.scene.hush(); } catch (e) { /* nobody was talking */ } play('fanfare'); joy = 1; tell(V.kinds[k].name + '!'); marks(); }
   function arrived() { gift.t = -1; ui.gift.hidden = true; const K = V.kinds[gift.k], i = V.chests.indexOf(K.chest); if (i < 0) return; for (const c of chests) for (const b of c.cells) b.classList.toggle('fresh', b.kind === gift.k); fill(chests[i]); chest(i); const c = chests[i], n = c.shown.indexOf(gift.k); if (n >= 0) slide(c, n * L.cell - L.rowW / 2 + L.cell / 2); play('chime'); }
   function giving(dt) { const was = gift.t; gift.t += dt; if (was < 2.9 && gift.t >= 2.9) { const i = V.chests.indexOf(V.kinds[gift.k].chest), r = chests[i].tab.getBoundingClientRect(); ui.gift.className = 'go'; ui.gpic.style.transform = `translate(${(r.left + r.width / 2 - L.W / 2).toFixed(0)}px, ${(r.top + r.height / 2 - L.H * 0.4).toFixed(0)}px) scale(.18)`; play('gust'); } if (gift.t > 3.6) arrived(); }
@@ -1301,7 +1544,7 @@
   function dress() {
     if (ui || !doc || !doc.body || !$('play')) return; const st = el('style'); st.textContent = CSS; doc.head.append(st); const box = el('div'); box.id = 'vl'; box.hidden = true; ui = { box, fly: btn('fly', 'gold', pic(I.wing()) + '<span>Fly!</span>', 'Fly!', 'vfly'), hour: btn('hour', 'vb side', '', 'Day and night', 'vhour'), view: btn('view', 'vb side', pic(I.view()), 'Look from another side', 'vview'), shelf: btn('shelf', 'vb side', pic(hutAt(14, 40, 0.62) + hutAt(34, 40, 0.62) + hutAt(24, 24, 0.55)), 'My villages', 'vshelf'), tray: el('div'), tabs: el('div'), row: el('div'), undo: btn('undo', '', pic(I.undo()), 'One step back', 'vundo'), present: btn('gift', '', pic(I.gift(), 64), 'A present!', 'vpresent'), left: el('div', 'vmore l', pic(I.arrow())), right: el('div', 'vmore r', pic(I.arrow())), lift: el('div'), lpic: small(), ring: el('div', 'pop'), books: el('div'), gift: el('div', '', '<i></i>'), gpic: small(), hand: el('div'), hpic: small() };
     ui.tray.id = 'vtray'; ui.tabs.id = 'vtabs'; ui.row.id = 'vrow'; ui.lift.id = 'vlift'; ui.ring.id = 'vring'; ui.books.id = 'vbooks'; ui.gift.id = 'vgift'; ui.gift.dataset.v = 'opened'; ui.hand.id = 'vhand'; ui.lift.hidden = ui.ring.hidden = ui.books.hidden = ui.gift.hidden = ui.hand.hidden = ui.present.hidden = true; put(ui.lift, ui.lpic); put(ui.gift, ui.gpic); put(ui.hand, ui.hpic); ui.hand.append(el('div', '', pic(I.hand())));
-    V.chests.forEach((id, i) => { const c = { id, i, run: el('div', 'vrun'), cells: [], shown: [], x: 0, v: 0, max: 0, tab: btn('tab', 'tab', '', NAMES[id]), pic: small() }; c.tab.dataset.n = i; put(c.tab, c.pic); ui.tabs.append(c.tab); for (const k of V.order) if (V.kinds[k].chest === id) { const b = btn('piece', 'cell', '', V.kinds[k].name); b.kind = k; b.chest = c; b.pic = small(); put(b, b.pic); c.cells.push(b); c.run.append(b); } ui.row.append(c.run); chests.push(c); });
+    V.chests.forEach((id, i) => { const c = { id, i, run: el('div', 'vrun'), cells: [], shown: [], x: 0, v: 0, max: 0, tab: btn('tab', 'tab', '', NAMES[id]), pic: small() }; c.tab.dataset.n = i; put(c.tab, c.pic); ui.tabs.append(c.tab); for (const k of V.order.filter(q => V.kinds[q].treasure).concat(V.order.filter(q => !V.kinds[q].treasure))) if (V.kinds[k].chest === id) { const b = btn('piece', 'cell', '', V.kinds[k].name); b.kind = k; b.chest = c; b.pic = small(); put(b, b.pic); c.cells.push(b); c.run.append(b); } ui.row.append(c.run); chests.push(c); });
     ui.tabs.append(el('div', 'gap'), ui.present, ui.undo); ui.row.append(ui.left, ui.right); ui.tray.append(ui.tabs, ui.row);
     ui.acts = {}; [['turn', 'Turn it'], ['drop', 'Another color'], ['big', 'Bigger'], ['small', 'Smaller'], ['away', 'Away with it']].forEach(([n, t], i) => { const b = btn(n, 'vb', pic(I[n]()), t), a = -PI / 2 + i / 5 * TAU; b.style.left = Math.round(Math.cos(a) * RING) + 'px'; b.style.top = Math.round(Math.sin(a) * RING) + 'px'; b.style.animationDelay = i * 0.035 + 's'; ui.acts[n] = b; ui.ring.append(b); });
     for (let i = 0; i < 3; i++) { const b = btn('slot', '', '', 'Village ' + (i + 1)); b.dataset.n = i; ui.books.append(b); }
@@ -1316,7 +1559,7 @@
   function chest(i) { if (!ui) return; open_ = i; for (const c of chests) { c.run.hidden = c.i !== i; c.tab.classList.toggle('open', c.i === i); } slide(chests[i], chests[i].x); }
   function select(k) { sel = k; for (const c of chests) for (const b of c.cells) { b.classList.toggle('sel', b.kind === k); if (k) b.classList.remove('fresh'); } }
   let hourShown = '';
-  function marks() { marksDue = false; if (!ui) return; ui.undo.classList.toggle('none', !V.past.length); ui.present.hidden = !due() || gift.t >= 0; ui.shelf.hidden = !!V.guest; const h = SPK.sky.name; ui.hour.hidden = !plainHour(h); if (h !== hourShown) { hourShown = h; if (plainHour(h)) ui.hour.innerHTML = pic(I[h]()); } }
+  function marks() { marksDue = false; if (!ui) return; if (refill) { refill = false; for (const c of chests) fill(c); } ui.undo.classList.toggle('none', !V.past.length); ui.present.hidden = !due() || gift.t >= 0 || busy(); ui.shelf.hidden = !!V.guest || !V.state().s.some((r, i) => i !== V.state().at && r.length); const h = SPK.sky.name; ui.hour.hidden = !plainHour(h); if (h !== hourShown) { hourShown = h; if (plainHour(h)) ui.hour.innerHTML = pic(I[h]()); } }
   /* a village as a little map, seen from where the camera stands at first: the water, a house for every home, a dot for everything else */
   const DOT = { home: '#f0694e', light: '#ffd45c', way: '#b9793a', garden: '#ff7fae', fun: '#3f9ae0', land: '#5f9440' }; let sea = null;
   const onMap = (dx, dz) => { const c = Math.cos(HOME), s = Math.sin(HOME), k = 27 / V.R; return [(32 + (dx * c - dz * s) * k).toFixed(1), (32 + (dx * s + dz * c) * k).toFixed(1)]; };
@@ -1331,9 +1574,9 @@
   }
 
   /* the ring of buttons round the piece that was touched: always completely on the screen */
-  let ringP = null, ringX = -1, ringY = -1, ringC = -1; const srgb = v => Math.round(255 * Math.pow(clamp(v, 0, 1), 1 / 2.2));
+  let ringAt = 0, ringP = null, ringX = -1, ringY = -1, ringC = -1; const srgb = v => Math.round(255 * Math.pow(clamp(v, 0, 1), 1 / 2.2));
   function ring() {
-    const p = V.lifted ? null : V.picked; if (p !== ringP) { ringP = p; ringX = -1; ringC = -1; ui.ring.hidden = !p; if (p) { ui.ring.classList.remove('pop'); void ui.ring.offsetWidth; ui.ring.classList.add('pop'); } } if (!p) return;
+    const p = V.lifted || SPK.time < ringAt ? null : V.picked; if (p !== ringP) { ringP = p; ringX = -1; ringC = -1; ui.ring.hidden = !p; if (p) { ui.ring.classList.remove('pop'); void ui.ring.offsetWidth; ui.ring.classList.add('pop'); } } if (!p) return;
     const m = SPK.vp, c = SPK.cam, x = p.x - c[0], y = p.y + p.K.top * p.size * 0.45 - c[1], z = p.z - c[2], w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w > 0.5) { const e = (RING + 42) * (L.ring || 1), lo = e + 4, sx = clamp(((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * L.W, lo, Math.max(lo, L.W - e - 78)), sy = clamp((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * L.H, e + L.head, L.top - e + 16); if (Math.abs(sx - ringX) + Math.abs(sy - ringY) > 0.6) { ringX = sx; ringY = sy; ui.ring.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`; } }
     const k = p.c * 10 + p.s; if (k !== ringC) { ringC = k; const K = p.K, many = K.hues.length > 1 || !!K.hue; ui.acts.drop.hidden = !many; if (many) { const h = V.hue({ K, k: p.k, c: (p.c + 1) % K.hues.length, id: p.id, x: p.x, z: p.z }) || [1, 1, 1], d = ui.acts.drop.querySelector('.drop'); if (d) d.setAttribute('fill', `rgb(${srgb(h[0])}, ${srgb(h[1])}, ${srgb(h[2])})`); } ui.acts.big.classList.toggle('no', p.s > 3); ui.acts.small.classList.toggle('no', p.s < 1); }
   }
@@ -1343,13 +1586,13 @@
   function note() { play('tickle', { n: climb % 6 }); climb++; climbT = 5; }   // (six notes that always sound well together; they climb as long as somebody goes on building)
   function celebrate(p, k) { burst('dust', p.x, p.y + 0.3, p.z, { size: 0.8 + p.r * 0.28, n: 9 }); burst('star', p.x, p.y + p.K.top * p.size * 0.7, p.z, { size: 1, n: 7 }); play('pop', { n: k & 3 }); note(); joy = Math.max(joy, 0.75); }
   function build(k, x, z) {
-    if (V.full()) { bubble('The village is full. How lovely!', 3500); return; } const p = V.add(k, x, z, { c: colour(k), s: 2 }); if (!p) return; celebrate(p, climb); if (V.kinds[k].chest === 'garden' && !(tone[k] >= 100)) tone[k] = (tone[k] || 0) + 1;   // (flowers come in all colours by themselves, until somebody has chosen one)
+    if (!got(k)) { select(null); return; } if (V.full(k)) { bubble('The village is full. How lovely!', 3500); return; } const p = V.add(k, x, z, { c: colour(k), s: 2, gift: true }); if (!p) return; celebrate(p, climb); if (V.kinds[k].chest === 'garden' && !(tone[k] >= 100)) tone[k] = (tone[k] || 0) + 1;   // (flowers come in all colours by themselves, until somebody has chosen one)
     const q = V.state(); if (!q.h) { q.h = 1; V.keep(); hand(false); tell('Wonderful! Build some more!'); } calm = 0; marks();
   }
-  const pick = p => { V.picked = p; if (p) { play('tap'); tell(p.K.name); calm = 0; } };
+  const pick = p => { V.picked = p; if (p) { play('tap'); ringAt = p.K.poke ? SPK.time + 1.9 : 0; if (p.K.poke) V.poke(p); else tell(p.K.name); calm = 0; } };
   function act(b) {
     const v = b.dataset.v, p = V.picked; if (v !== 'shelf' && v !== 'slot') shelf(false); calm = 0;
-    if (v === 'fly') { V.close(true); return; } if (v === 'tab') { const i = +b.dataset.n; play('page'); if (i !== open_) select(null); chest(i); tell(NAMES[V.chests[i]]); }
+    if (v === 'fly') { V.close(true); return; } if (v === 'next') { play('tap'); V.home.next(); return; } if (v === 'tab') { const i = +b.dataset.n; play('page'); if (i !== open_) select(null); chest(i); tell(NAMES[V.chests[i]]); }
     else if (v === 'undo') { undoing = true; let ok = false; try { ok = V.undo(); } finally { undoing = false; } play(ok ? 'gust' : 'tap'); marks(); } else if (v === 'gift') unwrap(); else if (v === 'opened') { if (gift.t > 0.9 && gift.t < 2.9) gift.t = 2.899; }
     else if (v === 'hour') { const h = HOURS[(HOURS.indexOf(SPK.sky.name) + 1) % HOURS.length]; if (V.setHour(h)) { play('chime'); if (V.sendHour) V.sendHour(h); } marks(); } else if (v === 'view') { if (insight()) cam.turn += PI / 4; else { for (let i = 0; i < 3; i++) { from.pos[i] = out.pos[i]; from.at[i] = out.at[i]; } from.fov = FOV; from.t = 0; from.T = 1.1; home(); seatT = 0; } play('gust'); }   // (nothing of the village to be seen any more: the same button brings it back)
      if (v === 'shelf') { play('page'); shelf(ui.books.hidden); }
@@ -1371,7 +1614,7 @@
     if (carry) { f.role = 'none'; return; } carry = f; f.role = 'carry'; f.k = k; f.p = p || null; f.t = 0; f.over = undefined; f.ok = false; f.ox = f.oz = 0; if (p) { const s = V.spotAt(X(f), Yy(f)); if (s) { f.ox = p.x - s[0]; f.oz = p.z - s[2]; } f.was = V.picked === p; V.picked = p; V.lifted = true; ghost.c = p.c; ghost.s = p.s; } else { ghost.c = colour(k); ghost.s = 2; V.picked = null; if (f.el) f.el.classList.add('held'); if (sel && sel !== k) select(null); }
     ghost.k = k; ghost.K = null; ghost.dirty = true; copy(ui.lpic, k); play('leap', { loud: 0.5 }); shelf(false); hand(false); calm = 0;
   }
-  const overTray = f => f.y > L.top + (f.p ? 14 : 0);
+  const overTray = f => !f.present && f.y > L.top + (f.p ? 14 : 0);
   function carrying(f, dt) {
     f.t += dt; const tray = overTray(f); if (tray !== f.over) { f.over = tray; ui.lift.hidden = !tray; if (tray) V.ghost = null; } if (tray) { ui.lift.style.transform = `translate3d(${f.x.toFixed(1)}px, ${(f.y - 46).toFixed(1)}px, 0)`; return; }
     /* at the edge of the screen the land slides along */
@@ -1380,14 +1623,14 @@
     how.a = f.p && !V.kinds[f.k].long ? f.p.a : undefined; how.s = ghost.s; how.but = f.p; const r = V.fit(f.k, x, z, how); ghost.x = r.x; ghost.z = r.z; ghost.a = r.a; ghost.l = r.l; ghost.dirty = true; V.ghost = ghost;
   }
   function letGo(f, keep) {   // (keep: false when the finger was taken away by something else: then nothing changes. Let go too early, still over the tray: the piece is chosen, and a tap on the grass builds it)
-    const k = f.k, p = f.p, tray = overTray(f) || !f.ok; carry = null; V.ghost = null; V.lifted = false; ui.lift.hidden = true; if (f.el) f.el.classList.remove('held'); if (p && !f.was) V.picked = null; if (!keep) return;
+    const k = f.k, p = f.p, tray = overTray(f) || !f.ok; carry = null; V.ghost = null; V.lifted = false; ui.lift.hidden = true; if (f.el) f.el.classList.remove('held'); if (p && !f.was) V.picked = null; if (f.present) { V.home.let(f, keep); return; } if (!keep) return;
     if (p) { if (V.by.get(p.id) !== p) return; if (overTray(f)) { away(p); return; } if (f.ok) { V.move(p, f.rx, f.rz, null); burst('dust', p.x, p.y + 0.3, p.z, { size: 0.8 + p.r * 0.28, n: 8 }); play('pop', { n: 1 }); joy = Math.max(joy, 0.4); marks(); } } else if (tray) { play('tap'); if (!f.ok) { select(k); tell(V.kinds[k].name); } } else build(k, f.rx, f.rz);
   }
   function down(id, target, x, y) {
     if (fingers.has(id)) up(id, false); const b = target && target.closest ? target.closest('[data-v]') : null, f = { id, x, y, x0: x, y0: y, t: 0, role: 'none', el: null }; fingers.set(id, f); try { SPK.sound.wake(); } catch (e) { /* silent */ } calm = 0; if (gift.t >= 0) { if (b && b.dataset.v === 'opened') { f.role = 'press'; f.el = b; } return; }
     if (b && b.dataset.v !== 'piece') { f.role = 'press'; f.el = b; b.classList.add('on'); return; } if (target && target.closest && target.closest('#vtray')) { const c = chests[open_]; if (!target.closest('#vrow') && !b) { if (y < L.rowY - 4) landing(f); return; } f.role = 'row'; f.el = b; f.c = c; f.cx = c.x; c.v = 0; return; } if (target && target.closest && target.closest('#vbooks')) return; landing(f);
   }
-  function landing(f) { let other = null; for (const g of fingers.values()) if (g !== f && (g.role === 'pan' || g.role === 'land')) other = g; if (other) { pinch(other, f); return; } for (const g of fingers.values()) if (g !== f && g.role === 'pinch') return; f.role = 'land'; f.p = V.pieceAt(X(f), Yy(f)); hold(f); f.role = 'land'; }
+  function landing(f) { if (V.home && V.home.down(f)) return; let other = null; for (const g of fingers.values()) if (g !== f && (g.role === 'pan' || g.role === 'land')) other = g; if (other) { pinch(other, f); return; } for (const g of fingers.values()) if (g !== f && g.role === 'pinch') return; f.role = 'land'; f.p = V.pieceAt(X(f), Yy(f)); hold(f); f.role = 'land'; }
   function move(id, x, y) {
     const f = fingers.get(id); if (!f) return; const px = f.x; f.x = x; f.y = y; const dx = x - f.x0, dy = y - f.y0, far = Math.hypot(dx, dy); calm = 0;
     if (f.role === 'row') { const out = y < L.rowY - 6; if (f.el && (out || (-dy > 11 && -dy > Math.abs(dx) * 0.8) || (far > 13 && !(f.c.max > 0)))) lift(f, f.el.kind); else if (Math.abs(dx) > 11) { f.role = 'scroll'; f.vx = 0; } }
@@ -1433,7 +1676,8 @@
   const insight = () => { for (let i = 0; i < V.all.length; i++) { const e = seenAt(V.all[i].x, V.all[i].z); if (Math.abs(e[0]) < 0.95 && e[1] < 0.95 && e[1] > 2 * L.tray / L.H - 1) return true; } return !V.all.length; };
   /* now and then: does the dragon still sit well (the friend's may have chosen the same place at the same moment, or another village has come and a house stands there), and is there anything of the village to be seen */
   function settled() {
-    const lost = !insight(); if (ui && lost !== lostShown) { lostShown = lost; ui.view.classList.toggle('call', lost); } if (G.t <= G.T + 0.8) return;
+    const lost = !insight(); if (ui && lost !== lostShown) { lostShown = lost; ui.view.classList.toggle('call', lost); } if (G.t <= G.T + 0.8 || busy()) return;
+    if (table()) { if (Math.hypot(seat.x - chair[0], seat.z - chair[2]) > 0.4) { choose(); S.speed = 0; glide(1.8); } return; }
     let bad = false; const o = fly.other, t = SPK.two; if (t && t.on && !t.host && o && o.seen && Math.hypot(o.x - S.x, o.z - S.z) < 7) bad = true; for (let i = 0; i < V.all.length && !bad; i++) { const p = V.all[i]; if (!p.K.flat && !p.K.under && Math.hypot(p.x - S.x, p.z - S.z) < p.r + 1.6) bad = true; }
     if (!bad) return; const x = seat.x, z = seat.z, a = seat.yaw; choose(); if (Math.hypot(seat.x - x, seat.z - z) > 1.5) { S.speed = 0; glide(1.5); } else { seat.x = x; seat.z = z; seat.yaw = a; }
   }
@@ -1458,7 +1702,132 @@
       /* the nest with somebody in it */ + egg(50, 101, 25, 6, '#1f4a30', 'opacity=".45"') + A.baby(B, 48, 93, 0.42) + p('M25 88Q50 97 75 88Q75 104 62 107H38Q25 104 25 88Z', B.g([[0, '#d9a04e'], [1, '#7a4a1a']])) + ln('M27 91Q50 101 73 91M29 97Q50 106 71 97M33 102Q50 108 67 102M30 89L40 102M46 95L36 106M54 95L64 105M70 89L60 103', '#5b3412', 1.2) + ln('M24 88Q50 98 76 88', '#f0c878', 2.4)
       + [[84, 101, '#ff6f91'], [92, 104, '#ffd45c'], [140, 99, '#ff6f91'], [148, 103, '#fff'], [10, 104, '#ffd45c'], [130, 104, '#c9a0ff']].map(q => at(q[0], q[1], 1, 0, egg(-2, 0, 1.7, 1.7, q[2]) + egg(2, 0, 1.7, 1.7, q[2]) + egg(0, -2, 1.7, 1.7, q[2]) + egg(0, 2, 1.7, 1.7, q[2]) + egg(0, 0, 1.3, 1.3, '#c96a10'))).join(''), 160, 110);
   };
-  V.hands = { cam, fingers, layout, get on() { return on; }, get selected() { return sel; }, L };   // (for trying it out)
+  const px = [0, 0, 0]; V.hands = { cam, fingers, layout, get on() { return on; }, get selected() { return sel; }, L,   // (for trying it out, and for 8home.js:)
+    get ui() { return ui; }, get carried() { return !!carry; }, get ready() { return on && !prep && from.t > 0.45 && gift.t < 0 && !carry && !fingers.size; }, el, btn, burst, art: n => pic(I[n]()), celebrate: p => celebrate(p, climb), joy: v => { joy = Math.max(joy, v); }, spot: f => V.spotAt(X(f), Yy(f)),
+    free() { drop(); if (sel) select(null); V.picked = null; shelf(false); hand(false); }, calm() { calm = 0; said = true; }, lift(f, k) { ghost.dirty = true; lift(f, k); },
+    float(k, x, z) { how.a = undefined; how.s = 2; how.but = null; const r = V.fit(k, x, z, how); Object.assign(ghost, { k, K: null, x: r.x, z: r.z, a: r.a, l: r.l, c: 0, s: 2, dirty: true }); V.ghost = ghost; },
+    project(x, y, z) { const m = SPK.vp, c = SPK.cam; x -= c[0]; y -= c[1]; z -= c[2]; const w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (!(w > 0.5)) return null; px[0] = ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2 * L.W; px[1] = (1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2 * L.H; px[2] = L.H / (2 * TAN * w); return px; } };
+})();
+/* ===== the village: it is home. Every chapter of the story that is finished brings a friend and a present: the friend comes flying with a parcel, the child taps it, the thing from the adventure hangs at its finger
+   and stays wherever it is put; then one golden button leads to the next adventure. A parcel that was not opened waits for ever, and nothing comes twice, also when the book starts from the beginning.
+   box.build.o: which presents have been put down (a bit for each chapter) ===== */
+(function () {
+  'use strict';
+  const SPK = window.SPK, V = SPK.village, H = V.hands || {}, { clamp, sst, lerp, TAU, SEA } = V, S = SPK.fly.s, doc = typeof document !== 'undefined' && document.createElement ? document : null, two = () => SPK.two || {}, T = () => window.FLYTEST || {}, ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
+  const STORY = [1, 2, 3, 4, 5, 6, 11, 12], WHO = { 1: 'Smudge', 2: 'Crumb', 3: 'Noodle', 4: 'Rumble', 5: 'Button', 6: 'Waffle', 11: '', 12: 'Mitten' }, MOST = 2, gifts = {};   // (MOST: so many parcels in one visit)
+  for (const k in V.kinds) if (V.kinds[k].treasure) gifts[V.kinds[k].treasure] = k;
+  const done = n => { const b = SPK.book; return !!b && (!!(b.done && b.done[n]) || (n === 11 && !!(b.box && b.box.moonfire))); }, had = () => { const q = V.state(), o = q.o; return Number.isInteger(o) && o >= 0 && o < 65536 ? o : 0; }, waits = n => done(n) && !!gifts[n] && !(had() >> n & 1), waiting = () => STORY.filter(waits);
+  let hosts = 0, hostWaits = false;   // (hosts: the presents of the friend whose village is shown. hostWaits: a parcel waits there)
+  /* does the friend of this chapter live in the village that is shown? */
+  V.lives = n => !!((V.guest ? hosts : had()) >> n & 1);
+  /* a treasure is in the tray only when it is not standing anywhere: swept away it is never lost, and there is never a second one */
+  V.mayHave = K => !!(had() >> K.treasure & 1) && !V.all.some(p => p.K === K);
+
+  /* ---------- the visit. step: 'come' the friend is on its way, 'hello' the parcel hops down, 'ready' it waits to be tapped, 'hang' the treasure is at the finger, 'cheer' it stands ---------- */
+  const STEPS = ['come', 'hello', 'ready', 'hang', 'cheer', 'end']; let sc = null, left = 0, brought = 0, was = false, tellAt = 0, visit = 0, last = 0, silent = 0, ask = 0;
+  const parcel = { k: 'parcel', K: V.kinds.parcel, x: 0, y: 0, z: 0, yaw: 0, size: 1, big: 1, long: 1, slope: 0, tx: 0, tz: 0, c: 0, seed: 0, r: 1.4, born: -99, hop: 0, amp: 0, act: 0, left: 1e9, raft: false };
+  const home = V.home = { get step() { return sc ? sc.step : ''; }, get scene() { return sc; }, waiting, parcel, bits: had, busy: () => !!sc && sc.mine, quiet: () => !!sc || (left > 0 && !V.guest && waiting().length > 0) }, life = () => V.life || {}, call = (f, ...a) => { const l = life(); if (l[f]) return l[f](...a); return undefined; };
+  const showParcel = yes => { const i = V.leaving.indexOf(parcel); if (yes && i < 0 && parcel.K) { parcel.left = 1e9; V.leaving.push(parcel); } else if (!yes && i >= 0) V.leaving.splice(i, 1); };
+
+  /* where the parcel comes to lie and where the friend stands: dry, flat and free, near the middle of the picture, with the parcel in front */
+  function rate(x, z, r, wx, wz) { if (Math.hypot(x - V.C[0], z - V.C[1]) > V.R - r) return 900; const y = V.ground(x, z); let q = Math.hypot(x - wx, z - wz) * 0.5; if (y < SEA + 0.6) q += 70; for (let k = 0; k < 4; k++) q += Math.abs(V.ground(x + (k - 1.5) * 1.5, z + (k % 2 ? 1.8 : -1.8)) - y) * 5; const d = Math.hypot(x - S.x, z - S.z); if (d < 7) q += (7 - d) * 12; const hx = Math.sin(H.cam.yaw), hz = Math.cos(H.cam.yaw); { const ex = S.x - x, ez = S.z - z, l = ex * hx + ez * hz; if (l > 0 && l < 11 && Math.abs(ex * hz - ez * hx) < 4) q += 40; } for (const p of V.all) { if (p.K.flat || p.K.under) continue; const e = Math.hypot(x - p.x, z - p.z) - p.r - r; if (e < 0) q -= e * 14; const h = p.K.top * p.size, dx = p.x - x, dz = p.z - z, l = dx * hx + dz * hz; if (h > 3 && l > 0 && l < (h - 1.5) * 1.3 + p.r && Math.abs(dx * hz - dz * hx) < p.r + 1.5) q += 22; } return q; }
+  function spots() {
+    const c = H.cam, hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); let best = 1e9; const o = { x: c.x, z: c.z, fx: c.x, fz: c.z };
+    for (let r = 0; r < 26; r += 3.2) for (let i = 0; i < (r ? 14 : 1); i++) { const a = i / 14 * TAU + r, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r, q = rate(x, z, 2.8, c.x + hx * 3, c.z + hz * 3); if (q >= best) continue; for (const t of [0.5, -0.5, 1.1, -1.1]) { const u = Math.atan2(-hx, -hz) + t, fx = x + Math.sin(u) * 5, fz = z + Math.cos(u) * 5, w = q + rate(fx, fz, 2.4, x, z) * 0.7; if (w < best) { best = w; o.x = x; o.z = z; o.fx = fx; o.fz = fz; } } }
+    return o;
+  }
+  function begin(n, o, mine) { stop(); if (mine) last = visit = visit + 1; sc = { n, k: gifts[n], step: 'come', t: 0, all: 0, mine, x: o.x, z: o.z, fx: o.fx, fz: o.fz, dist: 0, old: !!(life().R && life().R.some(r => r.name === WHO[n] && r.lives)), tried: 0, asked: 0, x0: 0, y0: 0, z0: 0 }; parcel.c = n % 8; if (mine) { H.free(); sc.dist = H.cam.dist; veil(true); } silent = 0; call('bring', n, o.fx, o.fz); say_('gust'); announce(); }
+  function step(s) { if (!sc) return; sc.step = s; sc.t = 0; announce(); }
+  /* broken off (the child has gone away, another village has come): the parcel goes on waiting. Nothing is remembered before the present stands */
+  function stop() { if (!sc) return; const q = sc; sc = null; if (q.step !== 'cheer') call('stopBring'); showParcel(false); if (q.mine) { V.ghost = null; veil(false); H.free(); } signs(null); }
+  const say_ = (n, o) => { try { SPK.sound.play(n, o); } catch (e) { /* silent */ } }, burst = (k, x, y, z, o) => H.burst(k, x, y, z, o);
+  function speak(who, line) { try { if (who) SPK.scene.say(who, line); else { SPK.ui.say(line, 3500); SPK.scene.voice.say(line, ''); } } catch (e) { /* quiet */ } }
+
+  function run(dt) {
+    const q = sc, B = life().bringer, c = H.cam; q.t += dt; q.all += dt;
+    if (q.mine) { const mx = (q.x + q.fx) / 2, mz = (q.z + q.fz) / 2, near = q.step === 'come' || q.step === 'hello' || q.step === 'ready'; if (near) { c.x = ease(c.x, mx, 1.6, dt); c.z = ease(c.z, mz, 1.6, dt); c.dist = ease(c.dist, 25, 1.6, dt); } else if (q.t < 2) c.dist = ease(c.dist, Math.max(q.dist, 34), 2.4, dt); H.calm(); }
+    if (q.step === 'come') {
+      if (B) { parcel.x = B.x; parcel.y = B.y; parcel.z = B.z; parcel.yaw = B.yaw || 0; parcel.size = B.size || 1; showParcel(true); }
+      if ((B && B.landed && q.t > 0.4) || q.t > 9) { if (!B || !B.landed) { parcel.x = q.x; parcel.z = q.z; parcel.y = V.floor(q.x, q.z) + 9; showParcel(true); } q.x0 = parcel.x; q.y0 = parcel.y; q.z0 = parcel.z; q.size = parcel.size; step('hello'); }
+    } else if (q.step === 'hello') {
+      const u = clamp(q.t / 0.7, 0, 1), y = V.floor(q.x, q.z); parcel.x = lerp(q.x0, q.x, u); parcel.z = lerp(q.z0, q.z, u); parcel.y = lerp(q.y0, y, u) + 3.4 * u * (1 - u) * 2; parcel.size = lerp(q.size || 1, 1, u); parcel.yaw = Math.atan2(SPK.cam[0] - q.x, SPK.cam[2] - q.z);
+      if (u >= 1) { say_('land', { loud: 0.6 }); burst('dust', q.x, y + 0.2, q.z, { size: 1.3, n: 9 }); if (q.n === 11) speak('', 'For you! From the moon!'); else speak(WHO[q.n], q.old ? 'Look what I have found!' : 'I live here now!');   /* (old: it has been living here already, because of a pond or a bed it loves) */ step('ready'); }
+    } else if (q.step === 'ready') {
+      /* it wobbles, a little more as time goes by, and hops now and then: it wants to be opened. It never opens by itself */
+      const w = q.t % 1.7, k = sst(0, 0.15, w) * sst(0.95, 0.5, w), m = 0.10 + 0.10 * sst(4, 14, q.t) + 0.2 * q.tried; q.tried = Math.max(0, q.tried - dt); showParcel(true); parcel.tx = k * m * Math.sin(q.t * 21); parcel.tz = k * m * 0.6 * Math.sin(q.t * 17); parcel.y = V.floor(q.x, q.z) + (q.t > 8 ? 0.7 * Math.max(0, Math.sin(w * 7)) * sst(0.9, 0.4, w) : 0); parcel.size = 1 + 0.05 * k; if (q.mine && Math.floor(q.t / 3.4) > Math.floor((q.t - dt) / 3.4)) say_('mask', { n: 1, loud: 0.4 });
+    } else if (q.step === 'hang') { if (q.mine && !H.carried && !V.ghost) loose(q.gx === undefined ? q.x : q.gx, q.gz === undefined ? q.z : q.gz); }
+    else if (q.step === 'cheer' && q.t > (q.mine && left > 0 && waiting().length ? 2.2 : 1.7)) { const mine = q.mine; step('end'); sc = null; signs(null); V.tell('look', null, false); if (mine) { veil(false); if (!(left > 0 && waiting().length)) finish(); } return; }
+    if (q.mine) signs(q);
+  }
+  /* the treasure floats where it was let go, until the child has decided */
+  function loose(x, z) { sc.gx = x; sc.gz = z; H.float(sc.k, x, z); }
+  function open(f) { const y = parcel.y + 1.2; showParcel(false); parcel.tx = parcel.tz = 0; parcel.size = 1; burst('poof', parcel.x, y, parcel.z, { size: 1.6 }); burst('star', parcel.x, y + 0.6, parcel.z, { size: 1.8, n: 16 }); say_('pop', { n: 3 }); say_('fanfare', { loud: 0.7 }); if (sc.mine) { H.joy(1); step('hang'); H.lift(f, sc.k); f.present = true; } }
+  /* a finger has come down while a parcel is here. True: it was for us */
+  home.down = f => {
+    if (!sc || !sc.mine) return false; f.role = 'none';
+    if (sc.step === 'ready') { const p = H.project(parcel.x, parcel.y + 1.1, parcel.z), near = p && Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(95, p[2] * 2.6); if (near) open(f); else { sc.tried = 1; say_('tap'); } }
+    else if (sc.step === 'hang' && !H.carried && sc.t > 0.8) { H.lift(f, sc.k); f.present = true; } return true;
+  };
+  /* the finger lets go. A short tap on the parcel only opens it: the treasure waits in the air for the next one */
+  home.let = (f, keep) => {
+    if (!sc || !sc.mine || sc.step !== 'hang') return; const s = f.ok ? null : H.spot(f), x = f.ok ? f.rx : s ? s[0] : sc.x, z = f.ok ? f.rz : s ? s[2] : sc.z; if (!keep || (sc.asked++ === 0 && f.t < 0.55 && Math.hypot(f.x - f.x0, f.y - f.y0) < 30)) { loose(x, z); return; }
+    const n = sc.n, there = V.all.find(q => q.k === sc.k), p = there || V.add(sc.k, x, z, { c: 0, s: 2, gift: true }); if (there) V.move(there, x, z);   /* (it stands here already, because a friend has put its own down: then this is that one) */ if (!p) { loose(sc.x, sc.z); return; } const q = V.state(); q.o = had() | 1 << n; q.h = 1; V.save(); left--; brought++;   // (the present and that it has come are written down in the same moment)
+    H.celebrate(p); say_('hug', { loud: 0.9 }); H.joy(1.6); call('settle'); call('cheer'); step('cheer');
+  };
+
+  /* ---------- the golden button: where the story goes on ---------- */
+  const next = () => { if (SPK.book && SPK.book.next) return SPK.book.next(); for (let n = 1; n < 7; n++) if (!done(n) && (n < 3 || SPK.chapters[n])) return n; return 0; };   /* (book.next knows best: also which long chapters are still new to a child that has finished the short ones) */
+  home.next = () => { const n = next(); if (n) SPK.ui.chapter(n); else if (T().toTitle) T().toTitle(); };
+  let ui = null; const NEXT = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fff6d8" stroke="#a8660f" stroke-width="3"/><path d="M18 13L37 24L18 35Z" fill="#5b3206"/></svg>', BOOK = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13C18 8 10 8 4 10V38C10 36 18 36 24 41C30 36 38 36 44 38V10C38 8 30 8 24 13Z" fill="#fffaf0" stroke="#7a4408" stroke-width="3" stroke-linejoin="round"/><path d="M24 13V41" stroke="#7a4408" stroke-width="3"/></svg>', HOUSE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 24V43H38V24" fill="#fff0c8" stroke="#6b3a12" stroke-width="3" stroke-linejoin="round"/><path d="M4 26L24 7L44 26" fill="none" stroke="#d0432c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 40C17 35 15 32 15 29C15 26 17 24.500 19.500 24.500C21.500 24.500 23 25.500 24 27.500C25 25.500 26.500 24.500 28.500 24.500C31 24.500 33 26 33 29C33 32 31 35 24 40Z" fill="#e8436a"/></svg>';
+  const CSS = `body.vhome #vtray, body.vhome #vl .side, body.vhome #vfly, body.vhome #vring, body.vgo #vfly { display: none !important; }
+#vnext { position: absolute; left: 50%; bottom: calc(214px + var(--safe-b) * .8); height: 92px; padding: 0 34px 0 18px; border-radius: 46px; display: flex; align-items: center; gap: 14px; white-space: nowrap; font: 800 32px/1 var(--round); transform: translateX(-50%); animation: vnow 1.1s ease-in-out infinite; } #vnext[hidden] { display: none; } #vnext svg { width: 64px; height: 64px; } @keyframes vnow { 0%, 100% { transform: translateX(-50%) scale(1); filter: drop-shadow(0 0 4px rgba(255, 220, 110, .6)); } 50% { transform: translateX(-50%) scale(1.07); filter: drop-shadow(0 0 20px rgba(255, 224, 120, 1)); } }
+#vnext.off { bottom: auto; top: calc(12px + var(--safe-t)); height: 66px; font-size: 23px; padding: 0 22px 0 10px; gap: 9px; animation: none; } #vnext.off svg { width: 46px; height: 46px; } @media (max-width: 700px) { #vnext.off { top: calc(150px + var(--safe-t)); } }
+#vgold { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; pointer-events: none; will-change: transform; } #vgold i { position: absolute; inset: 0; border-radius: 50%; border: 7px solid #ffe27a; box-shadow: 0 0 26px 8px rgba(255, 214, 90, .75), inset 0 0 22px 4px rgba(255, 214, 90, .6); animation: vgo_ 1.1s ease-in-out infinite; } @keyframes vgo_ { 0%, 100% { transform: scale(.82); opacity: .95; } 50% { transform: scale(1.08); opacity: .55; } }
+body.vway #vfly { background: radial-gradient(circle at 50% 28%, #2f6b89, #12303f); color: #fff6dc; box-shadow: 0 0 0 3px var(--rim); }
+#vtap { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; } #vtap svg { position: absolute; left: -26px; top: -10px; width: 100px; height: 100px; filter: drop-shadow(0 4px 5px rgba(6, 16, 26, .45)); animation: vtap_ 1.3s ease-in-out infinite; } @keyframes vtap_ { 0%, 100% { transform: translateY(26px); } 45%, 60% { transform: translateY(0) scale(.92); } } #vgold[hidden], #vtap[hidden] { display: none; }
+#card .row button[data-do="m18"] { flex-basis: 100%; min-height: 84px; font-size: 32px; } #card .row button[data-do="m18"] .ic { width: 60px; height: 60px; margin-right: 12px; } #card .row button[data-do="m18"] svg { width: 100%; height: 100%; } #card .row button[data-do="m18"] ~ button { font-size: 17px; min-height: 52px; padding-top: 6px; padding-bottom: 6px; background: #fffaf0; } #card .row button[data-do="m18"] ~ button svg { width: 28px; height: 28px; } #card.vgoing .gain .on_:not(.yes) { background: #fffaf0; box-shadow: 0 0 0 2px #c9a873, 0 4px 0 1px #b48f56; }`;
+  let styled = false; const style = () => { if (styled || !doc || !doc.head) return; styled = true; const s = doc.createElement('style'); s.textContent = CSS; doc.head.append(s); };
+  function dress() { const u = H.ui; if (ui || !u || !doc) return ui; style(); ui = { next: H.btn('next', 'gold', '', 'Next adventure', 'vnext'), gold: H.el('div', '', '<i></i>'), tap: H.el('div', '', H.art('hand')) }; ui.gold.id = 'vgold'; ui.tap.id = 'vtap'; for (const n in ui) { ui[n].hidden = true; u.box.append(ui[n]); } return ui; }
+  const veil = yes => { if (doc && doc.body) { dress(); doc.body.classList.toggle('vhome', yes); if (yes) showNext(false); } };
+  const showNext = yes => { if (ui) ui.next.hidden = !yes; if (doc && doc.body) { doc.body.classList.toggle('vgo', yes); doc.body.classList.toggle('vway', yes); } };   // (while it shines it is the only golden one)
+  function finish() { if (!brought || !dress()) return; const n = next(), t = n ? 'Next adventure' : 'To the book'; ui.next.innerHTML = (n ? NEXT : BOOK) + `<span>${t}</span>`; ui.next.setAttribute('aria-label', t); ui.next.className = 'gold'; showNext(true); H.calm(); try { SPK.scene.voice.say(n ? 'Next adventure!' : 'What a home!', ''); } catch (e) { /* quiet */ } }
+  V.on((what, p, mine) => { if (what === 'load') { if (sc && sc.mine) stop(); return; } if (ui && !ui.next.hidden && mine && !sc && what !== 'look') { ui.next.className = 'gold off'; doc.body.classList.remove('vgo'); } });   // (whoever goes on building has the button out of the way)
+  /* one sign, and only when it is needed: a golden ring round the parcel, and after four seconds a hand that shows it. With the treasure in the air the hand shows the grass */
+  let gx = -1, gy = -1; const move = (e, x, y) => { e.style.transform = `translate3d(${x.toFixed(0)}px, ${y.toFixed(0)}px, 0)`; };
+  function signs(q) { if (!ui) return; const ring = !!q && q.step === 'ready' && q.t > 0.9, free = !!q && q.step === 'hang' && !H.carried, hand = (ring && q.t > 4) || (free && q.t > 4); if (ui.gold.hidden === ring) ui.gold.hidden = !ring; if (ui.tap.hidden === hand) { ui.tap.hidden = !hand; gx = -1; } if (!ring && !hand) return; const p = ring ? H.project(parcel.x, V.floor(q.x, q.z) + 1.1, parcel.z) : H.project(H.cam.x, V.floor(H.cam.x, H.cam.z), H.cam.z); if (!p || Math.abs(p[0] - gx) + Math.abs(p[1] - gy) < 0.8) return; gx = p[0]; gy = p[1]; if (ring) move(ui.gold, gx, gy); if (hand) move(ui.tap, gx, gy); }
+
+  /* ---------- the end card of a chapter: while a parcel waits, its golden button leads home ---------- */
+  const card = () => (doc ? doc.getElementById('card') : null), homeward = () => (two().on && !two().host ? hostWaits : waiting().length > 0);
+  const only = yes => { const c = card(); if (c) c.classList.toggle('vgoing', yes); };   // (while "Home!" is there it is the only golden one)
+  V.card = function (buttons) { const w = SPK.story.which; only(false); if (!STORY.includes(w) || !done(w)) return buttons; style(); if (two().on) V.out(two().host ? { q: 'w', w: waiting().length ? 1 : 0 } : { q: 'w', a: 1 }); if (!homeward()) return buttons; only(true); return [['m' + V.N, 'Home!']].concat(buttons.filter(b => b[0] !== 'on')); };
+  function late() { const c = card(), row = c && !c.hidden ? c.querySelector('.row') : null; if (!row || T().state !== 'card' || !STORY.includes(SPK.story.which) || row.querySelector('[data-do="m' + V.N + '"]')) return; const b = doc.createElement('button'); b.dataset.do = 'm' + V.N; b.innerHTML = SPK.book.button('m' + V.N, 'Home!'); row.prepend(b); only(true); }   // (the friend's iPad says a moment later that a parcel waits there)
+  home.icon = HOUSE;
+
+  /* ---------- two iPads: both see the friend and the parcel of the one whose village it is. It says where it is in the scene, again every second, so a lost message does no harm ---------- */
+  function announce() { if (!sc || !sc.mine || !two().on) return; tellAt = 1; V.out({ q: 'a', i: visit, s: STEPS.indexOf(sc.step), n: sc.n, x: sc.x, z: sc.z, fx: sc.fx, fz: sc.fz, more: left > 0 && waiting().length ? 1 : 0 }); }
+  const num = (v, c) => typeof v === 'number' && Math.abs(v - c) < V.R + 9; let seen = -1, ended = -1;
+  home.news = m => {
+    if (m.q === 't') { const p = typeof m.i === 'string' ? V.by.get(m.i) : null; if (p) V.poke(p, true); return; }
+    if (m.q === 'o') { if (!two().host && Number.isInteger(m.o) && m.o >= 0 && m.o < 65536) hosts = m.o; return; }
+    if (m.q === 'w') { if (two().host) { if (m.a) V.out({ q: 'w', w: waiting().length ? 1 : 0 }); } else { hostWaits = !!m.w; if (hostWaits) late(); } return; }
+    if (m.q !== 'a' || two().host || !V.guest || !V.building || !gifts[m.n] || !Number.isInteger(m.s) || !STEPS[m.s] || !Number.isInteger(m.i) || !num(m.x, V.C[0]) || !num(m.z, V.C[1]) || !num(m.fx, V.C[0]) || !num(m.fz, V.C[1])) return;
+    silent = 0; if (m.i === ended) return; if (!sc || seen !== m.i) { if (m.s > 3) { ended = m.i; return; } begin(m.n, m, false); seen = m.i; }
+    if (m.s >= 3 && sc.step !== 'cheer' && sc.step !== 'hang') { if (!parcel.x) { parcel.x = m.x; parcel.z = m.z; parcel.y = V.floor(m.x, m.z); } open(null); sc.step = 'hang'; sc.t = 0; call('settle'); } if (m.s >= 4 && sc.step !== 'cheer') { sc.step = 'cheer'; sc.t = 0; ended = m.i; hosts |= 1 << m.n; brought++; H.joy(1.6); call('settle'); call('cheer'); if (!m.more) ask = 2.2; }
+  };
+
+  /* ---------- the pieces that are alive ---------- */
+  { const open = V.open; if (open) V.open = function () { const C = SPK.scene && SPK.scene.cast; if (C && !C.Mitten) C.Mitten = { tribe: 'ice', baby: 1, pitch: 1.9, rate: 1.02 }; /* (its own face and voice) */ stop(); was = false; return open.apply(this, arguments); }; }   // (every coming home is a new visit, also straight out of a mountain, where no steps are taken here)
+  V.poke = (p, theirs) => { if (!p.K.poke) return; p.K.poke(p, life()); if (!theirs) V.out({ q: 't', i: p.id }); };
+  V.steps.push(dt => {
+    if (V.here()) { const L = life(); for (let i = 0; i < V.all.length; i++) { const p = V.all[i]; if (p.K.live) p.K.live(p, dt, L); } }
+    const t = two(); if (!t.on) { hosts = 0; hostWaits = false; seen = ended = -1; }
+    const on = V.building && H.on; if (on !== was) { was = on; if (on) { left = MOST; brought = 0; ask = 0; showNext(false); } else stop(); }
+    if (!on) return; if (sc && !sc.mine && ((silent += dt) > 4.5 || !V.guest)) { const q = sc; stop(); if (q) call('settle'); }
+    if (sc) { run(dt); if (sc && sc.mine && t.on && (tellAt -= dt) < 0) announce(); return; }
+    if (ask > 0 && (ask -= dt) <= 0) finish();
+    /* the next parcel. A guest never opens its own here: it waits at home */
+    if (left > 0 && !V.guest && (!t.on || t.host) && H.ready && !V.asking() && T().state === 'fly') { const w = waiting(); if (w.length) begin(w[0], spots(), true); }
+  });
 })();
 /* ===== the village: who lives there. Eight friends move in one after the other, when a piece they love is there. At most four are out at a time; the others are at home (their windows are lit) and take turns.
    A place is a spot where somebody can do something (field `use` of a kind); between two places they walk a few steps or fly a short arc over everything, so nobody ever has to find a way round. Also here: fires, smoke, steam, the few real lights at dusk, quiet sounds, and the little hills that lift whoever flies low over the roofs ===== */
@@ -1484,13 +1853,19 @@
       in: ['So many colors! I am moving in!', 'It smells like flowers. Mine!', 'Look! I match the flowers!'], moved: ['Wheee! Do that again!'], own: ['Today I feel stripy!', 'Guess my favorite color. All!', 'I lost a color. Is it on you?', 'I was green before it was cool!'], near: ['I want to be that color!', 'Ooh! Shiny! Do another one!', 'That tickles my eyes!'] },
     { name: 'Tumble', tribe: 'sand', size: 0.88, n: 2, love: ['sand', 'tent'], fond: ['drums', 'picnic', 'market', 'flag', 'castle'], likes: ['dig', 'drum', 'slide', 'bounce'],
       in: ['Sand! Oops. I fell in it.', 'Hello! Who wants to dig?', 'I tripped, and now I live here!'], moved: ['Oops! Did I bump my house?'], own: ['I sat down. On purpose!', 'Only three bumps today!', 'My feet went two ways. Oops!', 'I hugged a tree. It was in the way.'], near: ['I will not bump into it. Promise!', 'Wow! Is that for us?', 'Can we dance on it?'] },
+    { name: 'Mitten', tribe: 'ice', baby: 1, size: 0.27, n: 3, only: 1, ribbon: 'red', love: ['nest'], fond: ['hut', 'mushhome', 'igloo', 'tent'], likes: ['dine', 'warm', 'sit', 'see', 'dance'],
+      in: ['I live here now!'], moved: ['Oh! I dropped a stitch.'], own: ['I am knitting a very long sock.', 'I made a hat. For a spoon!', 'My scarf is longer than me!', 'One stitch, two stitch, oops stitch.'], near: ['It needs a little hat!', 'Is it cold? I can knit it a sock.', 'How pretty! What size is it?'] },
   ];
+  /* the friends of the story: who comes with which chapter, and the treasure that came with them (a home of a kind, when there is no other) */
+  const CAME = { Crumb: [2, 'hammock'], Pickle: [2, 'hammock'], Noodle: [3, 'jellybowl'], Rumble: [4, 'ribbonpole'], Tumble: [4, 'ribbonpole'], Button: [5, 'goatrock'], Waffle: [6, 'heartstone'], Snowball: [6, 'heartstone'], Mitten: [12, 'longtable'] }; for (const r of R) { const c = CAME[r.name]; r.ch = c ? c[0] : 0; r.gift = c ? c[1] : ''; r.called = r.built = false; }
+  const named = n => R.find(r => r.name === n), CARRY = { 2: ['Crumb', 'Pickle'], 3: ['Noodle'], 4: ['Rumble', 'Tumble'], 5: ['Button'], 6: ['Waffle', 'Snowball'], 12: ['Mitten'] };
   /* what is said while doing something, and by whom ever it is. (own, above: what only this one says, in quiet moments) */
   const SAY = {
     sleep: ['Five more minutes. Snore!', 'My pillow knows a story.', 'Shh! I am dreaming of pancakes.'], bathe: ['Ahh! Even my tail is warm.', 'I wash behind both ears!', 'Bubbles! Who made the bubbles?'], slide: ['Wheeeee!', 'Again! Again!', 'My tail is faster than me!'], swing: ['Higher! Up to the clouds!', 'My tummy tickles!', 'Look! No wings!'],
     bounce: ['Boing! Boing! Boing!', 'I can nearly touch the moon!'], ring: ['Ding dong! Everybody hear that?', 'Ding! Dinner is ready! Is it?'], drum: ['Boom, boom, tickle, boom!', 'Dance! Dance with your tail!'], look: ['I can see you! Hello!', 'I see a very small cloud.', 'I see... my own nose!'], warm: ['Come and sit by the fire!', 'My toes are toasty now.', 'Who knows a funny story?'],
     eat: ['Mmm! One for me, one for me.', 'Yum! My belly says thank you.', 'Crunch! Sorry, was that yours?'], dig: ['I found a stone! A great stone!', 'I am digging to the other side!'], splash: ['Splish! Now you are wet too.', 'Splash! That was my tail!'], ride: ['Wheee! Look at me!', 'Hold on tight, tail!'], hill: ['I am the king of the hill!', 'What a view! Hello down there!'],
-  }, FIVE = ['Five of them! I counted twice!', 'One, two, three, four, FIVE!', 'Five! My favorite number!'], OOPS = ['Oh! Where did it go?', 'Hey! I was sitting there!', 'Oops! Everything is moving!'], CHASE = ['Wait for me!', 'Come back, you funny thing!'], HI = ['Hello up there!', 'Nice flying!', 'Do a loop! Please!'], CHEER = ['Hooray!', 'You did it!'], NIGHT = ['Look, all the lights are on!'], BEDTIME = ['Good night, moon. Good night, toes.', 'Good night, everybody. Snore!'], DINNER = ['Dinner! I am coming!', 'Food? Wait for me!', 'I heard the dinner bell!'], SONG = ['La! That is my note!', 'La laaa! Now somebody else!', 'We are a band! La la!'];
+    dance: ['Round and round we go!', 'Dance with me!', 'My feet know this one!'], dine: ['Pass the pancakes, please!', 'I saved you a seat!', 'Mmm! Who made this?'],
+  }, FIVE = ['Five of them! I counted twice!', 'One, two, three, four, FIVE!', 'Five! My favorite number!'], OOPS = ['Oh! Where did it go?', 'Hey! I was sitting there!', 'Oops! Everything is moving!'], CHASE = ['Wait for me!', 'Come back, you funny thing!'], HI = ['Hello up there!', 'Nice flying!', 'Do a loop! Please!'], CHEER = ['Hooray!', 'You did it!'], NIGHT = ['Look, all the lights are on!'], BEDTIME = ['Good night, moon. Good night, toes.', 'Good night, everybody. Snore!'], DINNER = ['Dinner! I am coming!', 'Food? Wait for me!', 'I heard the dinner bell!'], EVENING = ['Everybody is here.', 'All the lights are on. How nice!', 'This is the best table ever.'], SOOT = ['Hee hee! Tickles!', 'We are warm now!', 'Again! Again!'], SONG = ['La! That is my note!', 'La laaa! Now somebody else!', 'We are a band! La la!'];
   /* some pieces have sentences of their own, which fit better than those for the doing. (Nobody talks about fish at a berry bush) */
   const HERE = {
     berries: ['Look! My tongue is blue!', 'One for me, one for me.', 'The red ones giggle in my belly.'], cake: ['I only lick the edge. Promise!', 'Is it my birthday? Again?', 'The best bit is the top bit!'], market: ['This fish is my favorite fish.', 'One fish, please! Or ten!'], picnic: ['Who has eaten my sandwich? Oh. Me.', 'A picnic! I brought my mouth.'],
@@ -1499,7 +1874,7 @@
   for (const r of R) Object.assign(r, { d: null, home: null, lives: false, st: 'none', t: 0, clock: any(0, 50), left: 0, stay: 0, rest: 0, place: null, piece: null, goes: 0, beat: 0, act: '', x: 0, y: 0, z: 0, yaw: 0, look: 0, up: 0, fold: 1, sit: 0, cheer: 0, jaw: 0, glee: 0, hi: 0, flap: 0, walk: 0, amt: 0, pitch: 0, roll: 0, then: null, news: false, last: null, x0: 0, y0: 0, z0: 0, cx: 0, cy: 0, cz: 0, x1: 0, y1: 0, z1: 0, yaw1: 0, T: 1, kind: '', oops: '', step: 0 });
   /* what happens when a child pokes somebody. The first pokes tickle; every third one in a row does something of its own, another thing for each of them, and children tell each other which */
   const POKED = ['Hee hee! That tickles!', 'Not the belly! Hee hee!', 'Again! Again!', 'Oh! Was that you?'], NAPS = ['Mmm. Five more minutes.', 'Snore! I am not here.'], AWAKE = ['I am awake! I am awake!', 'What? Is it pancake time?'], WHAT = ['What was THAT?', 'Was that thunder?', 'Oh my!'], BELLY = ['Rumble is the best trampoline!', 'Boing! What a soft belly!'];
-  const TRICK = { Crumb: ['roll', 'Look! I am a ball!', 'Round and round I go!'], Rumble: ['burp', 'BURP! Oh. Excuse me!', 'BURP! That was the soup.'], Waffle: ['flip', 'Ta-daa! Did you see that?', 'Upside down! Again!'], Button: ['sneeze', 'Ha... ha... hatchoo! Stars!', 'Hatchoo! There goes a star!'], Noodle: ['soap', 'Blub! I have swallowed the soap!', 'Blub, blub! Catch them!'], Snowball: ['snow', 'Brrr! That was my best snow!', 'Hatchoo! It is winter now!'], Pickle: ['paint', 'Which color am I now?', 'Tickle me and I turn blue! Or pink!'], Tumble: ['topple', 'Oops! The ground did that.', 'I meant to do that!'] };
+  const TRICK = { Crumb: ['roll', 'Look! I am a ball!', 'Round and round I go!'], Rumble: ['burp', 'BURP! Oh. Excuse me!', 'BURP! That was the soup.'], Waffle: ['flip', 'Ta-daa! Did you see that?', 'Upside down! Again!'], Button: ['sneeze', 'Ha... ha... hatchoo! Stars!', 'Hatchoo! There goes a star!'], Noodle: ['soap', 'Blub! I have swallowed the soap!', 'Blub, blub! Catch them!'], Snowball: ['snow', 'Brrr! That was my best snow!', 'Hatchoo! It is winter now!'], Pickle: ['paint', 'Which color am I now?', 'Tickle me and I turn blue! Or pink!'], Mitten: ['wool', 'Oh! My wool ran away!', 'Catch the wool! Hee hee!'], Tumble: ['topple', 'Oops! The ground did that.', 'I meant to do that!'] };
   for (const r of R) { r.trick = ''; r.trickT = 0; r.trickN = 0; r.trickS = 0; r.pokes = 0; r.pokeT = -99; r.says = TRICK[r.name].slice(1); }
   const COATS = [[[0.95, 0.10, 0.42], [1.0, 0.62, 0.10]], [[0.10, 0.42, 1.0], [0.30, 0.95, 0.95]], [[1.0, 0.45, 0.04], [0.98, 0.12, 0.30]], [[0.52, 0.18, 0.95], [1.0, 0.40, 0.75]], [[0.98, 0.80, 0.10], [0.15, 0.75, 0.35]], [[0.06, 0.75, 0.62], [0.55, 0.25, 0.98]]].map(c => ({ body: c[0], wing: c[1], belly: null, second: null, horn: null, pattern: 0 }));
   life.all = R;
@@ -1507,16 +1882,17 @@
   /* ---------- a spot of a piece, in the world: leaning, stretched and turned like the picture of it ---------- */
   const W = [0, 0, 0], at_ = (p, x, y, z, o) => { const k = p.size, c = Math.cos(p.yaw), s = Math.sin(p.yaw), X = x * (p.long || 1), Y = y + (p.slope || 0) * x + (p.tx || 0) * x + (p.tz || 0) * z; o[0] = p.x + (X * c + z * s) * k; o[1] = p.y + Y * k; o[2] = p.z + (-X * s + z * c) * k; return o; };
   /* which moving part of a piece (a swing's seat, a carousel) somebody stands on: looked up once in its shape, so nobody has to write it down */
-  const parts = new Map(), GOES = { swing: 1, ride: 1, bounce: 1 };
+  const parts = new Map(), GOES = { swing: 1, ride: 1, bounce: 1, hammock: 1 }, DANCE = { how: 'dance' }, goes = (K, u) => GOES[u.do] || K.id === 'hammock';
   function part(K, u) {
-    let m = parts.get(u); if (m !== undefined) return m; m = null; if (GOES[u.do] && V.Yard) try { const Y = new V.Yard(); K.make(Y); let b = u.do === 'bounce' ? 9 : 3.2; for (let i = 0; i < Y.count; i++) { const how = Y.v[i * 4 + 3] % 16; if (how !== A.SPIN && how !== A.ROCK && how !== A.TURN && how !== A.RIDE && how !== A.PRESS && how !== A.NOD) continue; const d = Math.hypot(Y.p[i * 3] - u.at[0], (Y.p[i * 3 + 1] - u.at[1]) * 0.7, Y.p[i * 3 + 2] - u.at[2]); if (d < b) { b = d; m = { how, x: Y.v[i * 4], y: Y.v[i * 4 + 1], z: Y.v[i * 4 + 2] }; } } } catch (e) { m = null; }
+    let m = parts.get(u); if (m !== undefined) return m; m = null; if (goes(K, u) && V.Yard) try { const Y = new V.Yard(); K.make(Y); let b = u.do === 'bounce' ? 9 : 3.2; for (let i = 0; i < Y.count; i++) { const how = Y.v[i * 4 + 3] % 16; if (how !== A.SPIN && how !== A.ROCK && how !== A.TURN && how !== A.RIDE && how !== A.PRESS && how !== A.NOD) continue; const d = Math.hypot(Y.p[i * 3] - u.at[0], (Y.p[i * 3 + 1] - u.at[1]) * 0.7, Y.p[i * 3 + 2] - u.at[2]); if (d < b) { b = d; m = { how, x: Y.v[i * 4], y: Y.v[i * 4 + 1], z: Y.v[i * 4 + 2] }; } } } catch (e) { m = null; }
     parts.set(u, m); return m;
   }
-  (V.sheets = V.sheets || []).push(() => { for (const k in V.kinds) for (const u of V.kinds[k].use || []) if (u && GOES[u.do]) lookUp.push([V.kinds[k], u]); }); const lookUp = []; for (let i = 0; i < 8; i++) V.sheets.push(() => { const n = lookUp.pop(); if (n) part(n[0], n[1]); });   // (found while everything is being made, so that nothing stops for it later)
+  (V.sheets = V.sheets || []).push(() => { for (const k in V.kinds) for (const u of V.kinds[k].use || []) if (u && u.at && goes(V.kinds[k], u)) lookUp.push([V.kinds[k], u]); }); const lookUp = []; for (let i = 0; i < 8; i++) V.sheets.push(() => { const n = lookUp.pop(); if (n) part(n[0], n[1]); });   // (found while everything is being made, so that nothing stops for it later)
   const seat = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, a: 0 };   // (where a place is just now, moving as the chip moves it)
   function sitOn(q) {
     const p = q.p, m = q.m, th = q.u.turn || 0; let x = q.u.at[0], y = q.u.at[1], z = q.u.at[2]; seat.pitch = seat.roll = seat.a = 0; seat.yaw = p.yaw + th + PI;
     if (!m) { seat.x = q.x; seat.y = q.y; seat.z = q.z; return seat; }
+    if (m === DANCE) { const a = Math.atan2(x, z) + (p.turns || 0), l = Math.hypot(x, z), s = a + p.yaw; at_(p, Math.sin(a) * l, 0, Math.cos(a) * l, W); seat.x = W[0]; seat.y = V.floor(W[0], W[2]); seat.z = W[2]; seat.yaw = Math.atan2(-Math.cos(s), Math.sin(s)); return seat; }   // (round the pole, one behind the other)
     let a = p.K.amp ? p.K.amp(p, SPK.time) : 0; if (m.how === A.NOD) a = 0.14 * Math.sin(SPK.time * 1.5 + (p.seed || 0)); if (!Number.isFinite(a)) a = 0; const c = Math.cos(a), s = Math.sin(a), X = x - m.x, Y = y - m.y, Z = z - m.z; seat.a = a;
     if (m.how === A.SPIN) { x = m.x + X * c - Y * s; y = m.y + X * s + Y * c; seat.pitch = Math.sin(th) * a; seat.roll = -Math.cos(th) * a; }
     else if (m.how === A.ROCK || m.how === A.NOD) { y = m.y + Y * c - Z * s; z = m.z + Y * s + Z * c; seat.pitch = -Math.cos(th) * a; seat.roll = -Math.sin(th) * a; }
@@ -1526,7 +1902,7 @@
   }
 
   /* ---------- what the village has just now: made anew only when something in it has changed ---------- */
-  let places = [], lamps = [], fires = [], puffs = [], bells = [], mills = [], hums = [], solids = [], dirty = true, count = 0; const SECRET = [];
+  let places = [], lamps = [], fires = [], puffs = [], bells = [], mills = [], hums = [], solids = [], warms = [], dirty = true, count = 0; const SECRET = [];
   const WARM = [0, 1, 2, 3].map(i => i / 4 * TAU + 0.6), HUM = { spring: ['bubbles', 0], pond: ['bubbles', 0], fountain: ['bubbles', 0], crystal: ['crystal', 4], musicbox: ['star', 0], starlamp: ['star', 0], giantegg: ['heart', 0], windmill: ['flap', 0] }, HILLY = { tower: 1, windmill: 1, castle: 1, lighthouse: 1, ship: 1, carousel: 1 };
   const spots = f => (!f ? null : Array.isArray(f[0]) ? f : [f]), own = new Map();
   /* the places of a kind: its own; or those nearly everything has: one in front of it, from where one can look at it */
@@ -1534,7 +1910,7 @@
     let l = own.get(K); if (l) return l; const r = K.r; if (K.use && K.use.length) l = K.use.filter(u => u && u.at); else if (K.id === 'fire') l = WARM.map(a => ({ do: 'warm', at: [Math.sin(a) * (r + 2.6), 0, Math.cos(a) * (r + 2.6)], turn: a + PI })); else if (K.id === 'hill') l = [{ do: 'hill', at: [0, 0, 0], turn: 0 }]; else l = []; if (!K.long && !K.under && !K.auto && !K.row) l = l.concat([{ do: 'see', at: [0, 0, r + 3], turn: PI, front: true }]); own.set(K, l); return l;
   }
   function place(p, u) {
-    at_(p, u.at[0], u.at[1], u.at[2], W); const q = { p, u, do: u.do, x: W[0], y: W[1], z: W[2], ground: false, wet: false, m: part(p.K, u), path: null, long: 0, skip: 0 };
+    at_(p, u.at[0], u.at[1], u.at[2], W); const q = { p, u, do: u.do === 'hammock' ? 'sleep' : u.do, x: W[0], y: W[1], z: W[2], ground: false, wet: false, m: u.do === 'dance' ? DANCE : part(p.K, u), path: null, long: 0, skip: 0 };
     if (u.at[1] < 0.15 && !q.m && !(p.raft && Math.hypot(q.x - p.x, q.z - p.z) < p.r * 1.12)) { const g = V.ground(q.x, q.z); q.ground = true; q.wet = g < SEA - 0.25; q.y = Math.max(g, SEA - (q.wet ? 1.0 : 0)); }
     if (u.path && u.path.length > 1) { q.path = u.path.map(a => at_(p, a[0], a[1], a[2], [0, 0, 0])); for (let i = 1; i < q.path.length; i++) q.long += Math.hypot(q.path[i][0] - q.path[i - 1][0], q.path[i][1] - q.path[i - 1][1], q.path[i][2] - q.path[i - 1][2]); if (q.do === 'slide') { q.x = q.path[0][0]; q.y = q.path[0][1]; q.z = q.path[0][2]; q.ground = false; q.wet = false; } } return q;
   }
@@ -1543,17 +1919,17 @@
   function placesOf(p) { let o = p.spots, same = !!o && o.earth === earth && o.K === p.K && o.raft === p.raft; for (let i = 0; i < LIES.length && same; i++) same = o[LIES[i]] === p[LIES[i]]; if (same) return o.l; o = p.spots = { earth, K: p.K, raft: p.raft, l: usesOf(p.K).map(u => place(p, u)) }; for (const k of LIES) o[k] = p[k]; return o.l; }
   function survey() {
     earth = 0; for (const p of V.all) if (p.K && p.K.under) earth = (earth * 31 + p.x * 7.3 + p.z * 13.7 + p.size * 101) % 1e9;
-    dirty = false; hillsOff(); places = []; lamps = []; fires = []; puffs = []; bells = []; mills = []; hums = []; count = 0;
+    dirty = false; hillsOff(); places = []; lamps = []; fires = []; puffs = []; bells = []; mills = []; hums = []; warms.length = 0; count = 0;
     for (const p of V.all) { const K = p.K; if (!K) continue; if (!K.auto) count++; for (const q of placesOf(p)) places.push(q);
       if (K.light) lamps.push({ p, k: 0, on: false, score: 0, tint: !!(K.glow && K.glow.some(g => g[6])), col: [1, 1, 1], at: at_(p, K.light[0], K.light[1], K.light[2], [0, 0, 0]) });
       if (K.flame || K.id === 'fire') { const f = K.flame || [0, 0.55, 0, 1.5]; fires.push({ p, at: at_(p, f[0], f[1], f[2], [0, 0, 0]), size: (f[3] || 1.5) * p.size }); }
       for (const w of ['smoke', 'steam']) for (const s of spots(K[w]) || []) puffs.push({ p, kind: w, at: at_(p, s[0], s[1], s[2], [0, 0, 0]), size: 0.55 * Math.sqrt(p.size) });
-      if (K.id === 'bell') bells.push(p); if (K.id === 'windmill') mills.push(p); if (HUM[K.id]) hums.push(p);
+      if (K.id === 'fire' || K.id === 'smudgelamp' || (K.chest === 'light' && K.id !== 'moonpole')) warms.push(p); if (K.id === 'bell') bells.push(p); if (K.id === 'windmill') mills.push(p); if (HUM[K.id]) hums.push(p);
       const h = K.top * p.size; if (K.solid || HILLY[K.id] || (K.chest === 'home' && h > 4.5)) solids.push([p.x, p.z, p.r + 3.2, p.y + h * 0.86]);
     }
     for (const l of lamps) for (const o of slots) if (o && o.p === l.p) { l.k = o.k; l.on = o.on; } for (let i = 0; i < 4; i++) if (slots[i]) slots[i] = lamps.find(l => l.p === slots[i].p) || null;
     /* everybody keeps the place where he is, as long as it is there */
-    for (const r of R) { if (r.home && !V.by.has(r.home.id)) r.home = null; if (r.home && V.by.get(r.home.id) !== r.home) r.home = V.by.get(r.home.id); if (r.lives && !r.home) r.home = findHome(r, true); r.moved_ = false; if (r.place) { const q = r.place; r.place = places.find(o => o.p === q.p && o.u === q.u) || (q === belly && V.by.get(q.p.id) === q.p ? q : null); r.moved_ = r.place !== q; } }
+    for (const r of R) { if (r.home && !V.by.has(r.home.id)) r.home = null; if (r.home && V.by.get(r.home.id) !== r.home) r.home = V.by.get(r.home.id); if (r.lives && !r.home) r.home = homeFor(r); r.moved_ = false; if (r.place) { const q = r.place; r.place = places.find(o => o.p === q.p && o.u === q.u) || (q === belly && V.by.get(q.p.id) === q.p ? q : null); r.moved_ = r.place !== q; } }
     if (awake) for (const h of solids) SPK.fly.solid.push(h);
   }
   function hillsOff() { const F = SPK.fly.solid; for (const h of solids) { const i = F.indexOf(h); if (i >= 0) F.splice(i, 1); } solids.length = 0; }
@@ -1561,15 +1937,19 @@
   /* ---------- who may live here, and where ---------- */
   const NEED = [2, 5, 9, 13, 18, 24, 31, 39], taken = (p, r) => p.K.chest === 'home' && R.some(o => o !== r && o.lives && o.home === p);
   function findHome(r, wide) { for (const l of wide ? [r.love, r.fond] : [r.love]) for (const k of l) for (const p of V.all) if (p.k === k && !taken(p, r)) return p; return null; }
+  const homeFor = r => { let h = findHome(r, false); if (!h && r.called) for (const p of V.all) if (p.k === r.gift) { h = p; break; } return h || findHome(r, true); };
+  /* the friends of the story live here as long as the story says so (V.lives), whatever has been built; for everybody else the old rule counts */
+  let askAt = 0; function calls(first) { for (const r of R) { if (!r.ch) continue; const c = !!V.lives && !!V.lives(r.ch); if (c && !r.called) { r.called = true; if (!r.lives) { r.lives = true; r.home = homeFor(r); r.news = false; r.rest = first ? 0 : 1; } } else if (!c && r.called && !(r.grace > SPK.time)) { r.called = false; if (!r.built) { r.lives = false; r.home = null; } } } }
+  Object.defineProperty(life, 'folk', { get() { let n = 0; for (const r of R) if (r.lives || (r.ch && V.lives && V.lives(r.ch))) n++; return Math.min(n, 8); } });
   /* the next one who would like to come. (Nothing here that anybody loves, but already a little village: then the most curious one comes all the same) */
   function newcomer() {
-    let n = 0; for (const r of R) if (r.lives) n++; if (n >= R.length || count < NEED[n]) return null; let best = null, bv = 0; for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.lives) continue; const p = findHome(r, false), q = p || (count >= NEED[n] + 2 ? findHome(r, true) : null), v = p ? 3 + p.born * 1e-4 : q ? 2 : n === 0 && count > 2 ? 1 : 0; if (v > bv) { bv = v; best = r; r.next = q; } } return best;
+    let n = 0; for (const r of R) if (r.lives && !r.called) n++; if (n >= NEED.length || count < NEED[n]) return null; let best = null, bv = 0; for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.lives || r.only) continue; const p = findHome(r, false), q = p || (count >= NEED[n] + 2 ? findHome(r, true) : null), v = p ? 3 + p.born * 1e-4 : q ? 2 : n === 0 && count > 2 ? 1 : 0; if (v > bv) { bv = v; best = r; r.next = q; } } return best;
   }
 
   /* ---------- talking: one line every quarter of a minute at most, and never what was said a moment ago ---------- */
   let lastSaid = -99, hushT = 0, gifts = -1; const said = []; const eye = [0, 0, 0], see = [0, 0, 0];   // (eye: the camera, see: the spot on the ground it looks at)
   function say(r, l, gap, mine) {
-    if (!l || !l.length || !r.d || (V.guest && !mine) || SPK.time < hushT || SPK.time - lastSaid < (gap === undefined ? 15 : gap)) return false; const sc = SPK.scene; if (!sc || sc.on || (sc.voice && sc.voice.speaking) || Math.hypot(r.x - eye[0], r.y - eye[1], r.z - eye[2]) > 80) return false;
+    if (!l || !l.length || !r.d || br.on || (V.guest && !mine) || (V.building && V.home && V.home.quiet()) || SPK.time < hushT || SPK.time - lastSaid < (gap === undefined ? 15 : gap)) return false; const sc = SPK.scene; if (!sc || sc.on || (sc.voice && sc.voice.speaking) || Math.hypot(r.x - eye[0], r.y - eye[1], r.z - eye[2]) > 80) return false;
     let k = Math.floor(any(0, l.length - 0.001)); for (let i = 0; i < l.length && said.includes(l[k]); i++) k = (k + 1) % l.length; if (said.includes(l[k]) && l.length > 1 || said[said.length - 1] === l[k]) return false; said.push(l[k]); if (said.length > 14) said.shift(); lastSaid = SPK.time; sc.say(r.name, l[k]); return true;
   }
   const at = [0, 0, 0], NOTE = { at, n: 0, loud: 1 }, BURST = { size: 1, n: 0 };   // (handed over again and again, so nothing new is made)
@@ -1580,6 +1960,18 @@
   V.kind('zed', { code: 8, auto: true, name: 'z', r: 0.6, top: 1, noShade: true, hues: [[1, 1, 1]], make(Y) { const c = [0.10, 0.30, 1.0]; Y.rod([[-0.42, 0.95, 0], [0.42, 0.95, 0]], 6, 0.11, c, M.LAMP); Y.rod([[0.38, 0.95, 0], [-0.38, 0.05, 0]], 6, 0.11, c, M.LAMP); Y.rod([[-0.42, 0.05, 0], [0.42, 0.05, 0]], 6, 0.11, c, M.LAMP); } });
   V.kind('note', { code: 9, auto: true, name: 'note', r: 0.6, top: 1, noShade: true, hues: V.GLOWS, make(Y) { Y.dye = 1; Y.ball(-0.18, 0.18, 0, 0.24, [1, 1, 1], M.LAMP, { n: 8, m: 5, sy: 0.75, sz: 0.6 }); Y.rod([[0.02, 0.2, 0], [0.02, 1.05, 0]], 5, 0.06, [1, 1, 1], M.LAMP); Y.rod([[0.02, 1.02, 0], [0.24, 0.86, 0], [0.34, 0.62, 0]], 5, 0.07, [1, 1, 1], M.LAMP); Y.dye = 0; } });
   V.kind('soap', { code: 7, auto: true, name: 'bubble', r: 0.6, top: 1, noShade: true, hues: [[1.0, 0.22, 0.55], [0.16, 0.62, 1.0], [0.25, 0.90, 0.45], [1.0, 0.62, 0.12], [0.55, 0.30, 1.0], [0.10, 0.85, 0.85], [1.0, 0.40, 0.25]], make(Y) { Y.dye = 1; Y.ball(0, 0.5, 0, 0.5, [1, 1, 1], M.SHINY, { n: 12, m: 8 }); Y.dye = 0; Y.ball(-0.17, 0.72, 0.36, 0.11, [1, 1, 1], M.LAMP, { n: 6, m: 4 }); } });
+  V.kind('wool', { code: 113, auto: true, name: 'wool', r: 0.6, top: 1, noShade: true, hues: [[0.90, 0.10, 0.08], [0.95, 0.62, 0.05], [0.10, 0.45, 0.80], [0.90, 0.26, 0.48], [0.14, 0.52, 0.20], [0.42, 0.16, 0.66], [0.95, 0.36, 0.05]], make(Y) { Y.dye = 1; Y.ball(0, 0.5, 0, 0.5, [0.8, 0.8, 0.8], M.CLOTH, { n: 10, m: 6 }); for (let k = 0; k < 3; k++) { const P = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU, c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; P.push(k === 0 ? [c, 0.5 + s * 0.35, s * 0.94] : k === 1 ? [c * 0.4, 0.5 + s, c * 0.92] : [c * 0.8, 0.5 + s, -c * 0.6]); } Y.rod(P, 4, 0.055, [1.15, 1.15, 1.15], M.CLOTH); } Y.dye = 0; } });
+  /* what Mitten has on her needles: a scarf that has got rather long */
+  V.kind('knitting', { code: 114, auto: true, name: 'knitting', r: 0.9, top: 1.4, noShade: true, hues: [[1, 1, 1]], make(Y) {
+    const red = [0.80, 0.05, 0.04], cream = [0.85, 0.74, 0.52], gold = [0.80, 0.50, 0.12]; Y.move(A.NOD, [0, 1.0, 0]); Y.rod([[-0.95, 1.32, 0.05], [0.42, 0.92, 0]], 5, 0.055, gold, M.WOOD); Y.rod([[0.95, 1.32, -0.05], [-0.42, 0.92, 0]], 5, 0.055, gold, M.WOOD); Y.ball(-0.98, 1.33, 0.05, 0.11, red, M.PAINT, { n: 6, m: 4 }); Y.ball(0.98, 1.33, -0.05, 0.11, red, M.PAINT, { n: 6, m: 4 });
+    Y.move(); const P = [[0.98, 0], [0.72, 0.04], [0.46, 0.10], [0.24, 0.22], [0.10, 0.46], [0.06, 0.78], [0.06, 1.10], [0.05, 1.42]]; for (let k = 0; k < 7; k++) Y.sheet(2, 1, (u, v) => { const p = P[k + (v < 0.5 ? 0 : 1)], c = k % 2 ? cream : red; return [(u - 0.5) * 0.74, p[0], p[1], c[0], c[1], c[2], M.CLOTH, u, v, 1]; }); Y.ball(-0.85, 0.32, 0.55, 0.33, red, M.CLOTH, { n: 9, m: 6 }); Y.rod([[-0.7, 0.55, 0.5], [-0.35, 0.62, 0.35], [-0.2, 0.95, 0.05]], 4, 0.035, red, M.CLOTH);
+  } });
+  /* a small cloud of stars, on which a parcel comes sailing down all by itself */
+  V.kind('starcloud', { code: 115, auto: true, name: 'cloud', r: 2, top: 1.5, noShade: true, hues: [[1, 1, 1]], glow: [[0, 0.8, 0, 4.2, [0.75, 0.70, 1.0], 0.2, 0, 0.5]], make(Y) {
+    const w = [0.80, 0.84, 1.0]; for (const [x, y, z, r] of [[0, 0.62, 0, 0.95], [-1.05, 0.5, 0.1, 0.68], [1.05, 0.52, -0.05, 0.72], [0.45, 0.42, 0.72, 0.62], [-0.45, 0.45, 0.70, 0.60], [0.1, 0.45, -0.78, 0.66], [1.62, 0.36, 0.15, 0.40], [-1.6, 0.34, 0.05, 0.38]]) Y.ball(x, y, z, r, w, M.LAMP, { n: 8, m: 5, sy: 0.74, ru: 40 });
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, x = Math.sin(a) * 1.95, z = Math.cos(a) * 1.5, y = 0.35 + 0.45 * (i % 2), c = Math.cos(a), s = -Math.sin(a), g = [1.0, 0.66, 0.12]; Y.move(A.BEAT, [x, y, z]); Y.sheet(10, 1, (u, v, k) => { const q = k / 10 * TAU, l = v ? 0 : (k % 2 ? 0.22 : 0.50); return [x + c * Math.sin(q) * l + Math.sin(a) * (v ? 0.12 : 0), y + Math.cos(q) * l, z + s * Math.sin(q) * l + Math.cos(a) * (v ? 0.12 : 0), g[0], g[1], g[2], M.LAMP, 9, v, 1]; }, true); } Y.move();
+  } });
+  const thing = (k, big, i) => ({ k, K: V.kinds[k], x: 0, y: 0, z: 0, yaw: 0, size: big, big, long: 1, slope: 0, tx: 0, tz: 0, gx: 0, gz: 0, gy: 0, c: i || 0, seed: i || 0, r: 0.8, born: -99, hop: 0, amp: 0, act: 0, left: 1e9, raft: false, t: 0 }), show = p => { if (!V.leaving.includes(p)) { p.left = 1e9; V.leaving.push(p); } }, hide = p => { const i = V.leaving.indexOf(p); if (i >= 0) V.leaving.splice(i, 1); };
   const bits = Array.from({ length: 14 }, (v, i) => ({ k: 'zed', K: V.kinds.zed, x: 0, y: 0, z: 0, yaw: 0, size: 0.1, big: 1, long: 1, slope: 0, tx: 0, tz: 0, c: i % 7, seed: i, r: 0.6, born: -99, hop: 0, amp: 0, act: 0, left: 1e9, raft: false, t: 9, dx: 0, dz: 0 }));
   function bit(k, x, y, z, big) { for (const b of bits) if (b.t > 2.6 && !V.leaving.includes(b)) { b.k = k; b.K = V.kinds[k]; b.x = x; b.y = y; b.z = z; b.big = big; b.t = 0; b.left = 1e9; b.size = 0.05; b.dx = any(-0.35, 0.35); b.dz = any(-0.35, 0.35); b.c = (b.c + 1) % 7; V.leaving.push(b); return; } }
   function stepBits(dt) { for (let i = 0; i < bits.length; i++) { const b = bits[i]; if (b.t > 2.6) continue; b.t += dt; b.y += dt * 0.95; b.x += (b.dx + 0.35 * Math.sin(b.t * 3 + i)) * dt; b.z += b.dz * dt; b.yaw = Math.atan2(eye[0] - b.x, eye[2] - b.z) + 0.25 * Math.sin(b.t * 2.4); b.size = b.big * (0.35 + 0.65 * sst(0, 1.5, b.t)) * Math.max(sst(2.6, 2.1, b.t), 0.02); if (b.t > 2.6) b.left = 0.001; } }
@@ -1592,17 +1984,17 @@
   const free = (r, x, z, mine) => {
     const s = r.size; for (let i = 0; i < V.all.length; i++) { const p = V.all[i], K = p.K; if (p === mine || K.flat || K.under || K.long || K.auto) continue; const dx = x - p.x, dz = z - p.z, d = p.r * 0.8 + s * 1.5; if (dx * dx + dz * dz < d * d) return false; }
     for (let i = 0; i < R.length; i++) { const o = R[i]; if (o === r || !o.d || o.st === 'away') continue; const X = o.st === 'air' || o.st === 'walk' ? o.x1 : o.x, Z = o.st === 'air' || o.st === 'walk' ? o.z1 : o.z, d = (s + o.size) * 2.3; if ((x - X) * (x - X) + (z - Z) * (z - Z) < d * d) return false; }
-    const g = V.ghost; return !(g && Number.isFinite(g.x) && Math.hypot(g.x - x, g.z - z) < (g.r || 2) + s * 2.4);
+    if (br.on && r !== br.r && r !== br.m && (x - br.X) * (x - br.X) + (z - br.Z) * (z - br.Z) < 49) return false; const g = V.ghost; return !(g && Number.isFinite(g.x) && Math.hypot(g.x - x, g.z - z) < (g.r || 2) + s * 2.4);
   };
   /* a free spot of grass near (x, z): spot[0], spot[1]. ax, az: preferably this way */
   const spot = [0, 0]; function grass(r, x, z, lo, hi, ax, az) { let best = -9; const q = any(0, TAU); for (let i = 0; i < 14; i++) { const a = q + i * 2.4, d = any(lo, hi), X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (!V.inside(X, Z, -4) || V.land(X, Z) < SEA + 0.3 || !free(r, X, Z, null)) continue; const v = Math.sin(a) * (ax || 0) + Math.cos(a) * (az || 0) + any(0, 0.3); if (v > best) { best = v; spot[0] = X; spot[1] = Z; } } return best > -9; }
-  const DAY = { sleep: 0.15, sit: 0.5, bathe: 1.0, slide: 1.5, swing: 1.4, bounce: 1.4, ring: 0.9, drum: 1.1, look: 0.9, warm: 0.25, eat: 1.0, dig: 1.0, splash: 1.0, ride: 1.4, see: 0.35, hill: 0.6 }, LAST = { sleep: 24, sit: 8, bathe: 14, slide: 9, swing: 13, bounce: 10, ring: 4.5, drum: 8, look: 9, warm: 18, eat: 8, dig: 8, splash: 8, ride: 16, see: 4.5, hill: 9, belly: 11 };
+  const DAY = { sleep: 0.15, sit: 0.5, bathe: 1.0, slide: 1.5, swing: 1.4, bounce: 1.4, ring: 0.9, drum: 1.1, look: 0.9, warm: 0.25, eat: 1.0, dig: 1.0, splash: 1.0, ride: 1.4, see: 0.35, hill: 0.6, dance: 1.4, dine: 0.8 }, LAST = { sleep: 24, sit: 8, bathe: 14, slide: 9, swing: 13, bounce: 10, ring: 4.5, drum: 8, look: 9, warm: 18, eat: 8, dig: 8, splash: 8, ride: 16, see: 4.5, hill: 9, belly: 11, dance: 13, dine: 12 };
   /* the place somebody would like best just now. p: only one of this piece */
   function choose(r, p) {
-    const dark = V.dusk; for (let i = 0; i < places.length; i++) { const q = places[i]; q.skip = 0; if ((p && q.p !== p) || (q.u.small && !r.baby) || (!r.baby && q.p.size < 0.75 && q.do !== 'see') || (q.wet && q.do !== 'bathe' && q.do !== 'splash') || (q === r.last && !p) || (q.p === V.picked && V.lifted)) { q.skip = -1; continue; }
-      let v = DAY[q.do] === undefined ? 0.4 : DAY[q.do]; if (q.do === 'warm') v += 2.4 * sst(0.25, 0.6, dark); if (q.do === 'sleep') { v += 0.9 * sst(0.6, 1, dark); if (q.p === r.home) v += r.name === 'Rumble' ? 1.6 : 0.5; } if (r.likes.includes(q.do)) v += 0.7; if (q.p === r.home) v += 0.4; if (r.last && r.last.do === q.do) v *= 0.35;
+    const dark = V.dusk; for (let i = 0; i < places.length; i++) { const q = places[i]; q.skip = 0; if ((p && q.p !== p) || (q.u.small && !r.baby) || (!r.baby && q.p.size < 0.75 && q.do !== 'see') || (q.wet && q.do !== 'bathe' && q.do !== 'splash') || (q === r.last && !p && !(q.do === 'dine' && dark > 0.4)) || (q.p === V.picked && V.lifted)) { q.skip = -1; continue; }
+      let v = DAY[q.do] === undefined ? 0.4 : DAY[q.do]; if (q.do === 'warm') v += 2.4 * sst(0.25, 0.6, dark); if (q.do === 'sleep') { v += 0.9 * sst(0.6, 1, dark); if (q.p === r.home) v += r.name === 'Rumble' ? 1.6 : 0.5; } if (r.likes.includes(q.do)) v += 0.7; if (q.do === 'dine') v += 7 * sst(0.35, 0.45, dark) + (r.baby && q.u.small ? 0.5 : 0); if (q.do === 'sleep' && r.name === 'Crumb' && q.p.k === 'hammock') v += 1.5; if (q.p === r.home) v += 0.4; if (r.last && r.last.do === q.do) v *= 0.35;
       v += 0.9 * sst(34, 8, Math.hypot(q.x - see[0], q.z - see[2])); q.skip = Math.max(v, 0.05) * any(0.45, 1); }
-    for (let n = 0; n < 12; n++) { let b = null; for (let i = 0; i < places.length; i++) if (places[i].skip > (b ? b.skip : 0)) b = places[i]; if (!b) return null; if (!R.some(o => o !== r && o.d && o.place === b) && free(r, b.x, b.z, b.p)) return b; b.skip = -1; } return null;
+    for (let n = 0; n < 12; n++) { let b = null; for (let i = 0; i < places.length; i++) if (places[i].skip > (b ? b.skip : 0)) b = places[i]; if (!b) return null; if (!R.some(o => o !== r && o.d && (o.place === b || o.meal === b)) && (b.do === 'dine' || free(r, b.x, b.z, b.p))) return b; b.skip = -1; } return null;
   }
 
   /* ---------- from here to there ---------- */
@@ -1621,7 +2013,7 @@
   function stroll(r, x, z, yaw) { r.st = 'walk'; r.t = 0; r.x1 = x; r.z1 = z; r.yaw1 = yaw === undefined ? 99 : yaw; }
   function stand(r, secs) { r.st = 'stand'; r.t = 0; r.left = secs; r.place = null; r.piece = null; r.act = ''; }
   function next(r) {
-    r.last = r.place || r.last; const here = r.place && r.place.ground, m = r.meal; r.meal = null; r.place = null; r.piece = null; if (m && places.includes(m) && !R.some(o => o !== r && o.d && o.place === m) && free(r, m.x, m.z, m.p)) { r.then = null; go(r, m); return; } if (r.then) { const p = r.then; r.then = null; if (V.by.get(p.id) === p) { const q = choose(r, p); if (q) { go(r, q); return; } } }
+    r.last = r.place || r.last; const here = r.place && r.place.ground, m = r.meal; r.meal = null; r.place = null; r.piece = null; if (m && places.includes(m) && !R.some(o => o !== r && o.d && o.place === m) && (m.do === 'dine' || free(r, m.x, m.z, m.p))) { r.then = null; go(r, m); return; } if (r.then) { const p = r.then; r.then = null; if (V.by.get(p.id) === p) { const q = choose(r, p); if (q) { go(r, q); return; } } }
     if (r.baby && !r.then && SPK.time > boingAt) { const o = R[1]; if (o.d && o.st === 'use' && o.act === 'sleep' && o.t > 2.5 && Math.hypot(o.x - r.x, o.z - r.z) < 45) { boingAt = SPK.time + 100; bed(o); r.place = belly; r.piece = o.piece; r.act = 'belly'; fly(r, belly.x, belly.y, belly.z, o.yaw); return; } }
     if ((r.st === 'stand' || here) && any(0, 1) < (r.baby ? 0.4 : 0.22) && grass(r, r.x, r.z, 3, 7)) { r.st = 'stand'; let ok = true; for (let i = 1; i < 5 && ok; i++) ok = free(r, lerp(r.x, spot[0], i / 5), lerp(r.z, spot[1], i / 5), null); if (ok) { stroll(r, spot[0], spot[1]); return; } }
     const q = choose(r); if (q) { go(r, q); return; } if (grass(r, see[0], see[2], 4, 16)) fly(r, spot[0], V.floor(spot[0], spot[1]), spot[1], any(0, TAU)); else if (r.st !== 'stand') { r.kind = 'fall'; r.t = 0; aside(r, r.x, r.z); } else r.left = 4;
@@ -1637,7 +2029,8 @@
   V.tickle = function (sx, sy, p) {
     const d = V.ray(sx, sy), c = SPK.cam; let best = null, bv = 1, bt = 0; if (!awake) return false;
     for (const r of R) { if (!r.d || r.st === 'away' || r.pop < 0.5) continue; const q = r.d.pose, x = q.x - c[0], y = q.y + (r.baby ? 0.8 : 1.7 * r.size) - c[1], z = q.z - c[2], t = x * d[0] + y * d[1] + z * d[2], on = r.piece && r.piece === p, v = Math.hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) / Math.max((r.baby ? 1.2 : 2.3 * r.size) * (on ? 0.8 : 1), t * (r.baby ? 0.024 : 0.03)); if (t > 1 && v < bv) { bv = v; bt = t; best = r; } }
-    if (!best) return false; const r = best; if (p && r.piece !== p && !p.K.flat && !p.K.under && !p.K.long && Math.hypot(p.x - c[0], p.y - c[1], p.z - c[2]) < bt - p.r * 0.7 - 1) return false;   // (behind a house: then the house is meant)
+    { let s = null, sv = 1; for (const o of soot) { if (!o.on) continue; const h = o.size * o.K.top * 0.5, x = o.x - c[0], y = o.y + h - c[1], z = o.z - c[2], t = x * d[0] + y * d[1] + z * d[2], v = Math.hypot(x - d[0] * t, y - d[1] * t, z - d[2] * t) / Math.max(h * 1.4, t * 0.026); if (t > 1 && v < sv && !(best && bt < t - 1.5)) { sv = v; s = o; } } if (s && !(best && bv < sv) && !(p && !p.K.flat && !p.K.under && !p.K.long && Math.hypot(p.x - c[0], p.y - c[1], p.z - c[2]) < Math.hypot(s.x - c[0], s.y - c[1], s.z - c[2]) - p.r * 0.7 - 1)) { giggle(s); return true; } }
+    if (!best) return false; const r = best; if (mine_(r)) { B.tapped = SPK.time; return true; } if (p && r.piece !== p && !p.K.flat && !p.K.under && !p.K.long && Math.hypot(p.x - c[0], p.y - c[1], p.z - c[2]) < bt - p.r * 0.7 - 1) return false;   // (behind a house: then the house is meant)
     poke(r); return true;
   };
   function poke(r) {
@@ -1646,7 +2039,7 @@
       if (r.pokes < 2) { r.trick = 'mumble'; r.trickT = 0; sound('snore', r.x, r.y + 1, r.z, 0.9, r.baby ? 1 : 0); bit('zed', r.x, top_, r.z, 1.1); say(r, NAPS, 1, true); return; }
       r.last = r.place; startle(r, 'poke'); r.pokes = 0; r.trick = ''; burst('star', r.x, top_, r.z, 0.8, 7); say(r, AWAKE, 1, true); return; }
     if (r.act === 'warm' && r.st === 'use' && r.piece.k === 'fire' && V.dusk > 0.5) { r.sing = 1.1; r.trick = ''; r.glee = 0; r.left = Math.max(r.left, 5); sound('crystal', r.x, r.y + 2, r.z, 0.8, R.indexOf(r) % 7); bit('note', r.x, top_, r.z, 1.1); say(r, SONG, 12, true); return; }   // (round the fire at night each has a note of its own, so two children can play a tune)
-    burst('heart', r.x, top_, r.z, 0.8, 3 + r.pokes); const busy = r.trick && r.trick !== 'hop', still = r.st === 'stand' || (r.st === 'use' && !(r.place && r.place.m) && r.act !== 'slide' && r.act !== 'bounce' && r.act !== 'belly'), k = TRICK[r.name][0], any_ = k === 'paint' || k === 'soap' || k === 'snow' || k === 'sneeze' || k === 'burp';
+    burst('heart', r.x, top_, r.z, 0.8, 3 + r.pokes); const busy = r.trick && r.trick !== 'hop', still = r.st === 'stand' || (r.st === 'use' && !(r.place && r.place.m) && r.act !== 'slide' && r.act !== 'bounce' && r.act !== 'belly'), k = TRICK[r.name][0], any_ = k === 'paint' || k === 'soap' || k === 'snow' || k === 'sneeze' || k === 'burp' || k === 'wool';
     if (!busy && (r.pokes % 3 === 0 || k === 'paint') && (still || any_)) { r.trick = k; r.trickT = 0; r.trickS = 0; r.trickN++; r.glee = 0; r.wave = 0; r.left = Math.max(r.left, 3); if (r.pokes % 3 === 0) say(r, r.says, 1.5, true); else say(r, r.says, 9, true); return; }
     if (busy) return; r.glee = 1.5; r.left = Math.max(r.left, 1.5); sound(r.baby ? 'squeak' : 'tickle', r.x, r.y + 2, r.z, r.baby ? 0.8 : 0.5, (r.pokes + r.n) % 4); say(r, POKED, 9, true);
   }
@@ -1664,13 +2057,14 @@
     else if (r.trick === 'sneeze' || r.trick === 'snow') { T = 1.9; const k = sst(0, 0.8, t) * sst(0.95, 0.85, t), b = sst(0.85, 0.92, t) * sst(1.5, 1.0, t); q.lookPitch += 0.65 * k - 0.6 * b; q.lookYaw *= 1 - Math.max(k, b); q.jaw = Math.max(0.55 * k * (0.7 + 0.3 * Math.sin(t * 14)), b); q.mood = b > 0.1 ? 'surprised' : k > 0.1 ? 'sleepy' : 'happy'; q.x -= fx * 0.9 * b; q.z -= fz * 0.9 * b; q.y += 0.5 * b; if (at_s(0, 0.88)) { sound('sneeze', q.x, q.y + 2, q.z, 1, 0); if (r.trick === 'snow') { burst('snow', hx, hy, hz, 0.7, 7); burst('snow', hx + fx * 2.6, hy + 0.4, hz + fz * 2.6, 0.8, 7); burst('snow', hx + fx * 5, hy + 1, hz + fz * 5, 0.7, 6); } else { burst('star', hx, hy, hz, 1.6, 22); burst('star', hx + fx * 2, hy, hz + fz * 2, 1, 12); } } }
     else if (r.trick === 'soap') { T = 2.6; const k = sst(0, 0.3, t) * sst(2.6, 2.2, t); q.lookPitch += 0.25 * k; q.jaw = Math.max(q.jaw, k * (0.3 + 0.35 * Math.max(0, Math.sin(t * 14)))); q.mood = 'surprised'; for (let i = r.trickS; i < 8; i++) if (at_s(i, 0.3 + i * 0.24)) { bit('soap', hx + any(-0.5, 0.5), hy, hz + any(-0.5, 0.5), any(0.7, 1.5)); if (i % 3 === 0) sound('bubbles', hx, hy, hz, 0.7, 0); } }
     else if (r.trick === 'paint') { const long = r.pokes % 3 === 0; T = long ? 2.4 : 0.5; for (let i = r.trickS; i < (long ? 9 : 1); i++) if (at_s(i, 0.08 + i * 0.25)) { r.coat = ((r.coat === undefined ? -1 : r.coat) + 1) % COATS.length; r.d.look = COATS[r.coat]; r.coatT = 40; burst('poof', q.x, q.y + 1.5 * z, q.z, 0.5, 5); sound('tickle', q.x, q.y + 2, q.z, 0.6, i % 6); } q.mood = 'laugh'; q.cheer = Math.max(q.cheer, 0.8 * Math.sin(PI * clamp(t / T, 0, 1))); q.sit *= 1 - q.cheer; q.fold = Math.min(q.fold, 1 - 0.7 * q.cheer); q.flap = (t * 1.8) % 1; }
+    else if (r.trick === 'wool') { T = 2.6; const k = sst(0, 0.3, t) * sst(2.6, 2.2, t); q.cheer = Math.max(q.cheer, 0.7 * k); q.sit *= 1 - k; q.mood = 'laugh'; q.jaw = Math.max(q.jaw, 0.4 * k); q.y += 0.35 * k * Math.abs(Math.sin(t * 9)); for (let i = r.trickS; i < 8; i++) if (at_s(i, 0.2 + i * 0.22)) { bit('wool', q.x + any(-0.6, 0.6), q.y + 1.2, q.z + any(-0.6, 0.6), any(0.6, 1.1)); if (i % 2 === 0) sound('squeak', q.x, q.y, q.z, 0.6, i % 3); } }
     if (t >= T) { r.trick = ''; r.trickT = 0; }
   }
 
   /* ---------- in and out of the picture ---------- */
   let awake = false, fresh = 0, comeAt = 0, inAt = 0, sayAt = 0, lookAt = 0, humAt = 3, puffAt = 0, lampAt = 0, cheerAt = 0, quiet = false, wakeT = 0, makeAt = 0, nightSaid = false; const events = [];
   const mineIn = () => { let n = 0; for (const r of R) if (r.d) n++; return n; }, room = () => clamp(5 - (SPK.herd.length - mineIn()), 0, SPK.Q.grass < 0.3 ? 3 : 4);
-  function make(r) { r.d = SPK.dragon.make({ tribe: r.tribe, baby: r.baby ? 1 : 0, light: 1 }); SPK.herd.push(r.d); const q = r.d.pose; r.stay = 0; r.hi = any(0, 4); r.cheer = r.jaw = r.glee = 0; q.t = r.clock; q.scale = r.size; q.x = r.x; q.y = r.y; q.z = r.z; q.yaw = r.yaw; }
+  function make(r) { r.d = SPK.dragon.make({ tribe: r.tribe, baby: r.baby ? 1 : 0, light: 1, ribbon: r.ribbon || null }); SPK.herd.push(r.d); const q = r.d.pose; r.stay = 0; r.hi = any(0, 4); r.cheer = r.jaw = r.glee = 0; q.t = r.clock; q.scale = r.size; q.x = r.x; q.y = r.y; q.z = r.z; q.yaw = r.yaw; }
   function drop(r) { if (!r.d) return; const i = SPK.herd.indexOf(r.d); if (i > 0) SPK.herd.splice(i, 1); SPK.dragon.drop(r.d); r.d = null; r.meal = null; r.sing = 0; r.trick = ''; r.pokes = 0; r.st = 'none'; r.place = r.piece = r.then = null; r.rest = 12; }
   /* a spot in the sky that the child does not see just now: seen from the village, round about and up */
   function sky(out, far) { let bv = -9; const q = any(0, TAU); for (let i = 0; i < 12; i++) { const a = q + i / 12 * TAU, x = see[0] + Math.sin(a) * far, z = see[2] + Math.cos(a) * far, y = Math.max(V.floor(x, z) + 16, see[1] + far * 0.42), hid = !V.seen(x, y, z, 9), v = (hid ? 2 : 0) + (hid ? -1 : 1) * Math.min(1, Math.hypot(x - eye[0], y - eye[1], z - eye[2]) / 200); if (v > bv) { bv = v; out[0] = x; out[1] = y; out[2] = z; } } return out; }
@@ -1681,21 +2075,21 @@
   function already(r) { const q = choose(r, r.home && any(0, 1) < 0.6 ? r.home : null) || choose(r); if (q) { const s = q.m ? sitOn(q) : q; r.x = s.x; r.y = s.y; r.z = s.z; r.yaw = q.p.yaw + (q.u.turn || 0) + PI; make(r); begin(r, q); r.left *= any(0.4, 1); } else if (grass(r, see[0], see[2], 2, 16) || grass(r, V.C[0], V.C[1], 0, 38)) { r.x = spot[0]; r.z = spot[1]; r.y = V.floor(r.x, r.z); r.yaw = any(0, TAU); make(r); stand(r, 3); } else return; r.pop = 1; }
 
   function wake() { awake = true; fresh = 6; wakeT = 0; dirty = true; events.length = 0; comeAt = 6; inAt = 3; makeAt = 0; nightSaid = V.dusk > 0.4; }
-  function sleep() { if (!awake) return; awake = false; for (const r of R) if (r.d) drop(r); for (const p of acting) { p.act = 0; p.hold = 0; } acting.length = 0; hillsOff(); events.length = 0; for (const b of bits) { b.t = 9; const i = V.leaving.indexOf(b); if (i >= 0) V.leaving.splice(i, 1); } for (const l of lamps) { l.k = 0; l.on = false; } slots.fill(null); hush(false); life.stat.out = 0; }
+  function sleep() { if (!awake) return; awake = false; for (const r of R) if (r.d) drop(r); for (const p of acting) { p.act = 0; p.hold = 0; } acting.length = 0; hillsOff(); events.length = 0; if (br.on && !V.building) life.stopBring(); sootOff(); hide(sock); for (const b of bits) { b.t = 9; const i = V.leaving.indexOf(b); if (i >= 0) V.leaving.splice(i, 1); } for (const l of lamps) { l.k = 0; l.on = false; } slots.fill(null); hush(false); life.stat.out = 0; }
   life.sleep = sleep;
   /* the friends of the story live on the other meadow; while we are here they stay in, or there would be no room for ours. (life.quiet belongs to the story: only what we have put there is taken away again) */
   function hush(on) { const L = SPK.life; if (!L) return; if (on) { if (!(L.quiet >= 0.55)) { L.quiet = 0.55; quiet = true; } } else if (quiet) { if (L.quiet === 0.55) L.quiet = 0; quiet = false; } }
 
-  V.on((what, p, mine) => { dirty = true; if (what === 'load') { for (const r of R) { drop(r); r.lives = false; r.home = null; r.news = false; } acting.length = 0; events.length = 0; if (awake) wake(); return; } if (awake && events.length < 12) events.push([what, p, mine]); });
+  V.on((what, p, mine) => { dirty = true; if (what === 'load') { for (const r of R) { drop(r); r.lives = r.built = r.called = false; r.home = null; r.news = false; } acting.length = 0; events.length = 0; if (awake) wake(); return; } if (awake && events.length < 12) events.push([what, p, mine]); });
   /* something in the village has changed: who has noticed? */
   function hear(e) {
-    const [what, p, mine] = e, T = SPK.time; if (what === 'gone' || what === 'move') for (const r of R) { if (!r.d || r.st === 'away') continue; if (r.piece === p || (r.st === 'air' && r.then === p)) { if (r.st === 'air') { r.place = r.piece = null; aside(r, p.x, p.z); } else startle(r, what); if (what === 'move') r.then = p; say(r, r.home === p && what === 'move' ? r.moved : what === 'move' ? CHASE : OOPS, 5, mine); } else if (what === 'move' && r.home === p) { r.glee = 1.2; say(r, r.moved, 8, mine); } }
+    const [what, p, mine] = e, T = SPK.time; if (what === 'gone' || what === 'move') for (const r of R) { if (!r.d || r.st === 'away' || mine_(r)) continue; if (r.piece === p || (r.st === 'air' && r.then === p)) { if (r.st === 'air') { r.place = r.piece = null; aside(r, p.x, p.z); } else startle(r, what); if (what === 'move') r.then = p; say(r, r.home === p && what === 'move' ? r.moved : what === 'move' ? CHASE : OOPS, 5, mine); } else if (what === 'move' && r.home === p) { r.glee = 1.2; say(r, r.moved, 8, mine); } }
     /* turned, or made bigger or smaller: whoever would suddenly be somewhere else hops off in surprise and comes back. (A new colour moves nobody) */
     if (what === 'look') { for (const r of R) if (r.d && r.piece === p && r.st === 'use') { const s = r.place && sitOn(r.place); if (!s || (r.act === 'slide' ? r.moved_ : r.act !== 'bounce' && r.act !== 'belly' && Math.hypot(s.x - r.x, s.y - r.y, s.z - r.z) > 0.5)) { startle(r, 'move'); r.then = p; } } return; } if (what === 'gone') return;
     /* somebody sits just where the new piece has landed */
-    const flat = p.K.flat || p.K.under || p.K.long; if (!flat) for (const r of R) if (r.d && r.piece !== p && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && Math.hypot(r.x - p.x, r.z - p.z) < p.r * 0.85 + r.size * 1.3) { r.then = null; aside(r, p.x, p.z); }
+    const flat = p.K.flat || p.K.under || p.K.long; if (!flat) scare(p.x, p.z, p.r + 1.2); if (!flat) for (const r of R) if (r.d && !mine_(r) && r.piece !== p && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && Math.hypot(r.x - p.x, r.z - p.z) < p.r * 0.85 + r.size * 1.3) { r.then = null; aside(r, p.x, p.z); }
     if (what !== 'add') return; let n = 0, best = null, bd = 34; for (const q of V.all) if (q.k === p.k) n++;
-    for (const r of R) { if (!r.d || r.st === 'away' || r.act === 'sleep') continue; const d = Math.hypot(r.x - p.x, r.z - p.z); if (d < 26) { r.eyes = p; r.eyesT = 3.5; } if (d < bd && (r.st === 'stand' || r.st === 'walk' || (r.st === 'use' && r.t > 2 && r.act !== 'slide'))) { bd = d; best = r; } if (d < 15 && cheerAt <= 0 && r.st !== 'air') { r.glee = 1.7; } }
+    for (const r of R) { if (!r.d || r.st === 'away' || r.act === 'sleep' || mine_(r)) continue; const d = Math.hypot(r.x - p.x, r.z - p.z); if (d < 26) { r.eyes = p; r.eyesT = 3.5; } if (d < bd && (r.st === 'stand' || r.st === 'walk' || (r.st === 'use' && r.t > 2 && r.act !== 'slide'))) { bd = d; best = r; } if (d < 15 && cheerAt <= 0 && r.st !== 'air') { r.glee = 1.7; } }
     if (best && cheerAt <= 0) { cheerAt = 4; if (n === 5 || n === 10) { say(best, FIVE, 4, mine); best.glee = 2.2; burst('star', p.x, p.y + p.K.top * p.size + 0.5, p.z, 1.1, 9); } else if (any(0, 1) < 0.7) say(best, any(0, 1) < 0.85 ? best.near : CHEER, 15, mine); best.then = p; best.left = Math.min(best.left, 1.1); if (best.st === 'walk') stand(best, 0.8); }
   }
 
@@ -1716,8 +2110,8 @@
   let dineAt = 0, held = null; const toll = p => { p.rung = SPK.time + 3.5; press(p, 1, 1.4); sound('chime', p.x, p.y + 4, p.z, 0.8, 0); };
   /* the bell means dinner! Everybody who is about flies to something to eat. who: the one who has rung it; nobody: a child has, and that works again much sooner */
   function dinner(b, who) {
-    if (SPK.time < dineAt - (who ? 0 : 125) || !awake) return; let n = 0; for (const r of R) { if (!r.d || r === who || r.news || r.trick || r.act === 'sleep' || r.act === 'eat' || r.act === 'slide' || (r.st !== 'stand' && r.st !== 'use' && r.st !== 'walk')) continue; let q = null, bd = 1e9;
-      for (let i = 0; i < places.length; i++) { const o = places[i]; if (o.do !== 'eat' || o.wet || (o.u.small && !r.baby) || (!r.baby && o.p.size < 0.75) || R.some(a => a !== r && a.d && (a.place === o || a.meal === o)) || !free(r, o.x, o.z, o.p)) continue; const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < bd) { bd = d; q = o; } }
+    if (SPK.time < dineAt - (who ? 0 : 125) || !awake || br.on) return; let n = 0; for (const r of R) { if (!r.d || r === who || r.news || r.trick || r.act === 'sleep' || r.act === 'eat' || r.act === 'dine' || r.act === 'slide' || (r.st !== 'stand' && r.st !== 'use' && r.st !== 'walk')) continue; let q = null, bd = 1e9;
+      for (let i = 0; i < places.length; i++) { const o = places[i]; if ((o.do !== 'eat' && o.do !== 'dine') || o.wet || (o.u.small && !r.baby) || (!r.baby && o.p.size < 0.75) || R.some(a => a !== r && a.d && (a.place === o || a.meal === o)) || (o.do !== 'dine' && !free(r, o.x, o.z, o.p))) continue; const d = Math.hypot(o.x - r.x, o.z - r.z); if (d < bd) { bd = d; q = o; } }
       r.meal = q; r.eyes = b; r.eyesT = 1.5; if (!q) { r.glee = 1.6; continue; } r.left = 0.7 + n * 0.45; r.glee = 0; if (r.st === 'walk') stand(r, r.left); if (n++ === 0) life.after = { r, l: DINNER, t: 1.6 }; }
     if (n) dineAt = SPK.time + 150;
   }
@@ -1728,13 +2122,15 @@
   /* where the head turns: who speaks looks at the child; everybody looks at what is being carried, at the newest piece, and at whoever flies by */
   function glance(r, dt) {
     const g = V.ghost && Number.isFinite(V.ghost.x) ? V.ghost : V.theirs && Number.isFinite(V.theirs.x) ? V.theirs : null, S = SPK.fly.s, flies = S.mode !== 'stand' && S.mode !== 'film' && S.mode !== 'follow'; let x = 0, y = 0, z = 0, on = false; r.eyesT = Math.max(0, (r.eyesT || 0) - dt);
+    if (br.on && (br.st === 'fly' || br.st === 'here') && !mine_(r)) { x = B.x; y = B.y; z = B.z; on = true; } else if (mine_(r)) { x = eye[0]; y = eye[1]; z = eye[2]; on = r.st !== 'air'; } else
     if (g && Math.hypot(g.x - r.x, g.z - r.z) < 45) { x = g.x; y = V.floor(g.x, g.z) + 2; z = g.z; on = true; } else if (r.eyesT > 0 && r.eyes) { x = r.eyes.x; y = r.eyes.y + r.eyes.K.top * r.eyes.size * 0.6; z = r.eyes.z; on = true; } else if (r.jaw > 0.05 || (V.building && Math.sin(r.clock * 0.31) > 0.25)) { x = eye[0]; y = eye[1]; z = eye[2]; on = true; } else if (flies && Math.hypot(S.x - r.x, S.z - r.z) < 60) { x = S.x; y = S.y; z = S.z; on = true; }
     if (on) { const d = Math.hypot(x - r.x, z - r.z); w.look = clamp(turnTo(r.yaw, Math.atan2(r.x - x, r.z - z)), -1.35, 1.35); w.up = clamp(Math.atan2(y - r.y - 2.2 * r.size, Math.max(d, 2)), -0.5, 0.85); } else { w.look = 0.6 * Math.sin(r.clock * 0.37) + 0.25 * Math.sin(r.clock * 0.83); w.up = 0.07 * Math.sin(r.clock * 0.6); }
-    if (!V.building && flies && r.st !== 'air' && Math.hypot(S.x - r.x, S.y - r.y, S.z - r.z) < 34 && r.hi <= 0) { r.hi = 24; r.wave = 2.6; if (any(0, 1) < 0.5) say(r, HI); if (!r.baby) sound('hey', r.x, r.y + 2, r.z, 0.35, 0); }
+    if (!V.building && !br.on && flies && r.st !== 'air' && Math.hypot(S.x - r.x, S.y - r.y, S.z - r.z) < 34 && r.hi <= 0) { r.hi = 24; r.wave = 2.6; if (any(0, 1) < 0.5) say(r, HI); if (!r.baby) sound('hey', r.x, r.y + 2, r.z, 0.35, 0); }
   }
   /* it has got there */
   function begin(r, q) { r.st = 'use'; r.t = 0; r.beat = 0; r.step = 0; r.place = q; r.piece = q.p; r.act = q.do; r.left = (LAST[q.do] || 6) * any(0.8, 1.25); if (q.do === 'belly') r.left = 9.5; if (q.do === 'warm' && V.dusk > 0.5) r.left *= 1.6; if (q.do === 'sleep' && V.dusk < 0.3 && r.name !== 'Rumble') r.left *= 0.5; }
   function landed(r) {
+    scare(r.x1, r.z1, 3 + 3.5 * r.size); if (mine_(r)) { stand(r, 1e9); if (r === br.r) { br.st = 'here'; br.t = 0; } burst('dust', r.x1, r.y1 + 0.1, r.z1, 0.3 + 0.5 * r.size, 7); burst('star', r.x1, r.y1 + 3.4 * r.size, r.z1, 0.9, 9); sound('land', r.x1, r.y1, r.z1, 0.4); return; }
     const q = r.place, new_ = r.kind === 'come' && r.news; if (r.baby ? r.t > 0 : true) { const wet = q ? q.wet || q.do === 'bathe' || q.do === 'splash' : false; if (wet) { burst('splash', r.x1, SEA_(q), r.z1, 0.6 * r.size + 0.15, 9); sound('splash', r.x1, r.y1, r.z1, 0.3); } else if (r.size > 0.5) { burst('dust', r.x1, r.y1 + 0.1, r.z1, 0.45 * r.size, 5); sound('land', r.x1, r.y1, r.z1, 0.3 * r.size); } else sound('tap', r.x1, r.y1, r.z1, 0.25); }
     if (new_) { r.news = false; r.glee = 2.2; burst('heart', r.x1, r.y1 + 3.6 * r.size, r.z1, 0.9, 5); say(r, r.in, 3); r.eyesT = 0; } if (q) begin(r, q); else stand(r, any(2, 4)); if (new_) r.left += 4;
   }
@@ -1744,7 +2140,7 @@
   const RHYTHM = [0, 0.5, 0.75, 1.0, 1.5, 2.0, 2.25, 2.5, 3.0, 3.5]; let slideU = 0;
   function use(r, dt) {
     const q = r.place, p = q.p, act = r.act, t = r.t, s = sitOn(q), c = r.clock, tick = dt; let x = s.x, y = s.y, z = s.z, yaw = s.yaw; w.pitch = s.pitch; w.roll = s.roll; w.sit = 1;
-    if (act === 'sleep') { if (!r.baby) { w.sit = 0; w.lie = 1; const big = p.k === 'bignest'; w.pitch += big ? 0.40 : q.ground ? clamp(0.2 + Math.atan2(V.floor(x - Math.sin(yaw) * 4.5 * r.size, z - Math.cos(yaw) * 4.5 * r.size) - y, 4.5 * r.size), 0.05, 0.6) : 0.25; if (big) { x += Math.sin(yaw) * 0.9 * r.size; z += Math.cos(yaw) * 0.9 * r.size; } }   // (in a nest its chin lies on the rim, on the grass wherever the ground is there)
+    if (act === 'sleep') { if (p.k === 'hammock') press(p, 0.6, 0.3); if (!r.baby) { w.sit = 0; w.lie = 1; const big = p.k === 'bignest'; w.pitch += big ? 0.40 : q.ground ? clamp(0.2 + Math.atan2(V.floor(x - Math.sin(yaw) * 4.5 * r.size, z - Math.cos(yaw) * 4.5 * r.size) - y, 4.5 * r.size), 0.05, 0.6) : 0.25; if (big) { x += Math.sin(yaw) * 0.9 * r.size; z += Math.cos(yaw) * 0.9 * r.size; } }   // (in a nest its chin lies on the rim, on the grass wherever the ground is there)
       w.mood = t < 1.6 ? 'sleepy' : 'asleep'; w.look = 0.3; w.up = (r.baby ? -0.40 : 0.42) + 0.05 * Math.sin(c * 1.4); w.fast = 1; if (t > 3 && c > r.beat) { r.beat = c + (r.baby ? 3.6 : 4.6); if (r.name === 'Rumble') { sound('snore', x, y + 1.5, z, 0.8, 0); burst('steam', x - Math.sin(yaw) * 3.6, y + 1.3, z - Math.cos(yaw) * 3.6, 0.22, 1); } else if (r.baby) sound('snore', x, y + 1, z, 0.6, 1); } if (t > 2.4) { r.zz = (r.zz || 0) - tick; if (r.zz < 0) { r.zz = 1.25; bit('zed', x - Math.sin(yaw) * 2.8 * r.size, y + 2.4 * r.size + 0.7, z - Math.cos(yaw) * 2.8 * r.size, 0.55 + 0.45 * r.size); } } }
     else if (act === 'bathe' || act === 'splash') { y += 0.05 * Math.sin(c * 1.6) - (r.baby ? 0 : 0.45); w.fold = 0.75 + 0.2 * Math.sin(c * 0.7); w.wing = 0.1; w.jaw = 0.12; if (c > r.beat) { r.beat = c + (act === 'bathe' ? 1.5 : 1.3); if (act === 'bathe') burst('steam', x + any(-1.5, 1.5), y + 1, z + any(-1.5, 1.5), 0.45, 2); else { burst('splash', x + any(-1.2, 1.2) * r.size, SEA_(q), z + any(-1.2, 1.2) * r.size, 0.4, 6); r.flick = 0.6; if (any(0, 1) < 0.5) sound('splash', x, y, z, 0.2); } if (any(0, 1) < 0.35) sound('bubbles', x, y, z, 0.3); } if (act === 'splash') { w.sit = 0.4; r.flick = Math.max(0, (r.flick || 0) - dt); if (r.flick > 0) { w.fold = 0.35; w.fast = 1; r.flap = (r.flap + dt * 3) % 1; } } }
     else if (act === 'slide' && q.path) {   // (standing at the top, off it goes, rolls over the grass, and up again)
@@ -1761,32 +2157,36 @@
     else if (act === 'eat') { const u = (t % 2.4) / 2.4, down = sst(0, 0.15, u) * sst(0.45, 0.3, u); w.sit = 0.5; w.up = -0.55 * down + 0.05; w.look *= 0.3; w.jaw = down > 0.4 ? 0.5 : u > 0.45 ? 0.16 + 0.16 * Math.sin(t * 17) : 0; w.fast = 2; if (c > r.beat) { r.beat = c + 7; if (t > 2) burst('heart', x, y + 3.6 * r.size, z, 0.6, 2); } }
     else if (act === 'dig') { w.sit = 0; w.up = -0.5; w.look = 0.2 * Math.sin(t * 3); w.amt = 0.9; r.walk = (r.walk + dt * 2.8) % 1; w.pitch = -0.12; if (c > r.beat) { r.beat = c + 0.75; burst('dust', x - Math.sin(yaw) * 2.4 * r.size, y + 0.2, z - Math.cos(yaw) * 2.4 * r.size, 0.4, 4); } if (r.left < 1.6) { w.amt = 0; w.pitch = 0; w.up = 0.2; w.cheer = 0.8; if (!r.step) { r.step = 1; burst('star', x - Math.sin(yaw) * 2.6, y + 1.2, z - Math.cos(yaw) * 2.6, 0.6, 6); sound('star', x, y, z, 0.4); } } }
     else if (act === 'see') { w.sit = t > 1.4 ? 1 : 0; const d = Math.hypot(p.x - x, p.z - z); if (t < 3) { w.look = 0.25 * Math.sin(t * 3); w.up = clamp(Math.atan2(p.K.top * p.size * (0.5 + 0.5 * Math.sin(t * 1.7)) - 2 * r.size, d), -0.4, 0.8); } }
+    else if (act === 'dance') { if (p.turnAt !== SPK.time) { p.turnAt = SPK.time; p.turns = ((p.turns || 0) + dt * 2.9 / Math.max(3.4, Math.hypot(x - p.x, z - p.z))) % TAU; } press(p, 1, 0.3); if (tuneT < 0.7) { tuneX = p.x; tuneZ = p.z; tuneT = 0.6; tune = SPK.time; }   // (round the pole; now and then once round itself; whoever is near has to jig along)
+      const b = SPK.time * 5.34, u = t % 4.2; yaw += TAU * sst(3.2, 4.1, u); y += (0.35 + 0.35 * Math.sqrt(r.size)) * Math.abs(Math.sin(b)); w.sit = 0; w.amt = 0.7; r.walk = (r.walk + dt * 1.3) % 1; w.roll = 0.14 * Math.sin(b); w.fold = u > 3.2 ? 0.25 : 0.6 + 0.2 * Math.sin(b * 0.5); w.cheer = 0.75 * sst(3.1, 3.4, u) * sst(4.2, 4.0, u); r.flap = (r.flap + dt * 1.8) % 1; w.mood = 'laugh'; w.jaw = 0.3; w.up = 0.12; w.look = 0.35 * Math.sin(b * 0.5); w.fast = 3; if (c > r.beat) { r.beat = c + 2.35; bit('note', x, y + 3.6 * r.size + 0.8, z, 0.95); sound('crystal', x, y + 2, z, 0.25, r.step++ % 5 + r.n % 2); } }
+    else if (act === 'dine') { const e = V.dusk > 0.4, u = (t % 3.4) / 3.4, down = sst(0, 0.12, u) * sst(0.36, 0.24, u), chew = u > 0.36 && u < 0.8; if (e && !r.then) r.left = Math.max(r.left, 2); w.sit = 1 - 0.45 * down; w.up = -0.6 * down + 0.06 + (chew ? 0.04 * Math.sin(t * 15) : 0); w.look *= down > 0.1 ? 0.15 : 0.8; w.jaw = down > 0.4 ? 0.55 : chew ? 0.16 + 0.16 * Math.sin(t * 15) : 0; w.fast = 2; w.fold = 0.96; w.mood = chew ? 'laugh' : 'happy'; if (c > r.beat) { r.beat = c + any(8, 13); if (t > 2) { burst('heart', x, y + 3.6 * r.size + 0.4, z, 0.55, 2); r.glee = e && any(0, 1) < 0.3 ? 0.9 : 0; } } }
     else { w.up += 0.05; }
-    if (t > 1.2 && t < 1.3 + dt && act !== 'slide' && act !== 'see' && act !== 'belly' && any(0, 1) < 0.65) say(r, any(0, 1) < 0.35 && act !== 'sleep' ? r.own : act === 'sleep' && V.dusk > 0.5 ? BEDTIME : HERE[p.k] || SAY[act]);
-    const k = act === 'swing' || act === 'ride' || act === 'bounce' || act === 'belly' || act === 'slide' ? 1 : 1 - Math.exp(-9 * dt); r.x += (x - r.x) * (t < 0.3 ? Math.max(k, 0.3) : k); r.y += (y - r.y) * k; r.z += (z - r.z) * (t < 0.3 ? Math.max(k, 0.3) : k); r.yaw += turnTo(r.yaw, yaw) * (act === 'slide' || act === 'ride' && t > 0.6 ? 1 - Math.exp(-14 * dt) : 1 - Math.exp(-5 * dt));
+    if (t > 1.2 && t < 1.3 + dt && !br.on && act !== 'slide' && act !== 'see' && act !== 'belly' && any(0, 1) < 0.65) say(r, any(0, 1) < 0.35 && act !== 'sleep' ? r.own : act === 'sleep' && V.dusk > 0.5 ? BEDTIME : HERE[p.k] || SAY[act]);
+    const k = act === 'dance' || act === 'swing' || act === 'ride' || act === 'bounce' || act === 'belly' || act === 'slide' ? 1 : 1 - Math.exp(-9 * dt); r.x += (x - r.x) * (t < 0.3 ? Math.max(k, 0.3) : k); r.y += (y - r.y) * k; r.z += (z - r.z) * (t < 0.3 ? Math.max(k, 0.3) : k); r.yaw += turnTo(r.yaw, yaw) * (act === 'dance' || act === 'slide' || act === 'ride' && t > 0.6 ? 1 - Math.exp(-14 * dt) : 1 - Math.exp(-5 * dt));
   }
 
   const LOW = 0.8;   // (asleep: the legs folded under, the belly on the ground)
   function live(r, dt) {
     const S = SPK.fly.s; r.t += dt; r.clock += dt; r.stay += dt; r.left -= dt; r.hi = Math.max(0, r.hi - dt); r.glee = Math.max(0, r.glee - dt); r.wave = Math.max(0, (r.wave || 0) - dt); w.sit = 0; w.fold = 1; w.jaw = 0; w.mood = 'happy'; w.cheer = 0; w.pitch = w.roll = w.amt = w.legs = w.glide = w.wing = w.fast = w.lie = 0; const talk = SPK.scene.mouth(r.name); glance(r, dt);
     if (r.st === 'air' || r.st === 'away') {
-      const u = clamp(r.t / r.T, 0, 1), s = r.kind === 'come' ? 1 - Math.pow(1 - u, 1.7) : r.kind === 'away' ? Math.pow(u, 1.6) : u * u * (3 - 2 * u), a = 1 - s, k0 = a * a, k1 = 2 * a * s, k2 = s * s; if (r.kind !== 'away' && r.place && r.place.m) { const q = sitOn(r.place); r.x1 = q.x; r.y1 = q.y; r.z1 = q.z; }
-      const x = k0 * r.x0 + k1 * r.cx + k2 * r.x1, y = k0 * r.y0 + k1 * r.cy + k2 * r.y1, z = k0 * r.z0 + k1 * r.cz + k2 * r.z1, vx = 2 * a * (r.cx - r.x0) + 2 * s * (r.x1 - r.cx), vy = 2 * a * (r.cy - r.y0) + 2 * s * (r.y1 - r.cy), vz = 2 * a * (r.cz - r.z0) + 2 * s * (r.z1 - r.cz), h = Math.hypot(vx, vz), end = sst(r.kind === 'come' ? 0.80 : 0.72, 1, u), was = r.yaw;
-      const to = h > 0.3 ? Math.atan2(-vx, -vz) : r.yaw; r.x = x; r.y = y; r.z = z; r.yaw += turnTo(r.yaw, r.kind === 'away' ? to : to + turnTo(to, r.yaw1) * end) * (1 - Math.exp(-(r.kind === 'come' ? 5 : 8) * dt)); const up = r.kind === 'away' ? 1 : sst(1, 0.88, u), low = r.kind === 'come' ? 1 : sst(0, 0.12, u); w.legs = low * up; w.fold = 1 - low * up; w.pitch = clamp(Math.atan2(vy, Math.max(h, 1)), -0.6, 0.6) * 0.7 * low * up + 0.35 * end * up * (r.kind === 'away' ? 0 : 1); w.roll = clamp(-turnTo(was, r.yaw) / Math.max(dt, 0.001) * 0.35, -0.7, 0.7) * up; w.glide = r.kind === 'come' ? sst(0.05, 0.2, u) * sst(0.72, 0.5, u) : 0; r.flap = (r.flap + dt * (r.baby ? 3 : 1.5 + 0.6 * end)) % 1; w.look *= 0.35; w.up = 0; w.fast = 2; if (u > 0.05) nearBy(x, y, z);
+      if (r.kind === 'bring' && r.t > 0 && r.t < r.T * 0.4 && !V.seen(r.x, r.y + 1, r.z, 1)) r.t += dt * 1.6;   // (the camera has moved meanwhile: nobody waits for what cannot be seen)
+      const in_ = r.kind === 'come' || r.kind === 'bring', u = clamp(r.t / r.T, 0, 1), s = in_ ? 1 - Math.pow(1 - u, 1.7) : r.kind === 'away' ? Math.pow(u, 1.6) : u * u * (3 - 2 * u), a = 1 - s, k0 = a * a, k1 = 2 * a * s, k2 = s * s; if (r.kind !== 'away' && r.place && r.place.m) { const q = sitOn(r.place); r.x1 = q.x; r.y1 = q.y; r.z1 = q.z; }
+      const x = k0 * r.x0 + k1 * r.cx + k2 * r.x1, y = k0 * r.y0 + k1 * r.cy + k2 * r.y1, z = k0 * r.z0 + k1 * r.cz + k2 * r.z1, vx = 2 * a * (r.cx - r.x0) + 2 * s * (r.x1 - r.cx), vy = 2 * a * (r.cy - r.y0) + 2 * s * (r.y1 - r.cy), vz = 2 * a * (r.cz - r.z0) + 2 * s * (r.z1 - r.cz), h = Math.hypot(vx, vz), end = sst(in_ ? 0.80 : 0.72, 1, u), was = r.yaw;
+      const to = h > 0.3 ? Math.atan2(-vx, -vz) : r.yaw; r.x = x; r.y = y; r.z = z; r.yaw += turnTo(r.yaw, r.kind === 'away' ? to : to + turnTo(to, r.yaw1) * end) * (1 - Math.exp(-(in_ ? 5 : 8) * dt)); const up = r.kind === 'away' ? 1 : sst(1, 0.88, u), low = in_ ? 1 : sst(0, 0.12, u); w.legs = low * up; w.fold = 1 - low * up; w.pitch = clamp(Math.atan2(vy, Math.max(h, 1)), -0.6, 0.6) * 0.7 * low * up + 0.35 * end * up * (r.kind === 'away' ? 0 : 1); w.roll = clamp(-turnTo(was, r.yaw) / Math.max(dt, 0.001) * 0.35, -0.7, 0.7) * up; w.glide = in_ ? sst(0.05, 0.2, u) * sst(0.72, 0.5, u) : 0; r.flap = (r.flap + dt * (r.baby ? 3 : 1.5 + 0.6 * end)) % 1; w.look *= 0.35; w.up = 0; w.fast = 2; if (u > 0.05 && r.kind !== 'bring') nearBy(x, y, z);
       if (u >= 1) { if (r.kind === 'away') { drop(r); return; } r.x = r.x1; r.y = r.y1; r.z = r.z1; landed(r); }
     } else if (r.st === 'walk') { const dx = r.x1 - r.x, dz = r.z1 - r.z, d = Math.hypot(dx, dz), v = Math.min(r.baby ? 4.2 : 3.2, 0.7 + d * 1.6) * sst(0, 0.4, r.t), to = Math.atan2(-dx, -dz), off = Math.abs(turnTo(r.yaw, to)); if (d > 0.12 && r.t < 9) { const g = Math.min(d, v * dt * sst(1.5, 0.5, off)); r.x += dx / d * g; r.z += dz / d * g; r.yaw += turnTo(r.yaw, to) * (1 - Math.exp(-6 * dt)); w.amt = 0.9; r.walk = (r.walk + dt * v * 0.30 / Math.sqrt(r.size)) % 1; } else { const s = r.place; if (s) begin(r, s); else stand(r, any(1.5, 3.5)); } r.y = ease(r.y, V.floor(r.x, r.z) + (r.baby ? 0.25 * Math.abs(Math.sin(r.clock * 9)) : 0), 14, dt); }
     else if (r.st === 'oops') { const u = clamp(r.t / 0.85, 0, 1), y1 = V.floor(r.x, r.z); r.y = lerp(r.y0, y1, sst(0.1, 0.9, u)) + 2.2 * Math.sqrt(r.size) * 4 * u * (1 - u); w.mood = 'surprised'; w.fold = 1 - 0.8 * Math.sin(PI * u); w.jaw = 0.4; w.fast = 3; r.flap = (r.flap + dt * 3) % 1; if (r.t > 1.5) { if (!free(r, r.x, r.z, null) || V.land(r.x, r.z) < SEA) { if (r.then) { r.st = 'stand'; next(r); } else aside(r, r.x + 0.1, r.z); } else stand(r, r.then ? 0.2 : 1.2); } }
     else if (r.st === 'use' && r.place) { if (r.place.p === V.picked && V.lifted) { const p = r.piece; startle(r, 'move'); r.then = p; } else { use(r, dt); if (r.st === 'use' && r.left < 0 && r.glee <= 0) next(r); } }
-    else { if (r.st === 'use') stand(r, 1); w.sit = r.t > 1.5 && !r.baby ? 1 : 0; r.y = ease(r.y, V.floor(r.x, r.z), 12, dt); if (Math.abs(w.look) > 1.1 && !w.amt) r.yaw += Math.sign(w.look) * dt * 0.9; if (r.left < 0 && r.glee <= 0) next(r); }
+    else { if (r.st === 'use') stand(r, 1); w.sit = r.t > 1.5 && !r.baby && !mine_(r) ? 1 : 0; if (mine_(r)) { r.yaw += turnTo(r.yaw, Math.atan2(r.x - eye[0], r.z - eye[2])) * (1 - Math.exp(-4 * dt)); w.look = 0; w.mood = 'laugh'; w.fold = 0.93; } r.y = ease(r.y, V.floor(r.x, r.z), 12, dt); if (Math.abs(w.look) > 1.1 && !w.amt) r.yaw += Math.sign(w.look) * dt * 0.9; if (r.left < 0 && r.glee <= 0) next(r); }
     if (!r.d) return;
     /* the shadow of a carried piece comes too near: a hop to the side */
-    const g = V.ghost; if (g && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && Number.isFinite(g.x) && r.act !== 'sleep' && Math.hypot(g.x - r.x, g.z - r.z) < (g.r || 2) * 0.9 + r.size * 1.4 && !(g.K && (g.K.flat || g.K.under || g.K.long))) { r.duck = (r.duck || 0) + dt; if (r.duck > 0.35) { r.duck = 0; aside(r, g.x, g.z); } } else r.duck = 0;
+    const g = V.ghost; if (g && !mine_(r) && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && Number.isFinite(g.x) && r.act !== 'sleep' && Math.hypot(g.x - r.x, g.z - r.z) < (g.r || 2) * 0.9 + r.size * 1.4 && !(g.K && (g.K.flat || g.K.under || g.K.long))) { r.duck = (r.duck || 0) + dt; if (r.duck > 0.35) { r.duck = 0; aside(r, g.x, g.z); } } else r.duck = 0;
     if (r.act !== 'sleep' && r.st !== 'air' && r.st !== 'away' && r.st !== 'oops') { if (r.glee > 0) { w.cheer = Math.max(w.cheer, sst(0, 0.3, r.glee)); w.mood = 'laugh'; if (w.cheer > 0.3 && !(r.act === 'swing' || r.act === 'ride')) w.sit = 0; r.flap = (r.flap + dt * 1.8) % 1; } else if (r.wave > 0) { const u = sst(0, 0.5, 2.6 - r.wave) * sst(0, 0.6, r.wave); w.fold = Math.min(w.fold, 1 - 0.95 * u); r.flap = (r.flap + dt * 1.9) % 1; w.cheer = Math.max(w.cheer, 0.35 * u); w.jaw = Math.max(w.jaw, 0.4 * u); } }
     const q = r.d.pose; r.look = ease(r.look, w.look, 3.2 + w.fast * 2, dt); r.up = ease(r.up, w.up, 3.2 + w.fast * 3, dt); r.fold = ease(r.fold, w.fold, 8, dt); r.sit = ease(r.sit, w.sit, 5, dt); r.cheer = ease(r.cheer, w.cheer, 7, dt); r.jaw = ease(r.jaw, Math.max(w.jaw * 0.8, talk), 16, dt); r.pitch = ease(r.pitch, w.pitch, 9, dt); r.roll = r.act === 'slide' && r.st === 'use' ? w.roll : ease(r.roll, w.roll, 7, dt); r.amt = ease(r.amt, w.amt, 9, dt);
     r.pop = Math.min(1, (r.pop === undefined ? 1 : r.pop) + dt * 1.2); let big = r.size * Math.max(r.pop, 0.05); if (r.st === 'away' && r.t > r.T - 0.7) big *= Math.max(0.05, (r.T - r.t) / 0.7);
     q.t = r.clock; q.x = r.x; q.y = r.y; q.z = r.z; q.yaw = r.yaw; q.pitch = r.pitch; q.roll = r.roll; q.scale = big; q.fold = clamp(r.fold, 0, 1); q.sit = clamp(r.sit, 0, 1); q.legs = Math.max(w.legs, r.lie = ease(r.lie || 0, w.lie, 3.5, dt)); q.y -= LOW * r.lie * big; q.glide = w.glide; q.flap = r.flap; q.walk = r.walk; q.walkAmt = clamp(r.amt, 0, 1); q.turn = 0; q.lookYaw = r.look; q.lookPitch = r.up; q.jaw = clamp(r.jaw, 0, 1); q.cheer = clamp(r.cheer, 0, 1); q.mood = w.mood; q.moodK = 1;
     /* whoever hears the drums, or a music box, cannot keep still */
-    const dance = tuneT > 0 && !r.trick && r.act !== 'drum' && (r.st === 'stand' || (r.st === 'use' && (r.act === 'see' || r.act === 'warm' || r.act === 'sit' || r.act === 'eat'))) && Math.hypot(r.x - tuneX, r.z - tuneZ) < 26; r.jig = ease(r.jig || 0, dance ? 1 : 0, 4, dt);
+    const dance = tuneT > 0 && !r.trick && r.act !== 'drum' && !br.on && (r.st === 'stand' || (r.st === 'use' && (r.act === 'see' || r.act === 'warm' || r.act === 'sit' || r.act === 'eat'))) && Math.hypot(r.x - tuneX, r.z - tuneZ) < 26; r.jig = ease(r.jig || 0, dance ? 1 : 0, 4, dt);
     if (r.jig > 0.01) { const a = tune * 5.34, k = r.jig; q.sit *= 1 - k; q.y += 0.5 * Math.sqrt(r.size) * Math.abs(Math.sin(a)) * k; q.roll += 0.16 * Math.sin(a) * k; q.yaw += 0.45 * Math.sin(a * 0.5) * k; q.lookPitch += 0.15 * Math.cos(a * 2) * k; q.fold = Math.min(q.fold, 1 - 0.45 * k); q.flap = (tune * 1.7) % 1; q.mood = 'laugh'; }
     if (r.coatT > 0 && (r.coatT -= dt) <= 0) { r.d.look = null; r.coat = undefined; burst('poof', r.x, r.y + 1.5, r.z, 0.5, 5); }
     if (r.squash > 0) { q.y -= 0.3 * r.squash; q.jaw = Math.max(q.jaw, 0.6 * r.squash); r.squash = Math.max(0, r.squash - dt * 5); }
@@ -1797,35 +2197,144 @@
 
   /* ---------- who is out just now ---------- */
   function turns(dt) {
-    const most = room(); let out = 0, waits = null, wv = -1, old = null, ov = 0; for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.d) { if (r.st !== 'away') out++; if (r.st !== 'air' && r.st !== 'away' && !r.news && r.stay > ov) { ov = r.stay; old = r; } } else if (r.lives) { r.rest = Math.max(0, r.rest - dt); const v = (r.news ? 100 : 0) + 20 - r.rest + (r.home ? sst(60, 5, Math.hypot(r.home.x - see[0], r.home.z - see[2])) * 8 : 0) + (r.baby ? 3 : 0); if (v > wv) { wv = v; waits = r; } } }
+    if (br.on) { life.stat.out = mineIn(); if (mineIn() <= room()) return; } const most = room(); let out = 0, waits = null, wv = -1, old = null, ov = 0; for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.d) { if (r.st !== 'away') out++; if (r.st !== 'air' && r.st !== 'away' && !r.news && r.stay > ov) { ov = r.stay; old = r; } } else if (r.lives) { r.rest = Math.max(0, r.rest - dt); const v = (r.news ? 100 : 0) + 20 - r.rest + (r.home ? sst(60, 5, Math.hypot(r.home.x - see[0], r.home.z - see[2])) * 8 : 0) + (r.baby ? 3 : 0); if (v > wv) { wv = v; waits = r; } } }
     life.stat.out = out; let all = 0; for (let i = 0; i < R.length; i++) if (R[i].d) all++;
-    if (all > most) { let b = null, far = -1; for (let i = 0; i < R.length; i++) { const r = R[i]; if (!r.d) continue; const d = Math.hypot(r.x - eye[0], r.z - eye[2]) + (V.seen(r.x, r.y + 1.5, r.z, 7) ? 0 : 1000); if (d > far) { far = d; b = r; } } if (b && far > 1000) drop(b); else if (b && b.st !== 'away' && out > most) away(b); return; }
+    if (all > most) { let b = null, far = -1; for (let i = 0; i < R.length; i++) { const r = R[i]; if (!r.d || mine_(r)) continue; const d = Math.hypot(r.x - eye[0], r.z - eye[2]) + (V.seen(r.x, r.y + 1.5, r.z, 7) ? 0 : 1000); if (d > far) { far = d; b = r; } } if (b && far > 1000) drop(b); else if (b && b.st !== 'away' && out > most) away(b); return; } if (br.on) return; for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.d && !r.lives && r.st !== 'away' && r.st !== 'air' && r.stay > (r.ch ? 4 : 40)) { away(r); return; } }
     /* at the very beginning they are there already; one for every picture or two, because each needs a moment */
     if (fresh > 0) { fresh -= dt * 3; if (all < most && waits) { if ((makeAt -= dt) <= 0) { makeAt = 0.05; already(waits); } } else { fresh = 0; if (!all) { for (let i = 0; i < R.length; i++) R[i].rest = i * 0.5; comeAt = 0; } } return; }   // (no room yet, because the dragons of the meadow are still in the picture: then ours come flying as soon as there is)
-    if ((comeAt -= dt) > 0) return; comeAt = 1.2; if (all < most) { if (waits && (waits.news || waits.rest <= 0)) { come(waits, waits.news ? waits.home : null); comeAt = 3; } } else if (waits && old && (waits.news || ov > 75)) { away(old); comeAt = 2.5; }
+    if ((comeAt -= dt) > 0) return; comeAt = 1.2; if (all < most) { if (waits && (waits.news || waits.rest <= 0)) { come(waits, waits.news ? waits.home : null); comeAt = 3; } } else if (waits && old && (waits.news || (ov > 75 && !(V.dusk > 0.4 && old.act === 'dine')))) { away(old); comeAt = 2.5; }
   }
   /* somebody new moves in */
   function moving(dt) {
-    if ((inAt -= dt) > 0) return; inAt = 1; const r = newcomer(); if (!r) return; r.lives = true; r.home = r.next || null; r.news = true; r.rest = 0; comeAt = 0.3; let n = 0; for (const o of R) if (o.lives) n++; inAt = n < 3 ? 18 : 28;
+    if ((inAt -= dt) > 0 || br.on) return; inAt = 1; const r = newcomer(); if (!r) return; r.lives = r.built = true; r.home = r.next || null; r.news = true; r.rest = 0; comeAt = 0.3; let n = 0; for (const o of R) if (o.lives && !o.called) n++; inAt = n < 3 ? 18 : 28;
   }
+
+  /* ---------- the evening: whoever is out goes to the long table and stays there while it is dark ---------- */
+  let supAt = 0, supSaid = false, tabled = false; function seatAt(r) { let q = null, bv = 1e9; for (let i = 0; i < places.length; i++) { const o = places[i]; if (o.do !== 'dine' || o.wet || (o.u.small && !r.baby) || (o.p === V.picked && V.lifted) || (!r.baby && o.p.size < 0.75)) continue; let own = false; for (let k = 0; k < R.length; k++) if (R[k] !== r && R[k].d && (R[k].place === o || R[k].meal === o)) own = true; const v = Math.hypot(o.x - r.x, o.z - r.z) + (r.baby && !o.u.small ? 30 : 0) + (o.u.last ? 40 : 0); if (!own && v < bv) { bv = v; q = o; } } return q; }
+  function supper(dt) {
+    if ((supAt -= dt) > 0) return; supAt = 0.8; if (V.dusk < 0.2) supSaid = false; tabled = false; for (let i = 0; i < places.length && !tabled; i++) tabled = places[i].do === 'dine'; if (V.dusk < 0.4 || br.on || !tabled) return; let n = 0, at_table = 0, one = null;
+    for (const r of R) { if (!r.d) continue; if (r.st === 'use' && r.act === 'dine') { at_table++; if (r.t > 2) one = r; continue; } if (r.meal || r.then || r.trick || r.news || r.act === 'slide' || (r.st !== 'stand' && r.st !== 'use' && r.st !== 'walk')) continue; const q = seatAt(r); if (!q) continue; r.meal = q; r.left = Math.min(r.left, 0.3 + n++ * 0.6); r.glee = 0; if (r.st === 'walk') stand(r, r.left); }
+    if (!supSaid && one && at_table > 1 && V.dusk > 0.5 && lamps.length) supSaid = say(one, EVENING, 4);
+  }
+
+  /* ---------- Mitten knits whenever she sits about ---------- */
+  const sock = thing('knitting', 0.62, 0), KNITS = { see: 1, sit: 1, warm: 1 }; let sockK = 0; function stepSock(dt) {
+    const r = R[8], on = r.d && !r.trick && !br.on && r.glee <= 0 && r.t > 1.2 && (r.st === 'stand' || (r.st === 'use' && KNITS[r.act])); sockK = clamp(sockK + (on ? dt : -dt) * 4, 0, 1); if (sockK <= 0) { if (sock.t) { sock.t = 0; hide(sock); } return; } sock.t = 1; show(sock); if (!on) { sock.size = 0.62 * sst(0, 1, sockK) + 0.001; return; }
+    sock.x = r.x - Math.sin(r.yaw) * 1.25; sock.z = r.z - Math.cos(r.yaw) * 1.25; sock.y = V.floor(sock.x, sock.z) + 0.05; sock.yaw = r.yaw + PI; sock.size = 0.62 * sst(0, 1, sockK) + 0.001; r.d.pose.lookPitch = lerp(r.d.pose.lookPitch, -0.35, 0.7); r.d.pose.lookYaw *= 0.4;
+  }
+
+  /* ---------- the Smudges: little balls of soot who love everything that is warm. No dragons, just small things that hop: round fires and lanterns, dozing, peeping, giggling; and off they are when somebody lands beside them. on: is there; lid: how far its eyes are shut (the shape makes of it what it can) ---------- */
+  const soot = Array.from({ length: 5 }, (v, i) => Object.assign(thing('smudge', [1.35, 1.1, 1.45, 0.95, 1.2][i], i), { on: false, st: 'sit', lid: 0, wink: i, left_: i * 2, by: null, spot: -1, t: 0, T: 0.4, h: 1, hops: 0, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, gx_: 0, gz_: 0, spin: 0, face: 0, wait: 0, pokes: 0, pokeT: -99, fast: false })), ROUND = [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, 3.1]; let sootSaid = -99, soot_ = 0;
+  /* with its eyes shut it is another shape: the same ball, and two lids with a line of lashes over its eyes */
+  V.kind('smudgenap', { code: 116, auto: true, name: 'Smudge', r: 0.6, top: 0.9, hues: V.kinds.smudge ? V.kinds.smudge.hues : [[1, 1, 1]], make(Y) { const K = V.kinds.smudge; if (!K) { Y.ball(0, 0.5, 0, 0.45, [0.03, 0.028, 0.03], M.WOOD); return; } K.make(Y); for (const s of [-1, 1]) { const x = s * 0.17, P = []; Y.ball(x, 0.60, 0.285, 0.200, [0.050, 0.040, 0.052], M.CLOTH, { n: 7, m: 5 }); for (let i = 0; i <= 6; i++) { const u = i / 3 - 1, a = u * 0.85 + s * 0.28, e = 0.34 - 0.52 * (1 - u * u), l = 0.212; P.push([x + Math.sin(a) * Math.cos(e) * l, 0.60 + Math.sin(e) * l, 0.285 + Math.cos(a) * Math.cos(e) * l]); } Y.rod(P, 3, 0.034, [1.0, 0.86, 0.62], M.PAINT); } } });
+  const eyes = s => { const k = s.lid > 0.55 ? 'smudgenap' : 'smudge'; if (s.k !== k) { s.k = k; s.K = V.kinds[k]; } };
+  function sootOff() { for (const s of soot) if (s.on) { s.on = false; hide(s); } }
+  /* a place beside something warm, where nobody of them sits yet */
+  function warmSeat(s, by) {
+    let best = by || null, bv = -1; if (!by) for (let i = 0; i < warms.length; i++) { const p = warms[i]; let v = (p.k === 'smudgelamp' ? 2.4 : p.k === 'fire' ? 1.8 : 0.8) * any(0.5, 1) + 0.8 * sst(35, 8, Math.hypot(p.x - see[0], p.z - see[2])); if (p.raft || p.y < SEA + 0.2) continue; if (p === s.by) v *= 0.4; let n = 0; for (const o of soot) if (o !== s && o.on && o.by === p) n++; v += n === 1 || n === 2 ? 0.5 : n > 3 ? -2 : 0; if (v > bv) { bv = v; best = p; } }
+    for (let i = 0; i < ROUND.length; i++) { const base = best ? best.yaw : any(0, TAU), a = base + ROUND[i], l = best ? best.r * (best.k === 'fire' ? 1 : 0.9) + 1.15 : any(1, 8), cx = best ? best.x : see[0], cz = best ? best.z : see[2], x = cx + Math.sin(a) * l, z = cz + Math.cos(a) * l; if (V.floor(x, z) < SEA + 0.15 || !clear(x, z, best, 0.6)) continue; let own = false; for (const o of soot) if (o !== s && o.on && Math.hypot(o.gx_ - x, o.gz_ - z) < 1.7) own = true; if (own) continue; s.by = best; s.gx_ = x; s.gz_ = z; return true; } return false;
+  }
+  const clear = (x, z, but, m) => { for (let i = 0; i < V.all.length; i++) { const p = V.all[i], K = p.K; if (p === but || K.flat || K.under || K.long || K.auto) continue; const dx = x - p.x, dz = z - p.z, d = p.r * 0.75 + m; if (dx * dx + dz * dz < d * d) return false; } return true; };
+  /* the next hop on the way to where it wants to be; round whatever stands there */
+  function hopOn(s) {
+    const dx = s.gx_ - s.x, dz = s.gz_ - s.z, l = Math.hypot(dx, dz); if (l < 0.15) return false; const far = Math.min(l, s.fast ? 2.9 : 2.0); let a = Math.atan2(dx, dz), x = 0, z = 0; for (let i = 0; i < 6; i++) { const b = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.65; x = s.x + Math.sin(b) * far; z = s.z + Math.cos(b) * far; if (s.hops > 14 || clear(x, z, s.by, 0.45)) { a = b; break; } }
+    s.hops++; leap(s, x, z, s.fast ? 0.27 : 0.40, s.fast ? 1.0 : 1.25); s.face = a; return true;
+  }
+  function leap(s, x, z, T, h) { s.st = 'hop'; s.t = 0; s.T = T; s.h = h * (0.6 + 0.3 * s.big); s.x0 = s.x; s.y0 = s.y; s.z0 = s.z; s.x1 = x; s.z1 = z; s.y1 = V.floor(x, z); }
+  function scare(x, z, d) { let n = 0; for (const s of soot) { if (!s.on || s.st === 'carry') continue; const dx = s.x - x, dz = s.z - z, l = Math.hypot(dx, dz) || 0.1; if (l > d) continue; const a = Math.atan2(dx, dz) + any(-0.5, 0.5), m = d + any(3, 6) - l; s.gx_ = s.x + Math.sin(a) * m; s.gz_ = s.z + Math.cos(a) * m; if (V.floor(s.gx_, s.gz_) < SEA + 0.15 || !V.inside(s.gx_, s.gz_, -4)) { s.gx_ = s.x + Math.cos(a) * m; s.gz_ = s.z - Math.sin(a) * m; } s.fast = true; s.hops = 0; s.wait = any(2.5, 4.5); s.lid = 0; if (s.st !== 'hop') hopOn(s); if (n++ === 0) sound('squeak', s.x, s.y, s.z, 0.7, 3); } }
+  function giggle(s) {
+    const T = SPK.time; s.pokes = T - s.pokeT < 6 ? s.pokes + 1 : 1; s.pokeT = T; if (s.st === 'carry') { B.tapped = T; sound('squeak', s.x, s.y, s.z, 0.7, 1); s.hop = 0.8; return; }
+    sound('squeak', s.x, s.y + 1, s.z, 0.9, (s.pokes + s.seed) % 4); sound('tickle', s.x, s.y + 1, s.z, 0.4, s.pokes % 6); burst('heart', s.x, s.y + s.K.top * s.size + 0.4, s.z, 0.6, 2); s.lid = 0; s.left_ = any(3, 6); s.spin = TAU; if (s.st !== 'hop') leap(s, s.x, s.z, 0.55, 2.1);
+    if (s.pokes % 3 === 0) { let n = 0; for (const o of soot) if (o !== s && o.on && o.st === 'sit') { o.left_ = 0.18 + 0.16 * n++; o.lid = 0; o.nap = false; o.jolly = true; } burst('smoke', s.x, s.y + 0.6, s.z, 0.45, 5); }   // (three times in a row: all of them, one after the other)
+    const sc = SPK.scene; if (!br.on && sc && !sc.on && T - sootSaid > 14 && T - lastSaid > 3 && !(sc.voice && sc.voice.speaking)) { sootSaid = lastSaid = T; sc.say('Smudge', SOOT[s.pokes % SOOT.length]); }
+  }
+  function stepSoot(dt) {
+    const K = V.kinds.smudge; if (!K) return; if ((soot_ -= dt) < 0) { soot_ = 1; const lives = !!V.lives && V.lives(1), n = lives ? clamp(3 + (warms.length > 1 ? 1 : 0) + (warms.length > 3 ? 1 : 0), 3, SPK.Q.grass < 0.3 ? 3 : 5) : 0; for (let i = 0; i < soot.length; i++) { const s = soot[i]; if (s.st === 'carry' && s.on) continue; if (i < n && !s.on) { s.K = K; if (warmSeat(s)) { s.on = true; s.st = 'sit'; s.x = s.gx_; s.z = s.gz_; s.y = V.floor(s.x, s.z); s.fast = false; s.wait = 0; s.size = 0.02; s.yaw = s.face = Math.atan2(eye[0] - s.x, eye[2] - s.z); } } else if (i >= n && s.on && !(s.grace > SPK.time)) { s.on = false; hide(s); burst('poof', s.x, s.y + 0.5, s.z, 0.4, 4); } } }
+    const S = SPK.fly.s, g = V.ghost; if (!V.building && S.mode !== 'film' && S.y - V.floor(S.x, S.z) < 5) scare(S.x, S.z, 5.5); if (g && Number.isFinite(g.x) && g.K) scare(g.x, g.z, (g.r || 1) + 0.5); const chat = SPK.scene.mouth ? SPK.scene.mouth('Smudge') : 0;
+    for (let i = 0; i < soot.length; i++) {
+      const s = soot[i]; if (!s.on) continue; show(s); s.t += dt; s.gy = V.floor(s.x, s.z); let grow = 1, tilt = 0; if (s.st === 'carry') { if ((s.wink -= dt) < 0) s.wink = any(1.6, 4); s.lid = s.wink < 0.14 ? 1 : 0; eyes(s); s.size = ease(s.size, s.big, 6, dt); continue; }
+      if (s.st === 'hop') { const u = clamp(s.t / s.T, 0, 1); s.x = lerp(s.x0, s.x1, u); s.z = lerp(s.z0, s.z1, u); s.y = lerp(s.y0, s.y1, u) + s.h * 4 * u * (1 - u); tilt = 0.25 * Math.cos(PI * u); if (u >= 1) { s.y = s.y1; s.hop = 0.75; s.st = 'sit'; s.t = 0; if (s.wait > 0 || Math.hypot(s.gx_ - s.x, s.gz_ - s.z) > 0.3) { if (!hopOn(s)) s.fast = false; } else { s.fast = false; s.hops = 0; } } }
+      else {
+        if (s.wait > 0) { s.nap = false; if ((s.wait -= dt) <= 0) { if (!warmSeat(s, s.by) && !warmSeat(s)) { s.gx_ = s.x; s.gz_ = s.z; } s.fast = false; s.hops = 0; hopOn(s); } s.face = Math.atan2(eye[0] - s.x, eye[2] - s.z); }   // (peeping from over there, whether the way is free again)
+        else if ((s.left_ -= dt) < 0) { const q = any(0, 1), day = 1 - V.dusk; s.left_ = any(2.5, 7); if (s.nap && q < 0.7 && !s.jolly) { bit('zed', s.x, s.y + s.K.top * s.size, s.z, 0.45); } else { s.nap = false; if (s.by && V.by.get(s.by.id) !== s.by) { s.by = null; if (warmSeat(s)) hopOn(s); } else if (s.jolly || q < 0.42) { leap(s, s.x, s.z, 0.42, s.jolly ? 1.9 : 1.1); if (s.jolly) { s.spin = TAU; sound('squeak', s.x, s.y, s.z, 0.45, i % 4); } s.jolly = false; } else if (q < 0.60) { if (warmSeat(s, s.by)) hopOn(s); } else if (q < 0.68 && warms.length > 1) { if (warmSeat(s)) hopOn(s); } else if (q < 0.84) s.nap = true; else s.face = any(0, 1) < 0.82 || !s.by ? Math.atan2(eye[0] - s.x, eye[2] - s.z) + any(-0.4, 0.4) : Math.atan2(s.by.x - s.x, s.by.z - s.z); } }
+        s.y = ease(s.y, s.gy, 14, dt); if (chat > 0.2) { s.nap = false; tilt = 0.12 * Math.sin(SPK.time * 9 + i); } if (s.nap) { grow = 1 + 0.045 * Math.sin(SPK.time * 1.7 + i); tilt = -0.10; }
+      }
+      if ((s.wink -= dt) < 0) s.wink = s.nap ? any(4, 8) : any(1.6, 5); const shut = s.nap ? (s.wink < 0.5 ? 0.45 : 1) : s.wink < 0.15 ? 1 : 0; s.lid = ease(s.lid, shut, s.nap ? 7 : 30, dt); s.act = s.nap ? 0 : s.st === 'hop' ? 1 : ease(s.act, 0, 3, dt);   // (asleep, now and then one eye opens a little)
+      eyes(s); s.spin = Math.max(0, s.spin - dt * 11); s.yaw += turnTo(s.yaw, s.face) * (1 - Math.exp(-9 * dt)) + (s.spin > 0 ? dt * 11 : 0); s.tz = ease(s.tz, tilt, 14, dt); s.size = ease(s.size, s.big * grow, 7, dt);
+    }
+  }
+
+  /* ---------- somebody comes with a parcel: life.bring(n, x, z). br: how far it has got; B: what the others may know (life.bringer: where the parcel lies just now) ---------- */
+  const B = { n: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, landed: false, tapped: -99, size: 1 }, br = { on: false, st: '', how: '', t: 0, r: null, m: null, X: 0, Y: 0, Z: 0, first: false, x0: 0, y0: 0, z0: 0, cx: 0, cy: 0, cz: 0, T: 3, puff: 0 }, cloud = thing('starcloud', 1, 0), BACK = { p: [0, 0, 0], f: [0, 0, 0], u: [0, 0, 0] }, mine_ = r => br.on && (r === br.r || r === br.m) && br.st !== 'wait'; let cloudOut = 0; life.bringer = null;
+  /* off with somebody, so that there is room: up and out in two seconds, and never close past the eye */
+  function quick(r) { away(r); r.T = 1.9; const ax = r.x - eye[0], az = r.z - eye[2], e = Math.cos(SPK.yaw || 0) * ax - Math.sin(SPK.yaw || 0) * az < 0 ? -1 : 1, dx = ax - e * az * 0.8, dz = az + e * ax * 0.8, l = Math.hypot(dx, dz) || 1; r.x1 = r.x + dx / l * 46; r.z1 = r.z + dz / l * 46; r.y1 = r.y + 34; r.cx = lerp(r.x, r.x1, 0.2); r.cz = lerp(r.z, r.z1, 0.2); r.cy = r.y + 14; }
+  /* the way in: from just outside the picture, and in the picture all the way from there (up: how high above the ground it begins) */
+  const WAYS = [-0.25, 0.3, 0.9]; function wayIn(x, y, z, up, low) {
+    const s = Math.sin(SPK.yaw || 0), c = Math.cos(SPK.yaw || 0); let best = -99; for (let i = 0; i < 6; i++) { const e = i % 2 ? 1 : -1, k = WAYS[i >> 1]; let dx = c * e - s * k, dz = -s * e - c * k; const l = Math.hypot(dx, dz); dx /= l; dz /= l; let d = 12; for (; d < 58; d += 2) { const X = x + dx * d, Z = z + dz * d; if (!V.seen(X, (low ? V.floor(X, Z) : y) + up, Z, low ? 1.5 : 4)) break; }
+      const X = x + dx * d, Z = z + dz * d, Y = (low ? V.floor(X, Z) : y) + up, a = x + dx * d * 0.36, b = z + dz * d * 0.36, m = low ? y : y + 5 + up * 0.55; let v = any(0, 0.4) - d * 0.02; for (let j = 2; j < 9; j++) { const u = j / 9, w = 1 - u, px = w * w * X + 2 * w * u * a + u * u * x, pz = w * w * Z + 2 * w * u * b + u * u * z, py = low ? V.floor(px, pz) + 1 : w * w * Y + 2 * w * u * m + u * u * y; if (V.seen(px, py, pz, -1)) v += 1; const h = high(px, pz); if (h && py < h + 1) v -= 0.6; if (low && V.floor(px, pz) < SEA + 0.1) v -= 0.5; }
+      if (v > best) { best = v; br.x0 = X; br.y0 = Y; br.z0 = Z; br.cx = a; br.cy = m; br.cz = b; br.T = clamp(1.5 + d / 21, 2.3, 3.4); } }
+  }
+  function flyIn(r, x, z, dx, dz) { r.x = br.x0 + dx; r.y = br.y0; r.z = br.z0 + dz; r.yaw = Math.atan2(r.x - br.cx, r.z - br.cz); r.fold = 0; r.sit = 0; r.pitch = r.roll = r.up = r.look = 0; make(r); r.pop = 1; r.news = false; r.place = r.piece = r.then = null; r.act = ''; r.st = 'air'; r.kind = 'bring'; r.t = dx ? -0.35 : 0; r.x0 = r.x; r.y0 = r.y; r.z0 = r.z; r.cx = br.cx + dx * 0.6; r.cy = br.cy; r.cz = br.cz + dz * 0.6; r.x1 = x; r.z1 = z; r.y1 = V.floor(x, z); r.yaw1 = Math.atan2(x - eye[0], z - eye[2]); r.T = br.T; }
+  life.bring = function (n, x, z) {
+    life.stopBring(); if (!Number.isFinite(x) || !Number.isFinite(z)) { x = see[0] || V.C[0]; z = see[2] || V.C[1]; } br.on = true; br.st = 'wait'; br.t = 0; br.first = true; br.puff = 0; br.X = x; br.Z = z; br.Y = V.floor(x, z); br.how = n === 1 && V.kinds.smudge ? 'soot' : CARRY[n] ? 'fly' : 'cloud'; br.r = br.how === 'fly' ? named(CARRY[n][0]) : null; br.m = br.how === 'fly' && CARRY[n][1] ? named(CARRY[n][1]) : null;
+    B.n = n; B.landed = false; B.tapped = -99; B.x = x; B.z = z; B.y = br.Y + 400; B.yaw = B.pitch = 0; B.size = br.r && br.r.baby ? 0.62 : 1; life.bringer = B; return B;
+  };
+  /* the parcel is unpacked: from now on it lives here as all the others */
+  life.settle = function () {
+    if (!br.on) return; const soon = SPK.time + 6; br.on = false; life.bringer = null; for (const r of [br.r, br.m]) if (r) { if (r.ch) { r.lives = r.called = true; r.grace = soon; if (!r.home) r.home = homeFor(r); } r.stay = 0; r.rest = 0; if (r.d) { r.left = 2.5; r.glee = 2; if (r.st === 'air') r.kind = 'come'; if (r === br.r) burst('heart', r.x, r.y + 3.6 * r.size + 0.5, r.z, 0.9, 6); } }
+    if (br.how === 'soot') { let n = 0; for (const s of soot) if (s.st === 'carry') { s.grace = soon; s.st = 'sit'; s.wait = 0; s.jolly = true; s.left_ = 0.1 + 0.2 * n++; s.by = null; s.gx_ = s.x; s.gz_ = s.z; } } if (br.how === 'cloud') cloudOut = 0.9; br.r = br.m = null; comeAt = 2; lastSaid = SPK.time;
+  };
+  life.stopBring = function () {
+    if (!br.on) return; br.on = false; life.bringer = null; for (const r of [br.r, br.m]) if (r && r.d && (br.st !== 'wait' || r.st === 'air')) { if (!awake) drop(r); else if (!r.lives) away(r); else if (r.st === 'air') r.kind = 'come'; else stand(r, 1); }
+    for (const s of soot) if (s.st === 'carry') { s.st = 'sit'; s.by = null; s.wait = 0.01; s.gx_ = s.x; s.gz_ = s.z; if (!(V.lives && V.lives(1))) { s.on = false; hide(s); burst('poof', s.x, s.y + 0.5, s.z, 0.4, 4); } } if (br.how === 'cloud') cloudOut = br.st === 'wait' ? 0 : 0.9; br.r = br.m = null;
+  };
+  life.cheer = function () { let n = 0; for (const r of R) if (r.d && r.st !== 'away' && !mine_(r)) { if (r.act === 'sleep' && r.st === 'use') startle(r, 'cheer'); if (r.st === 'walk') stand(r, 3); r.trick = ''; r.wave = 0; r.glee = 2.5; r.left = Math.max(r.left, 2.6); burst('heart', r.x, r.y + 4 * r.size + 0.5, r.z, 0.7, 3); n++; } for (const s of soot) if (s.on && s.st === 'sit') { s.nap = false; s.jolly = true; s.left_ = 0.15 * n++; } if (n) sound('cheer', see[0], see[1] + 2, see[2], 0.6, 0); };
+  function stepBring(dt) {
+    if (cloudOut > 0 && !(br.on && br.how === 'cloud')) { if (cloudOut === 0.9) { burst('star', cloud.x, cloud.y + 0.8, cloud.z, 1.3, 16); burst('poof', cloud.x, cloud.y + 0.6, cloud.z, 0.8, 7); } cloudOut -= dt; cloud.y += dt * 3; cloud.size = Math.max(0.01, sst(0, 0.9, cloudOut)); if (cloudOut <= 0) hide(cloud); } if (!br.on) return; br.t += dt;
+    if (br.first) {   // (whoever is in the way makes room, before anybody comes)
+      br.first = false; hush(true); const lead = br.r || named('Crumb'); if (br.how !== 'cloud' && (V.land(br.X, br.Z) < SEA + 0.3 || !clear(br.X, br.Z, null, br.how === 'soot' ? 1.8 : 1 + lead.size * 1.5)) && (openAt(br.X, br.Z, 1.8 + lead.size * 1.5))) { br.X = spot[0]; br.Z = spot[1]; } br.Y = V.floor(br.X, br.Z); B.x = br.X; B.z = br.Z; for (const r of R) if (r.d && r !== br.r && r !== br.m && (r.st === 'stand' || r.st === 'use' || r.st === 'walk') && (Math.hypot(r.x - br.X, r.z - br.Z) < 7 || (V.home && V.home.scene && Math.hypot(r.x - V.home.scene.x - Math.sin(SPK.yaw) * 4, r.z - V.home.scene.z - Math.cos(SPK.yaw) * 4) < 7))) aside(r, br.X, br.Z); scare(br.X, br.Z, 5);
+    }
+    if (br.st === 'wait') {
+      if (br.how === 'fly') {
+        let gone = true; for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.d && (r === br.r || r === br.m)) { if (!V.seen(r.x, r.y + 1.5, r.z, 6)) drop(r); else { if (r.st !== 'away' && (r === br.r || r.lives)) { if (r === br.r) quick(r); else br.m = null; } if (r === br.r) gone = false; } } }
+        if (gone && mineIn() >= room()) { let old = null, off = null; for (let i = 0; i < R.length && !off; i++) { const r = R[i]; if (!r.d) continue; if (!V.seen(r.x, r.y + 1.5, r.z, 6)) off = r; else if (r.st === 'away') { r.T = Math.min(r.T, r.t + 1.2); old = r; } else if (!old || (old.st !== 'away' && r.stay > old.stay)) old = r; } if (off) drop(off); else if (old && old.st !== 'away') quick(old); if (mineIn() >= room()) gone = false; }
+        if (!gone && br.t > 2.4) { if (room() > 0) for (const r of R) if (r.d && r.st === 'away') { drop(r); gone = br.r.d === null && mineIn() < room(); if (gone) break; } if (!gone) { br.how = 'cloud'; br.r = br.m = null; } }   // (no room at all, because the picture is full of others: then the parcel comes by itself)
+        if (gone) { const r = br.r; wayIn(br.X, br.Y, br.Z, 15, false); br.st = 'fly'; br.t = 0; flyIn(r, br.X, br.Z, 0, 0); sound('hey', br.cx, br.cy, br.cz, 0.5, r.n); if (br.m) { const s = Math.sin(SPK.yaw || 0), c = Math.cos(SPK.yaw || 0), e = (br.x0 - br.X) * c - (br.z0 - br.Z) * s > 0 ? 1 : -1, l = 3 + 2.6 * (r.size + br.m.size), x = br.X + c * e * l - s * 1.5, z = br.Z - s * e * l - c * 1.5; if (mineIn() < room() && !br.m.d && V.land(x, z) > SEA + 0.3 && clear(x, z, null, 1.6 * br.m.size)) flyIn(br.m, x, z, c * e * 7, -s * e * 7); else br.m = null; } }
+        if (br.how === 'fly') return;
+      }
+      br.st = 'fly'; br.t = 0; if (br.how === 'soot') { wayIn(br.X, br.Y, br.Z, 0.5, true); br.T = clamp(br.T * 1.05, 2.4, 3.4); for (let i = 0; i < 3; i++) { const s = soot[i]; s.K = V.kinds.smudge; s.on = true; s.st = 'carry'; s.size = s.big; s.lid = 0; s.nap = false; s.spin = 0; s.tz = 0; s.hop = 0; } sound('squeak', br.X, br.Y, br.Z, 0.9, 2); } else { br.T = 3.4; cloudOut = 0; cloud.size = 1; sound('star', br.X, br.Y + 12, br.Z, 0.7, 0); }
+    }
+    if (br.how === 'cloud') {
+      const u = clamp(br.t / br.T, 0, 1), k = 1 - u, s = Math.sin(SPK.yaw || 0), c = Math.cos(SPK.yaw || 0), a = (9 * k + 2.6 * Math.sin(u * PI * 3)) * sst(1, 0.75, u); show(cloud); cloud.x = br.X + c * a; cloud.z = br.Z - s * a; cloud.y = br.Y + 0.55 + 21 * k * k * (1.4 - 0.4 * k) + 0.14 * Math.sin(SPK.time * 2.1); cloud.yaw = Math.atan2(eye[0] - cloud.x, eye[2] - cloud.z); cloud.tx = ease(cloud.tx, -0.10 * Math.cos(u * PI * 3) * sst(1, 0.8, u), 6, dt); cloud.gy = br.Y; if ((br.puff -= dt) < 0) { br.puff = br.st === 'fly' ? 0.13 : 1.1; burst('star', cloud.x + any(-1.3, 1.3), cloud.y + 0.2, cloud.z + any(-1.3, 1.3), 0.7, br.st === 'fly' ? 3 : 2); }
+      if (u >= 1 && br.st === 'fly') { br.st = 'here'; burst('star', br.X, br.Y + 1.5, br.Z, 1.2, 14); sound('chime', br.X, br.Y + 1, br.Z, 0.5, 0); } B.x = cloud.x; B.y = cloud.y + 1.28; B.z = cloud.z; B.yaw = cloud.yaw; B.pitch = 0; B.landed = br.st === 'here';
+    } else if (br.how === 'soot') {   // (three of them in step, each a little late, with the parcel on their heads)
+      if (br.st === 'fly' && br.t < br.T * 0.4 && !V.seen(B.x, B.y + 1, B.z, 1)) br.t += dt * 1.4; const u = clamp(br.t / br.T, 0, 1), e = 1 - Math.pow(1 - u, 1.35), a = 1 - e, x = a * a * br.x0 + 2 * a * e * br.cx + e * e * br.X, z = a * a * br.z0 + 2 * a * e * br.cz + e * e * br.Z, n = 7, face = Math.atan2(eye[0] - x, eye[2] - z), go_ = Math.atan2(br.X - br.x0, br.Z - br.z0), to = u < 0.8 ? go_ + turnTo(go_, face) * 0.35 : face; let top = 0; if (br.st === 'fly' && u >= 1) { br.st = 'here'; br.t = 0; burst('dust', br.X, br.Y + 0.1, br.Z, 0.6, 8); sound('squeak', br.X, br.Y, br.Z, 0.9, 1); }
+      for (let i = 0; i < 3; i++) { const s = soot[i], q = to + i / 3 * TAU + PI / 3, h = br.st === 'fly' ? Math.abs(Math.sin(PI * (e * n - i * 0.07))) * 2.0 * sst(0, 0.05, u) * sst(1.02, 0.86, u) : 0.10 * Math.abs(Math.sin(SPK.time * 3 + i * 0.4)), f = V.floor(x, z), b = high(x, z), l = 1.0; s.yaw += turnTo(s.yaw, to) * (1 - Math.exp(-10 * dt)); s.x = x + Math.sin(q) * l; s.z = z + Math.cos(q) * l; s.face = s.yaw; const y = Math.max(V.floor(s.x, s.z), br.st === 'fly' && b > f + 0.8 && b < f + 9 && u < 0.85 ? b * 0.9 + f * 0.1 : -99); s.fl = br.t < 0.05 ? y : ease(s.fl === undefined ? y : s.fl, y, 9, dt); s.y = s.fl + h; if (h < 0.12 && br.st === 'fly' && !(s.hop > 0.2)) s.hop = 0.7; top += s.y + s.K.top * s.size * 0.9; }
+      B.x = x; B.y = top / 3; B.z = z; B.yaw = soot[0].yaw; B.pitch = br.st === 'fly' ? 0.10 * Math.sin(br.t * 9) : 0; B.landed = br.st === 'here';
+    }
+  }
+  /* open grass near (x, z), as near as can be: spot[0], spot[1] */
+  function openAt(x, z, m) { for (let d = 1.5; d < 16; d += 1.5) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + d, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; if (V.inside(X, Z, 1) && V.land(X, Z) > SEA + 0.3 && clear(X, Z, null, m)) { spot[0] = X; spot[1] = Z; return true; } } return false; }
+  /* where the parcel lies, once the friend has moved. A little one carries it further back, so that one sees who is coming; size: it looks better there when it is small and grows as it hops down. (Its dragon is gone, because the story has tidied up: then it comes once more) */
+  function carry(dt) { const r = br.r; if (!br.on || br.how !== 'fly' || br.st === 'wait') return; if (!r.d) { br.st = 'wait'; br.t = 0; B.landed = false; B.y = br.Y + 400; return; } const q = SPK.dragon.spot(r.d, 'back', BACK); const k = r.baby ? 0.62 : 0; B.x = q.p[0] + Math.sin(r.yaw) * k; B.y = q.p[1] + 0.05; B.z = q.p[2] + Math.cos(r.yaw) * k; B.yaw = r.yaw + PI; B.pitch = Math.asin(clamp(q.f[1], -1, 1)); B.landed = br.st === 'here'; if (br.st === 'fly' && (br.puff -= dt) < 0) { br.puff = 0.12; burst('star', B.x, B.y + 0.6, B.z, 0.55, 2); } }
 
   /* over the big meadow the houses there want their own dragons, and only five fit into the picture: ours go in as soon as that is nearer and nobody sees it */
   function elsewhere(far) { const L = SPK.life, S = L && L.seats && L.seats.length && !V.building && (L.village > 0.85 || (L.friends && L.friends.length)); if (!S) return false; const d = Math.hypot(eye[0] - 30, eye[2] + 16); if (!awake) return d < far + 10; if (d > far - 10) return false; if (far > 125) return true; for (const r of R) if (r.d && V.seen(r.x, r.y + 2, r.z, 6)) return false; return true; }
   V.steps.push(dt => {
     if (!(dt > 0)) return; const st = stateOf(); if (st === 'menu' || st === 'card') return; const now = life.clock_ ? life.clock_() : 0; dt = Math.min(dt, 0.1); const c = SPK.cam; eye[0] = c[0]; eye[1] = c[1]; eye[2] = c[2]; const far = Math.hypot(c[0] - V.C[0], c[2] - V.C[1]);
     /* only while flying or building, and only near. (When the story begins it tidies its own list of dragons, so everything of ours goes too) */
-    if (st !== 'fly' || !V.here() || !V.ready_() || far > (awake ? 185 : 170) || elsewhere(far) || !(V.all.length || V.building)) { sleep(); return; } if (!awake) wake();
+    if (st !== 'fly' || !V.here() || !V.ready_() || far > (awake ? 185 : 170) || elsewhere(far) || !(V.all.length || V.building || br.on)) { sleep(); return; } if (!awake) wake();
     { const f = clamp(c[1] - SEA, 6, 45), h = Math.cos(SPK.pitch || 0), d = clamp(f / Math.max(0.25, Math.tan(Math.max(0.2, -(SPK.pitch || 0)))), 8, 45); see[0] = c[0] - Math.sin(SPK.yaw) * d * (h ? 1 : 1); see[2] = c[2] - Math.cos(SPK.yaw) * d; const x = see[0] - V.C[0], z = see[2] - V.C[1], l = Math.hypot(x, z); if (l > V.R - 5) { see[0] = V.C[0] + x / l * (V.R - 5); see[2] = V.C[1] + z / l * (V.R - 5); } see[1] = V.floor(see[0], see[2]); }
     if (V.building) hush(true); else if (!quiet || SPK.life.quiet < 0.55) { if (far < 80) { let shown = false; const G = SPK.life.guests || SECRET; for (let i = 0; i < G.length; i++) { const q = G[i].d.pose; if (V.seen(q.x, q.y + 2, q.z, 6)) shown = true; } if (!shown) hush(true); } } else if (far > 100) hush(false);
-    if (dirty) { survey(); if (fresh === 6) { let r; for (let i = 0; i < 9 && (r = newcomer()); i++) { r.lives = true; r.home = r.next || null; r.news = false; r.rest = i; } } }
+    if ((askAt -= dt) < 0 || dirty) { askAt = 0.5; calls(fresh === 6); } if (dirty) { survey(); if (fresh === 6) { let r; for (let i = 0; i < 9 && (r = newcomer()); i++) { r.lives = r.built = true; r.home = r.next || null; r.news = false; r.rest = i; } } }
     for (let i = 0; i < R.length; i++) { const r = R[i]; if (r.d && !SPK.herd.includes(r.d)) { drop(r); r.rest = 0; fresh = 5; makeAt = 0; } }   // (the story has sent everybody away, as it does when a flight begins: then they are simply there again)
     { const g = V.state().g; if (g !== gifts) { if (gifts >= 0 && V.building) hushT = SPK.time + 4; gifts = g; } if (V.picked !== held) { held = V.picked; if (held && held.k === 'bell' && !V.lifted && V.building) { toll(held); dinner(held, null); } } }   // (while a present is being unwrapped nobody talks into it; and a tap on the bell rings it)
-    tuneT -= dt; if (life.after && (life.after.t -= dt) <= 0) { const o = life.after; life.after = null; say(o.r, o.l, 2, true); } while (events.length) hear(events.shift()); cheerAt -= dt; wakeT += dt;
-    moving(dt); turns(dt); for (let i = 0; i < R.length; i++) if (R[i].d) live(R[i], dt); const S = SPK.fly.s; if (S.mode !== 'film' && S.mode !== 'stand') nearBy(S.x, S.y, S.z, true); stepActing(dt); stepBits(dt); stepAir(dt); stepLights(dt);
-    if (!nightSaid && V.dusk > 0.5) { for (const r of R) if (!nightSaid && r.d && r.st === 'use') nightSaid = say(r, NIGHT); }
+    tuneT -= dt; if (br.on) life.after = null; if (life.after && (life.after.t -= dt) <= 0) { const o = life.after; life.after = null; say(o.r, o.l, 2, true); } while (events.length) hear(events.shift()); cheerAt -= dt; wakeT += dt;
+    moving(dt); stepBring(dt); turns(dt); for (let i = 0; i < R.length; i++) if (R[i].d) live(R[i], dt); carry(dt); supper(dt); stepSoot(dt); stepSock(dt); const S = SPK.fly.s; if (S.mode !== 'film' && S.mode !== 'stand') nearBy(S.x, S.y, S.z, true); stepActing(dt); stepBits(dt); stepAir(dt); stepLights(dt);
+    if (!nightSaid && V.dusk > 0.5 && !tabled) { for (const r of R) if (!nightSaid && r.d && r.st === 'use') nightSaid = say(r, NIGHT); }
     if (life.clock_) life.stat.ms = life.clock_() - now;
   });
-  Object.assign(life, { places: () => places, solids: () => solids, lamps: () => slots, choose, drop, press, poke, R, SAY, sitOn });
+  Object.assign(life, { sound, burst, bit, at: at_, places: () => places, solids: () => solids, lamps: () => slots, choose, drop, press, poke, R, SAY, sitOn });
 })();
 /* ===== the village on two iPads. Both build in the village of the one who opened the room. The guest's own village stays remembered as it is, and is there again afterwards.
    Every piece has a version (n, w), so a message may come late, twice or in the wrong order; and every three seconds both compare a short sum of the whole and mend what is missing.
@@ -1877,13 +2386,14 @@
   const isId = v => typeof v === 'string' && /^[a-z][0-9a-z]{1,9}$/.test(v), isW = v => typeof v === 'string' && /^[0a-z]$/.test(v), isN = v => Number.isInteger(v) && v > 0 && v < top + 1e6 && v < 9e8;
   const hear = (q, quiet) => {
     if (!isId(q.id) || !isN(q.n) || !isW(q.w)) return false; if (q.n > top) top = q.n;
-    if (host && !q.gone && V.all.length >= V.MAX && !V.by.has(q.id) && V.clean(q)) {   // (both have put down the last piece at the same moment: the one who opened the room says that this one is too many)
+    if (host && !q.gone && V.all.length >= V.MAX && !V.by.has(q.id) && V.clean(q) && V.full(q.k)) {   // (both have put down the last piece at the same moment: the one who opened the room says that this one is too many)
       const g = V.gone.get(q.id); if (g && (q.n < g.n || (q.n === g.n && q.w <= g.w))) { fresh.add(q.id); return false; } const n = q.n + 1; V.tick(n); if (n > top) top = n; V.gone.set(q.id, { n, w: V.me }); fresh.add(q.id); return false; }
     const news = V.take(q, quiet); if (news && quiet) { const p = V.by.get(q.id); if (p) p.born = SPK.time; } return news;
   };
   V.news = function (m) {
     look(); if (!mate || !m || typeof m !== 'object') return; const q = m.q;
     if (q === 'hi') { if (!host) return; const first = !there; there = true; if (first || clock - allAt > 1.5) { everything(); sumAt = Math.min(sumAt, 0.5); } if (SPK.place !== 'bay') flush(); return; }
+    if (V.home && (q === 'a' || q === 'w' || q === 't' || q === 'o')) { V.home.news(m); return; }   // (the friend with the parcel: 8home.js)
     if (!number(m.e, 1, 9e15)) return; if (host) there = true; else if (!V.guest || m.e > e) adopt(m.e); if (m.e !== e) return; asks = 0;
     if (q === 'p' || q === 'g') {
       if (!Array.isArray(m.l)) return; const l = m.l.slice(0, 100); let news = false, quiet = filling > 0 && !!m.b; many(() => { for (const x of l) { if (!x || typeof x !== 'object') continue; if (hear(q === 'p' ? { id: x.id, k: x.k, x: x.x, z: x.z, a: x.a, c: x.c, s: x.s, l: x.l, n: x.n, w: x.w } : { id: x[0], n: x[1], w: x[2], gone: 1 }, quiet)) news = true; } });
@@ -1897,7 +2407,7 @@
     if (m.h === sum() && m.n === V.all.length) { differs = soft = 0; wait = 6; return; } if (m.a && clock - allAt > 4) { everything(); return; } if (m.b || clock - changed < 2) { if (++soft < 7) return; } else if (++differs < 2) return;
     if (clock - allAt < wait) return; differs = soft = 0; wait = Math.min(wait * 2, 60); everything(); tellSum(1);
   }
-  const tellSum = a => V.out({ q: 'k', e, n: V.all.length, h: sum(), b: fresh.size || bulk.size || clock - changed < 2 ? 1 : 0, a: a || 0, o: host ? hourNow() : undefined, f: host && ours() ? 1 : undefined });
+  const tellSum = a => { if (host && V.home) V.out({ q: 'o', o: V.home.bits() }); V.out({ q: 'k', e, n: V.all.length, h: sum(), b: fresh.size || bulk.size || clock - changed < 2 ? 1 : 0, a: a || 0, o: host ? hourNow() : undefined, f: host && ours() ? 1 : undefined }); };
 
   /* ---------- what the friend carries: comes eight times a second, and glides from place to place ---------- */
   const hand = { k: null, x: 0, z: 0, a: 0, c: 0, s: 2, l: 0, age: 0 }, show = { k: '', x: 0, z: 0, a: 0, c: 0, s: 2, l: 0, lift: 0, seed: 0, act: 0, amp: 0, hop: 0, born: -9, dirty: true, theirs: true }; let carried = false, carryAt = 0;
@@ -1935,6 +2445,7 @@
   const free = o => { const s = V.state().s; if (home && home.e === o.e && kept()) return home.i; const at = V.state().at; if (!s[at].length) return at; return s.findIndex(q => !q.length); };
   function take(i) { const o = view; if (!o) return; if (!V.guest) V.save(); const s = V.state(); i = clamp(i | 0, 0, 2); s.s[i] = o.row.slice(); home = { e: o.e, i, row: JSON.stringify(o.row) }; if (!V.guest && s.at === i) V.load(); else try { SPK.book.save(); } catch (err) { /* not remembered, then */ } return i; }
   V.takeHome = function () { if (typeof document === 'undefined') return; if (!V.guest) { if (offer) { const o = offer; offer = null; ask(o); } return; } const row = V.write(); if (row.length) ask({ row, e }); };
+  V.asking = () => !!offer || !!view;   // (a parcel waits until this question is answered)
   V.homeOffer = () => offer;   // (for the tests)
   V.homeTake = (o, i) => { view = o; const f = i === undefined ? free(o) : i; const r = f < 0 ? -1 : take(f); view = null; return r; };
 
@@ -1969,7 +2480,7 @@
      The button is there too while visiting, at the place of the shelf, which a guest does not have */
   V.homeButton = function () { if (!button && typeof document !== 'undefined') { dom(); button = document.createElement('button'); button.id = 'homebtn'; button.hidden = true; button.setAttribute('aria-label', 'Take our village home'); button.innerHTML = YES; button.addEventListener('click', () => { tap(); V.takeHome(); }); document.body.appendChild(button); } return button; };
   function card(dt) {
-    if (offerIn > 0) offerIn -= dt; if (typeof document === 'undefined') return; if (closeIn > 0 && (closeIn -= dt) <= 0) shut(); const s = state(), stay = s === 'title' || (flying() && !(SPK.scene && SPK.scene.on)), H = V.hands, calm = s === 'title' || (V.building && !V.ghost && !(H && H.fingers && H.fingers.size));
+    if (offerIn > 0) offerIn -= dt; if (typeof document === 'undefined') return; if (closeIn > 0 && (closeIn -= dt) <= 0) shut(); const s = state(), stay = s === 'title' || (flying() && !(SPK.scene && SPK.scene.on)), H = V.hands, calm = s === 'title' || (V.building && !V.ghost && !(V.home && V.home.busy()) && !(H && H.fingers && H.fingers.size));
     if (offer && !view && stay && calm && offerIn <= 0) { const o = offer; offer = null; ask(o); } if (view && !stay) { if (!V.guest && !closeIn) offer = view; shut(); }
     const want = !view && s === 'fly' && ((V.guest && !!V.building) || (!!offer && offerIn <= 0 && stay && !V.building)); if (want && !button) V.homeButton(); if (button && button.hidden === want) button.hidden = !want;
   }
@@ -1991,7 +2502,14 @@
   }, 'step');
   /* free flight, and building itself. In the story the meadow is as it always was */
   V.here = () => { const w = SPK.story.which, s = T().state; return SPK.place === 'bay' && (w === 0 || w === V.N) && s !== 'check' && s !== 'load'; };
-  const X = { id: 'build', name: 'Build a village', line: 'Build a village for the dragons', n: V.N, badge: () => { let n = 0; try { n = V.guest ? 0 : V.all.length; } catch (e) { /* none */ } return n ? String(n) : ''; }, get art() { return V.art ? V.art() : ''; },
+  /* where your dragon stands behind the open book: before the houses, on open grass, nothing between it and the camera (which looks north), as much as possible behind it. null: there is nothing yet, or two play */
+  V.door = () => {
+    if (SPK.two && SPK.two.on) return null; const q = V.state(), l = loaded ? V.all : V.read(q.s[q.at]), fly = SPK.fly, free = (x, z) => fly.floor(x, z) < Math.max(V.land(x, z), V.SEA) + 0.5; let best = 0, at = null;
+    for (let x = V.C[0] - 24; x <= V.C[0] + 24; x += 3) for (let z = V.C[1] - 20; z <= V.C[1] + 46; z += 2) { if (V.land(x, z) < V.SEA + 0.7 || !free(x, z) || !free(x, z + 8) || !free(x, z + 14) || !free(x - 4, z + 13) || !free(x + 4, z + 13) || !free(x, z + 20)) continue;
+      let n = 0; for (const p of l) { const r = V.kinds[p.k].r * V.SIZES[p.s], dx = Math.abs(p.x - x), d = z - p.z; if (d < r + 5 && d > -18 - r && dx < r + (d > -r - 4 ? 6.5 : 4.5)) { n = 0; break; } if (d > 0 && dx < 6 + d * 0.6) n += (r + 1) / (12 + d) * (dx < d * 0.35 ? 1 : 0.3); } if (n > best) { best = n; at = [x, z]; } }
+    return at;
+  };
+  const X = { id: 'build', name: 'Build a village', line: 'Build a village for the dragons', n: V.N, badge: () => { let n = 0, w = 0; try { w = V.home.waiting().length; n = V.guest ? 0 : V.all.length; } catch (e) { /* none */ } return w ? '\u{1F381}' : n ? String(n) : ''; }, get art() { return V.art ? V.art() : ''; },
     step, ready: safe(dt => { if (V.here()) V.ready(dt); else V.asleep(); }, 'ready'), draw: safe(wet => { if (V.here()) V.draw(wet); }, 'draw', tidy), cast: safe(() => { if (V.here()) V.draw(false); }, 'cast', tidy), clear: safe(wet => { if (V.here()) V.clearDraw(wet); }, 'clear', tidy), news: safe(m => { if (V.news) V.news(m); }, 'news') };
   (SPK.extras || (SPK.extras = [])).push(X);
 })();

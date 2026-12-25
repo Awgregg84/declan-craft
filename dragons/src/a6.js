@@ -405,6 +405,6 @@
     cave.clear = function () { if (!A.on) { clear.call(cave); if (main && fresh()) { O = NIL; begin(); gl.enable(gl.BLEND); gl.depthMask(false); const c = SPK.cam; for (const q of [gl.ONE_MINUS_SRC_ALPHA, gl.ONE]) { gl.blendFunc(gl.SRC_ALPHA, q); put('stone', 9, c[0], c[1] - 900, c[2], 0.0001); } gl.depthMask(true); gl.disable(gl.BLEND); end(); } if (main && RING.k > 0.02) { begin(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); ring(); gl.depthMask(true); gl.disable(gl.BLEND); end(); RING.k = 0; } return; } if (!W.clear) return; O = ORG(A.i); begin(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); W.clear(); gl.depthMask(true); gl.disable(gl.BLEND); end(); };
   }
   for (const n of NAMES) steps.push(() => WORLD[n].build()); steps.push(hook);
-  if (SPK.acts) SPK.acts.about[6] = { feat: ['mirror', 'Not one bonk in the glass'], brave: ['heart', 'Never miss a beat'] };
+  if (SPK.acts) SPK.acts.about[6] = { at: [0, 3], feat: ['mirror', 'Not one bonk in the glass'], brave: ['heart', 'Never miss a beat'] };
   A.prepare = steps.map(f => () => { if (!there() || M.failed) return; if (!f.ran) { f.ran = true; f(); } }); A.world = WORLD; if (SPK.chapters[6] && SPK.chapters[6].prepare) SPK.chapters[6].prepare.push(...A.prepare);
 })();
