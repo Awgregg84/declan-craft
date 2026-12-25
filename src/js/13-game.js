@@ -242,6 +242,7 @@ const game = {
   /* leaving this world: close any open screen first (a chest sends its last changes here), and
      whatever doesn't fit back in the inventory comes along instead of being left on the ground */
   closeForTravel() {
+    this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
     if (this.player.bobber) { this.player.bobber.removed = true; this.player.bobber = null; }   // (a fishing line doesn't come along)
@@ -510,6 +511,7 @@ const game = {
   quitToTitle(disconnected) {
     if (MP.role === 'guest') MP.leave();
     else if (!disconnected) { this.save(); if (MP.role) MP.stop(); }
+    this.closeTalks();
     if (this.uiOpen) closeInv();
     if (this.chatOpen) this.hideChat();
     this.paused = false; this.uiOpen = false;
@@ -554,7 +556,15 @@ const game = {
     if (SIGNUI.open) closeSign();
     if (BOARDUI.open) closeBoard();
   },
+  /* the boxes that lie over everything (a quest, the helper's page, a race, the carnival, the planets, The End) go away
+     when you travel, faint or leave (The End comes back by itself once you are home) */
+  closeTalks() {
+    document.querySelectorAll('.planet-pick').forEach(b => { b.hidden = true; });
+    const end = el('life-end');
+    if (end) end.remove();
+  },
   onDeath(cause) {
+    this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
     this.state = 'dead';
