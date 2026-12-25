@@ -349,9 +349,9 @@ const MP = {
         break;
       }
       case 'proton': protonMsg(game, r, m); break;   // a guest's proton stream
-      case 'trap': {   // a guest threw a trap: it catches the ghost if someone is holding it in a proton stream
+      case 'trap': {   // a guest threw a trap: it catches the ghost if someone is holding it in a proton stream (or this guest was a moment ago: switching to the trap takes a second, see throwTrap)
         const e = game.entities.find(q => q.nid === m.e);
-        if (isGhost(e) && e.heldT > 0 && Math.hypot(e.x - r.tx, e.z - r.tz) < TRAP_RANGE + 3) catchGhost(game, e, r.id);
+        if (isGhost(e) && (e.heldT > 0 || (e.heldBy === r.id && game.t - e.heldAt < 2.5)) && Math.hypot(e.x - r.tx, e.z - r.tz) < TRAP_RANGE + 3) catchGhost(game, e, r.id);
         else if (r.link) r.link.send({ t: 'chat', m: 'The trap snapped shut on nothing! Hold the ghost in a proton stream first, then throw the trap.', c: '#9aff8a' });
         break;
       }   // a guest wants to buy or sell at a store   // a guest fired a laser

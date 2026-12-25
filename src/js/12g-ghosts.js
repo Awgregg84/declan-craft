@@ -174,7 +174,7 @@ function protonMsg(game, r, m) {
   const l = Math.hypot(m.d[0], m.d[1], m.d[2]);
   if (l < 0.5 || l > 1.5) return;
   const g = protonTarget(game, m.p[0], m.p[1], m.p[2], m.d[0] / l, m.d[1] / l, m.d[2] / l);
-  if (g) { g.heldT = 0.45; g.heldBy = r.id; }
+  if (g) { g.heldT = 0.45; g.heldBy = r.id; g.heldAt = game.t; }
   const end = g ? [g.x, g.y + g.h * 0.5, g.z] : [m.p[0] + m.d[0] / l * 12, m.p[1] + m.d[1] / l * 12, m.p[2] + m.d[2] / l * 12];
   MP.outFx.push(['proton', r2(end[0]), r2(end[1]), r2(end[2]), 0, r.id]);
   protonBeam(m.p[0], m.p[1] - 0.35, m.p[2], end[0], end[1], end[2], game.t);
