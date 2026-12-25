@@ -231,7 +231,7 @@ const game = {
     w.remote = !!remote;
     if (this.dim === 'over') w.villageBlock = this.overVB;
     w.load(this.dims[this.dim]);
-    if (!remote && this.dims[this.dim]) { loadVehicles(this, this.dims[this.dim].vehicles); loadRobots(this, this.dims[this.dim].robots); loadGolems(this, this.dims[this.dim].golems); }
+    if (!remote && this.dims[this.dim]) { loadVehicles(this, this.dims[this.dim].vehicles); loadRobots(this, this.dims[this.dim].robots); loadGolems(this, this.dims[this.dim].golems); loadItems(this, this.dims[this.dim].items); }
     this.dims[this.dim] = null;   // the live world holds them now
     wxNewWorld();
     this.wireWorld();
@@ -291,7 +291,7 @@ const game = {
     const time = this.world.time, clock = this.world.clock;
     this.robotsAlong = takeRobots(this);
     this.dims[from] = this.world.serialize();
-    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this);
+    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this); this.dims[from].items = saveItems(this);
     this.prevDim = from; this.dim = to;
     this.makeWorld();
     this.world.time = time; this.world.clock = clock;
@@ -326,7 +326,7 @@ const game = {
     const time = this.world.time, clock = this.world.clock;
     this.robotsAlong = takeRobots(this);
     this.dims[from] = this.world.serialize();
-    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this);
+    this.dims[from].vehicles = saveVehicles(this); this.dims[from].robots = saveRobots(this); this.dims[from].golems = saveGolems(this); this.dims[from].items = saveItems(this);
     this.prevDim = from; this.dim = to;
     this.makeWorld();
     this.world.time = time; this.world.clock = clock;
@@ -542,6 +542,7 @@ const game = {
     if (this.hardcore) { data.hardcore = true; data.out = this.hcOut; }
     const cur = this.world.serialize();
     cur.vehicles = saveVehicles(this); cur.robots = saveRobots(this); cur.golems = saveGolems(this);
+    cur.items = saveItems(this).concat(this.carry.map(c => Object.assign(cloneStack(c), { x: r2(at[0]), y: r2(at[1] + 0.5), z: r2(at[2]) })));   // (and what is being carried through a portal)
     const all = Object.assign({}, this.dims, { [this.dim]: cur });   // (the live world, and the others as they were left)
     data.world = all.over || { edits: {}, tiles: {} };
     if (all.nether) data.nether = all.nether;
