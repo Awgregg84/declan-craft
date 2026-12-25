@@ -180,6 +180,32 @@ function dropItem(game, x, y, z, id, count, strong, ex) {
   game.entities.push(e);
   return e;
 }
+/* very many things lying about (after a big blast): those of a kind that lie close together, with nothing between them, become
+   one stack, until there are no more than ITEMS_LOOSE. Only plain things at rest: nothing worn, enchanted or written, and
+   nothing just thrown, called, reeled in or floating. The newest one stays where it is (saves keep the newest). */
+const ITEMS_LOOSE = 60;
+function joinItems(game) {
+  let n = 0;
+  for (const e of game.entities) if (e.type === 'item' && !e.removed) n++;
+  if (n <= ITEMS_LOOSE) return;
+  const w = game.world, kinds = new Map();
+  for (let i = game.entities.length - 1; i >= 0 && n > ITEMS_LOOSE; i--) {
+    const e = game.entities[i];
+    if (e.type !== 'item' || e.removed || e.proxy || e.dmg || e.tag || !(e.age > 2) || e.pickup > 0 || e.reel > 0 || e.floatT > 0 || !(e.onGround || e.inWater) || e.count >= maxStack(e.id)) continue;
+    let list = kinds.get(e.id);
+    if (!list) kinds.set(e.id, list = []);
+    let to = null;
+    for (const o of list) {
+      const dx = o.x - e.x, dy = o.y - e.y, dz = o.z - e.z, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > 4 || o.count + e.count > maxStack(e.id) || !stacksWith(o, e)) continue;
+      const d = Math.sqrt(d2);
+      if (d > 0.1 && raycast(w, e.x, e.y + 0.15, e.z, dx / d, dy / d, dz / d, d, true)) continue;
+      to = o; break;
+    }
+    if (!to) { list.push(e); continue; }
+    to.count += e.count; to.age = Math.min(to.age, e.age); e.removed = true; n--;
+  }
+}
 /* things lying on the ground are kept with the world too (the newest, if there are very many), and go on lying there
    for the rest of their time */
 function saveItems(game) {
@@ -413,6 +439,7 @@ function updateEntities(game, dt) {
   if (pl.riding && pl.seat) sitPassenger(pl, pl.riding);   // (a passenger: wherever the plane has got to)
   tickAirlocks(game, dt);
   if (!world.remote) { tickDiggers(game, dt); tickPower(game, dt); }
+  if ((game.joinT = (game.joinT || 0) - dt) <= 0) { game.joinT = 1; joinItems(game); }
   let j = 0;
   for (const e of game.entities) if (!e.removed) game.entities[j++] = e;
   game.entities.length = j;
@@ -862,6 +889,7 @@ function drawEntities(game, s, t, cam) {
     if (e.mob || e.vehicle) continue;
     const dx = e.x - cam.x, dy = e.y - cam.y, dz = e.z - cam.z;
     if (dx * dx + dz * dz > R.fogEnd * R.fogEnd) continue;
+    if ((e.type === 'item' || e.type === 'xp') && !boxInFrustum(R.planes, dx - 0.5, dy - 0.3, dz - 0.5, dx + 0.5, dy + 0.8, dz + 0.5)) continue;   // (off screen)
     gl.uniform1f(P.u.uBright, brightAt(world, e.x, e.y + 0.3, e.z, s));
     M4.identity(_eb);
     if (e.type === 'proj') { gl.uniform4f(P.u.uTint, 0, 0, 0, 0); drawProjectile(e, dx, dy, dz); continue; }
