@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>The Seven Lamps</title>
-<meta name="claude:search" content="The Seven Lamps, a home-made 3D dragon story for iPad in six chapters. Open the storybook, pick one of seven dragons and paint it in your own colours, then light cold lamps, free a baby dragon, dive to a sunken lamp, end a silly war, dodge falling rocks and warm the heart of a mountain. For one child or for two on two iPads.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#123247">
 <style>
@@ -87,6 +86,7 @@ header p { position: absolute; left: 100%; bottom: 5px; margin: 0 0 0 22px; widt
 #title.high { --book: clamp(250px, 45.5vh, 480px); } #title.six { --book: min(calc(14vw + 176px), 45.5vh); }   /* (five or six cards stand in one row like the chapters, about as wide as high) */
 #p-free { display: flex; flex-direction: column; gap: clamp(8px, 1.7vh, 16px); padding: 18px 22px 11px; } .fun { flex: 1 1 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / repeat(var(--n), minmax(0, 330px)); justify-content: center; gap: 0 clamp(14px, 2.4vw, 32px); } #p-free .chap b { height: auto; min-height: 1.25em; font-size: clamp(17px, 2.05vw, 25px); margin-top: 9px; }
 .fun.n5, .fun.n6 { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 clamp(9px, 1.15vw, 15px); } #p-free .fun.n5 .chap b, #p-free .fun.n6 .chap b { font-size: clamp(14px, 1.62vw, 20px); } .fun.n5 .tag, .fun.n6 .tag { padding: 0 10px; font-size: 15px; line-height: 28px; }
+.fun.n7, .fun.n8 { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 9px clamp(12px, 1.7vw, 24px); } .fun.n7 .chap, .fun.n8 .chap { grid-column: auto; } #p-free .fun.n7 .chap b, #p-free .fun.n8 .chap b { font-size: clamp(13px, 1.7vw, 20px); margin-top: 6px; } .fun.n7 .tag, .fun.n8 .tag { padding: 0 9px; font-size: 14px; line-height: 25px; } #title.eight { --book: clamp(320px, 57vh, 680px); } @media (max-width: 560px) { .fun.n7, .fun.n8 { grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 7px 11px; } } @media (max-height: 520px) { .fun.n7, .fun.n8 { grid-template: minmax(0, 1fr) / repeat(var(--n), minmax(0, 1fr)); gap: 0 9px; } #p-free .fun.n7 .chap b, #p-free .fun.n8 .chap b { font-size: 11px; } }
 .tag { position: absolute; right: -7px; bottom: -9px; min-width: 34px; padding: 0 13px; border-radius: 17px; background: linear-gradient(90deg, var(--gold) var(--k), #fff6dc var(--k)); color: #5b3206; font: 800 17px/32px var(--round); box-shadow: 0 0 0 2px #a8660f, 0 3px 7px rgba(70, 42, 12, .4); white-space: nowrap; }
 .hours { flex: none; position: relative; display: flex; justify-content: space-between; padding: 0 clamp(0px, 3vw, 44px); } .hours::before { content: ""; position: absolute; left: 6px; right: 6px; top: calc(var(--bead) / 2 - 2px); height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(168, 102, 15, 0), #d9a04a 6%, #a8660f 50%, #d9a04a 94%, rgba(168, 102, 15, 0)); }
 #p-free { --bead: clamp(52px, 9.4vh, 88px); } .hours button { position: relative; min-width: calc(var(--bead) + 22px); display: flex; flex-direction: column; align-items: center; gap: 7px; font: 700 clamp(13px, 1.35vw, 16px)/1.1 var(--round); } .hours i { position: relative; display: block; width: var(--bead); height: var(--bead); border-radius: 50%; overflow: hidden; background: #2c4a6b; box-shadow: 0 0 0 3px #fffaf0, 0 0 0 5px #a8660f, 0 4px 9px 2px rgba(70, 42, 12, .38); transition: transform .3s cubic-bezier(.3, 1.9, .5, 1); } .hours i > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .hours button:active i { transform: scale(1.12); }
@@ -126,7 +126,7 @@ html.calm #cover *, html.calm #cover *::after { animation: none !important; } ht
 #stick { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 3px solid var(--rim); background: radial-gradient(circle, rgba(13, 33, 49, .12) 30%, rgba(13, 33, 49, .46)); box-shadow: 0 0 0 2px rgba(13, 33, 49, .55), inset 0 0 0 2px rgba(13, 33, 49, .35); }
 #stick::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: conic-gradient(from 45deg, transparent 0 21%, transparent) , radial-gradient(5px 5px at 50% 4%, var(--rim) 90%, transparent), radial-gradient(5px 5px at 50% 96%, var(--rim) 90%, transparent), radial-gradient(5px 5px at 4% 50%, var(--rim) 90%, transparent), radial-gradient(5px 5px at 96% 50%, var(--rim) 90%, transparent); opacity: .9; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffdf4, #ffe6ae 55%, #dca548); box-shadow: 0 0 0 2px #8a5a1c, 0 4px 9px rgba(0, 0, 0, .4); }
-#stick.rest { opacity: .8; } #play.quiet .hold, #play.quiet #stick { opacity: 0; pointer-events: none; } .hold, #stick { transition: opacity .4s; }
+#stick.rest { opacity: .8; } #play:not(.quiet) #stick.now { opacity: 1; border-color: var(--gold); box-shadow: 0 0 0 7px var(--gold), 0 0 26px 10px rgba(255, 214, 110, .55); animation: steer_ .6s ease-in-out infinite alternate; } @keyframes steer_ { from { transform: scale(.96); } to { transform: scale(1.12); } } #play.quiet .hold, #play.quiet #stick { opacity: 0; pointer-events: none; } .hold, #stick { transition: opacity .4s; }
 .hold { position: absolute; border-radius: 50%; border: 3px solid var(--rim); box-shadow: 0 0 0 2px rgba(13, 33, 49, .6), 0 5px 14px rgba(0, 0, 0, .35), inset 0 3px 8px rgba(255, 255, 255, .25); background: radial-gradient(circle at 50% 30%, rgba(48, 92, 120, .88), rgba(13, 33, 49, .84)); pointer-events: auto; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.05; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); } .hold svg { width: 54%; height: 54%; }
 .hold.on { background: radial-gradient(circle at 50% 30%, #fff0b8, var(--gold)); color: var(--ink); border-color: var(--white); text-shadow: none; transform: scale(.95); }
 #flap { width: 122px; height: 122px; right: calc(38px + var(--safe-r)); bottom: calc(46px + var(--safe-b)); font-size: 20px; }
@@ -230,7 +230,7 @@ h2 { font: 700 clamp(26px, 4.3vmin, 38px)/1.1 var(--book-font); margin: 0 0 10px
   </div>
   <div id="paint" hidden>
     <div id="parts" role="radiogroup" aria-label="What to paint"></div>
-    <div id="pans" role="radiogroup" aria-label="Colours"></div>
+    <div id="pans" role="radiogroup" aria-label="Colors"></div>
     <div id="tools"></div>
   </div>
 </div>
