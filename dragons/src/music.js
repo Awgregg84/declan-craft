@@ -13,16 +13,17 @@
     bay: { file: 'flight', go: [4.496, 52.5015], bar: 1.2, turn: 2, enter: 8, more: 'soar' },
     soar: { file: 'flight', go: [53.9515, 111.5768], bar: 1.2, turn: 4, enter: 16, more: 'bay' },
     lamps: { file: 'lamps', from: 0, go: [4.9649, 56.3598] },
-    sneak: { file: 'sneak', from: 0, go: [20.24, 69.32] },
-    deep: { file: 'deep', from: 0, go: [7.4079, 105.8139] },
+    sneak: { file: 'sneak', from: 0, go: [20.24, 69.32], vol: 1.1 },
+    deep: { file: 'deep', from: 0, go: [7.4079, 105.8139], vol: 1.1 },
     battle: { file: 'battle', from: 0, go: [6.525, 70.645], next: 'friends' },
     friends: { file: 'friends', from: 0, go: [2.0, 50.83] },
-    storm: { file: 'storm', from: 0, go: [5.9798, 67.5236] },
-    cave: { file: 'cave', from: 0, go: [10.84, 54.66], next: 'heart' },
+    storm: { file: 'storm', from: 0, go: [5.9798, 67.5236], vol: 1.15 },
+    cave: { file: 'cave', from: 0, go: [10.84, 54.66], next: 'heart', vol: 1.3 },
     heart: { file: 'heart', from: 0, go: [20.4, 28.8], great: 'blaze' },   // (it gathers, and then it waits on one long chord, wave after wave, until the story says: now)
     blaze: { file: 'heart', once: [29.65, 95.324], hit: 1.10, then: 'bay', as: 'heart', vol: 1.35 },
     end: { file: 'end', once: [0, 112.75], then: 'bay', vol: 1.15 },
   };
+  const WORDS = { blaze: 0.28, end: 0.35 };   // (how far a piece steps back under words: the two loudest ones further than the others)
   const LEVEL = 0.5, MOODS = { gloom: 'lamps', sneak: 'sneak', hope: 'bay' }, INSTEAD = { title: 'hope', bay: 'hope', lamps: 'gloom', sneak: 'sneak', deep: 'hope', friends: 'hope', storm: 'gloom', cave: 'gloom', heart: 'gloom', blaze: 'hope', end: 'hope' }, RATE = (navigator.hardwareConcurrency || 4) < 4 ? 24000 : 32000;   // (unpacked at 32000 numbers a second a minute of music takes 15 MB)
 
   /* ---------- the files: fetched, unpacked, forgotten ---------- */
@@ -56,9 +57,11 @@
   const hurry = () => { const T = X.currentTime; for (const d of decks) if (d.gone > T + 0.5) { d.out.gain.cancelScheduledValues(T); d.out.gain.setTargetAtTime(0, T, 0.1); d.gone = T + 0.5; } };   // (too much at once: what is fading makes haste)
   function sweep(t) { for (let i = decks.length - 1; i >= 0; i--) { const d = decks[i]; if (d.gone ? t < d.gone : !d.over || t < d.over + 0.3) continue; d.out.disconnect(); try { d.src.buffer = null; } catch (e) { /* some do not let go before they are tidied up */ } decks.splice(i, 1); } for (const f in store) if (!wanted(f) && !store[f].busy) delete store[f]; }
 
+  /* two iPads side by side on one sofa (a switch in the grown-ups' corner, book.opt.sofa): everything would be heard twice, a little apart. So the music comes from one of them only, from the one that opened the room */
+  let other = false; const beside = () => { const two = SPK.two, o = SPK.book && SPK.book.opt; return !!(o && o.sofa && two && two.on && !two.host); };
   /* once a picture: brings about what is wanted */
   function bring(dt) {
-    if (!want) auto(); feel(dt); if (!on) return; if (!wire()) { if (want === 'title' && !X) need('flight'); return; }   // (the first piece gets ready before the first tap, so that the music begins with it)
+    if (!want) auto(); feel(dt); { const b = beside(); if (b !== other) { other = b; if (b) music.rest(true); else resting = false; } } if (!on || other) return; if (!wire()) { if (want === 'title' && !X) need('flight'); return; }   // (the first piece gets ready before the first tap, so that the music begins with it)
     const T = X.currentTime, d = decks[decks.length - 1], playing = d && !d.gone ? d : null; resting = pausing = false;
     if (decks.length > 1) sweep(T); if (T >= watch) { watch = T + 0.8; const g = bus.gain; g.cancelScheduledValues(T); g.setTargetAtTime(T < low ? LEVEL * depth : LEVEL, T, T < low ? 0.12 : 0.45); g.setTargetAtTime(0, T + 25, 1.5); sweep(T); if (ahead() && decks.length < 2 && playing) need(ahead()); }   // (nobody calls any more: it fades by itself)
     if (playing && playing.over && T > playing.over - 0.05) { const n = PIECES[playing.name].then || ''; if (want === playing.name) { want = n; asked = asked && !!n; } playing.gone = playing.over + 0.4; return; }
@@ -83,7 +86,7 @@
     get on() { return on; }, set on(v) { v = !!v; if (v === on) return; on = v; if (!v) music.rest(true); else { resting = false; music.wake(); } },
     wake() { if (SPK.sound && SPK.sound.wake) SPK.sound.wake(); },
     /* another piece: the old one fades while the new one comes. secs: how slowly */
-    play(name, secs) { name = name || ''; asked = true; soon = ''; if (name === want && !hitAt) return; if (SPK.sound && SPK.sound.ahead) SPK.sound.ahead(name); if (PIECES[name] && PIECES[name].great) { const g = PIECES[name].great; if (want === g) return; if (!want && still) name = g; } still = !name; want = name; since = now(); cross = secs || 2.6; hitAt = 0; keep = null; full = null; music.now = shown(); },   // (asked for right after a silence, the heart is burning already: somebody has skipped the film in which that happens)
+    play(name, secs) { name = name || ''; asked = true; soon = (!name && PIECES[want] && PIECES[want].great) || ''; /* (a silence before a great moment: its file stays ready) */ if (name === want && !hitAt) return; if (SPK.sound && SPK.sound.ahead) SPK.sound.ahead(name); if (PIECES[name] && PIECES[name].great) { const g = PIECES[name].great; if (want === g) return; if (!want && still) name = g; } still = !name; want = name; since = now(); cross = secs || 2.6; hitAt = 0; keep = null; full = null; music.now = shown(); },   // (asked for right after a silence, the heart is burning already: somebody has skipped the film in which that happens)
     /* the great moment of a piece, exactly now */
     hit(name) { asked = true; still = false; const d = decks[decks.length - 1]; name = (PIECES[name] && PIECES[name].great) || name; want = name; since = hitAt = great = now(); keep = null; low = 0; music.now = shown(); if (d && d.name === name) d.name = ''; try { bring(0); } catch (e) { /* silence, then */ } },
     /* fetched and unpacked ahead of time, so that it can begin at once */
@@ -93,7 +96,7 @@
     /* free flight with the whole orchestra (1) or the few (0); null: as you fly */
     full(v) { full = v === null || v === undefined ? null : clamp(+v || 0, 0, 1); },
     /* quieter for a while: somebody speaks, or something big happens */
-    duck(secs, to) { if (to === undefined && SPK.sound && SPK.sound.hold) SPK.sound.hold(+secs || 2, 0.46); if (!X || (to !== undefined && now() - great < 5)) return; const T = X.currentTime, k = to === undefined ? 0.42 : clamp(+to || 0, 0, 1); depth = T < low ? Math.min(depth, k) : k; low = Math.max(low, T + (+secs || 2)); watch = 0; },   // (only words may talk into the great moment)
+    duck(secs, to) { if (to === undefined && SPK.sound && SPK.sound.hold) SPK.sound.hold(+secs || 2, 0.38); if (!X || (to !== undefined && now() - great < 5)) return; const T = X.currentTime, k = to === undefined ? WORDS[want] || 0.42 : clamp(+to || 0, 0, 1); depth = T < low ? Math.min(depth, k) : k; low = Math.max(low, T + (+secs || 2)); watch = 0; },   // (only words may talk into the great moment)
     step(dt) { try { bring(dt || 0.016); } catch (e) { /* music must never stop the game */ } music.now = shown(); },
     /* a mood of sound.js: followed as long as nobody asked for a certain piece */
     hint(m) { if (asked) return; const n = MOODS[m] || ''; if (n === want) return; want = n; since = now(); cross = 2.6; hitAt = 0; keep = null; },
@@ -103,9 +106,9 @@
     /* seconds since the great moment was struck */
     get struck() { return now() - great; },
     /* is music to be heard just now? (then the quiet notes of sound.js keep still) */
-    get sounding() { const d = decks[decks.length - 1]; return on && !resting && (pausing || (!!d && !d.gone)); },
+    get other() { return other; }, get sounding() { const d = decks[decks.length - 1]; return other || on && !resting && (pausing || (!!d && !d.gone)); },
     /* the quiet notes of sound.js that suit the piece that cannot be played (no file, no internet) */
-    get instead() { return on && want && missing(want) ? INSTEAD[want] || '' : ''; },
+    get instead() { return on && !other && want && missing(want) ? INSTEAD[want] || '' : ''; },
     /* where the present piece is: seconds since it began, or since its great moment (less than nothing: it is still to come) */
     get time() { const d = decks[decks.length - 1]; if (!d || d.gone) return 0; return d.pos() - (PIECES[d.name] && PIECES[d.name].hit || 0); },
     PIECES, FILES, get stats() { let mb = 0; for (const f in store) if (store[f].buf) mb += store[f].buf.length * store[f].buf.numberOfChannels * 4 / 1e6; return { want, decks: decks.map(d => d.name + (d.gone ? ' fading' : '')), files: Object.keys(store).map(f => f + (store[f].buf ? '' : store[f].busy ? ' coming' : ' not there')), mb: +mb.toFixed(1), big, lively: +lively.toFixed(2) }; },
