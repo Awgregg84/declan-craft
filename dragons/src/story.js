@@ -220,7 +220,7 @@
     const rains = (sneak ? 1 : 0) + (mate && mate.tribe === 'rain' ? 1 : 0); friend = null; if (!mate) hire(sneak ? 'sky' : 'rain'); else if (rains !== 1) hire(rains ? 'sky' : 'rain');
     murkTo = 0.32; murkRate = 0.6; mood('sneak'); SPK.music.play('sneak'); ui.marks('knot', 0, 4); if (!sneak) ui.eyes(0, 0); story.phase = 'go'; story.count = 0;
     /* the lost sparks: in the waterfall's curtain, over the highest rock, in the second waterfall on the island. Brave: low over the sea behind Thud's rock, over the crooked needle, on the far side of the green shore */
-    const kit = SPK.kit, sp = (x, y, z, r) => ({ at: [x, y, z], r }); if (kit.sparks) kit.sparks(kit.brave ? [sp(-62, 32.5, 47, 7), sp(111, ground(111, 73) + 7, 73, 8), sp(-45, 33, 91, 7)] : [sp(-87.5, 34, 39.5, 8), sp(99, ground(99, 60) + 7, 60, 8), sp(6.5, 35, 151.5, 8)]);
+    const kit = SPK.kit, sp = (x, y, z, r) => ({ at: [x, y, z], r }); if (kit.sparks) kit.sparks(kit.brave ? [sp(-62, 32.5, 47, 7), sp(111, ground(111, 73) + 11, 73, 8), sp(-37, 37, 92, 8)] : [sp(-87.5, 34, 39.5, 8), sp(99, ground(99, 60) + 7, 60, 8), sp(6.5, 35, 151.5, 8)]);
     if (from > 0) { story.clock = 0; if (from === 1) SPK.kit.reach(1); return; } netFilm();
   }
   /* the four ways of the guards: after every knot another one. 0 they nod off, and any noise wakes both. 1 they look in turns. 2 fire bores them, only a roll makes them look, and they clap by mistake.
