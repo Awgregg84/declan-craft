@@ -23,6 +23,8 @@ function questGiver(e) {
 }
 /* has this one something to ask? (about half of them, the same ones every time) */
 const questHasOffer = e => { const g = questGiver(e); return !!g && ((g === 'villager' ? (e.vseed | 0) : (e.variant | 0) + (e.homeK | 0) + (e.nid | 0)) % 2 === 0); };
+/* has a tap on this one something to do with a quest: one to ask, or yours to take back? */
+const questWants = e => { const g = questGiver(e), q = game.stats.quest; return !!g && (q ? q.g === g : questHasOffer(e)); };
 /* make up a quest for this giver (the same one, until it is taken or the world is left) */
 function questOffer(e) {
   if (e.questOffer) return e.questOffer;
@@ -102,7 +104,7 @@ function questFinish(e) {
 /* ---- talking to someone about a quest. Returns false when there is nothing to say (the tap does what it always did) ---- */
 function questTalk(e, also) {
   const g = questGiver(e), S = game.stats, q = S.quest;
-  if (!g || (q ? q.g !== g : !questHasOffer(e))) return false;
+  if (!questWants(e)) return false;
   const root = el('quest-talk') || document.body.appendChild(h('div', { id: 'quest-talk', class: 'planet-pick', role: 'dialog', 'aria-label': 'Quest' }));
   root.textContent = '';
   const box = h('div', { class: 'panel' }), who = g === 'villager' ? 'The ' + (e.prof || 'villager') : g === 'martian' ? 'The Martian' : 'The student';

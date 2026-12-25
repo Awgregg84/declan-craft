@@ -274,7 +274,7 @@ class Player {
     const held = this.held(), hid = held ? held.id : 0;
     // a raised shield: held in the hand, or in the off-hand slot while the hand has nothing else to do
     const shield = shieldHand(this), tgtUse = this.target && !this.sneaking && this.isInteractive(this.target.id);
-    const tEnt0 = this.targetEnt, entUse = tEnt0 && (tEnt0.type === 'villager' || tEnt0.type === 'snork' || (tEnt0.vehicle && !this.riding));
+    const tEnt0 = this.targetEnt, entUse = tEnt0 && (['villager', 'snork', 'martian', 'blip', 'robot'].includes(tEnt0.type) || (tEnt0.type === 'student' && questWants(tEnt0)) || (tEnt0.vehicle && !this.riding));
     if (inp.use && shield && !this.riding && !tgtUse && !entUse && (shield === 'main' || offhandFree(this, hid))) {
       this.blockT += dt;
       this.blocking = this.blockT >= 0.15;
