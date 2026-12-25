@@ -1177,7 +1177,7 @@ function genModule3(B, H) {
     park: { x0: -48, x1: -26, z0: -12, z1: 12 },
     houses: [[-40, 32], [-20, 32], [20, 32], [40, 32], [-62, -30], [62, -30]],
     car: [8.5, 65, 17.5],
-    spawn: [0.5, 65, -0.5],
+    spawn: [0.5, 65, 1.5],   // (on the garden path: any nearer the door is under the edge of the roof, and a new player is put on top of whatever is there)
   };
   function lifeGen(seed) {
     const nA = makeNoise(seed ^ 0x11fe), smooth = t => t * t * (3 - 2 * t), T = LC.town, Y = T.y + 1;

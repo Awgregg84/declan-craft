@@ -217,6 +217,7 @@ const game = {
       pl.inv = (p.inv || []).slice(0, INV_SIZE);
       while (pl.inv.length < INV_SIZE) pl.inv.push(null);
       this.worldSpawn = data.worldSpawn || this.gen.spawnPoint(mapId, this.seed);
+      if (mapId === 'life' && this.worldSpawn[0] === 0.5 && this.worldSpawn[2] === -0.5 && this.worldSpawn[1] > 70) this.worldSpawn = this.gen.spawnPoint(mapId, this.seed);   // (worlds made earlier began on the roof of the house)
       this.fresh = false;
     } else {
       this.worldSpawn = this.gen.spawnPoint(mapId, this.seed);
