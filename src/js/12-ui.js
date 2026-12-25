@@ -326,6 +326,7 @@ function fillRecipe(r) {
     if (found < 0) {
       for (const [gj, id] of taken) { pl.give(id, 1); inv.grid[gj] = null; }
       toast('You need more ingredients for ' + itemName(r.out));
+      bookSay('You need more ingredients for ' + itemName(r.out) + '. ' + recipeText(r) + '.');
       updateCraft(); refreshInv(); ui.dirty = true;
       return;
     }
@@ -334,9 +335,13 @@ function fillRecipe(r) {
     inv.grid[gi] = { id: s.id, count: 1 };
     taken.push([gi, s.id]);
   }
+  bookSay('');
   sfx('click');
   updateCraft(); ui.dirty = true; refreshInv();
 }
+/* the line under the recipes: what is missing (messages at the top of the screen are hidden behind this window) */
+const BOOK_HINT = 'Green means you have everything. Click one to fill the grid.';
+function bookSay(msg) { const p = el('book-hint'); if (p) { p.textContent = msg || BOOK_HINT; p.classList.toggle('need', !!msg); } }
 function invGrid(parent, arr, from, to, cols, opts) {
   const g = h('div', { class: 'grid', style: '--cols:' + cols });
   for (let i = from; i < to; i++) g.appendChild(slotEl(Object.assign({ arr, i, kind: 'normal' }, opts || {})));
@@ -447,7 +452,7 @@ function buildInv() {
     rs.sort((a, b) => canCraft(b, have) - canCraft(a, have));
     for (const r of rs) g.appendChild(slotEl({ kind: 'book', r }, canCraft(r, have) ? 'can' : 'ghost'));
     book.appendChild(g);
-    book.appendChild(h('p', { class: 'hint', text: 'Green means you have everything. Click one to fill the grid.' }));
+    book.appendChild(h('p', { class: 'hint', id: 'book-hint', role: 'status', text: BOOK_HINT }));
     root.appendChild(book);
   }
   refreshInv();
