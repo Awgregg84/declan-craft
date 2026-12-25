@@ -412,16 +412,17 @@ const MP = {
       case 'sign': {   // a guest wrote on a sign: keep it, and show everyone else
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!Array.isArray(m.l) || w.knownBlock(x, y, z) !== B.SIGN || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
-        setSignText(w, x, y, z, m.l);
-        this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we }, r.id);
+        setSignText(w, x, y, z, Array.isArray(m.on) ? signMerge(signLines(w, x, y, z), m.l, m.on) : m.l);
+        this.broadcast({ t: 'sign', x, y, z, l: signLines(w, x, y, z), we: this.we });   // (them too: two who write at once end up with the same words)
         break;
       }
       case 'board': {   // a guest colored in a board
         const x = m.x | 0, y = m.y | 0, z = m.z | 0;
         if (!cleanBoardPx(m.px) || w.knownBlock(x, y, z) !== B.BOARD || Math.hypot(x + 0.5 - r.tx, z + 0.5 - r.tz) > 12) break;
-        setBoard(w, x, y, z, m.px, m.pic);
+        const now = boardTile(w, x, y, z);
+        setBoard(w, x, y, z, now && now.pic === m.pic && cleanBoardPx(m.on) ? boardMerge(now.px, m.px, m.on) : m.px, m.pic);
         const t = boardTile(w, x, y, z);
-        this.broadcast({ t: 'board', x, y, z, px: t.px, pic: t.pic, we: this.we }, r.id);
+        this.broadcast({ t: 'board', x, y, z, px: t.px, pic: t.pic, we: this.we });   // (them too: two who color at once end up with the same picture)
         break;
       }
       case 'open': {
