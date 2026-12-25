@@ -294,7 +294,7 @@ vec3 ring(vec3 c, vec3 rp) {
   /* ================================================= the story =================================================
      twenty steps, one after the other; some are films, the others are played. rank: which one it is just now. Whoever has done its part waits for the other child (at most seven seconds, and there is something to play with
      meanwhile); then both go on together: 'go' says so, and whoever hears it late jumps there */
-  const ripple = at => { if (kit.ripple) kit.ripple(at); };   // (a ring of light runs over the land)
+  const ripple = at => kit.wave(at);   // (a ring of light runs over the land)
   const STAGE = {}; let after = false;   // (after: the end has been seen, and the child flies on)
   function go(r, quiet) { if (!live || r <= rank || r > LAST) return; if (SPK.scene.on) SPK.scene.stop(); film = false; if (STAGE[rank] && STAGE[rank].end) STAGE[rank].end(); rank = r; fin = false; finT = lag = 0; anew(); S.aim = null; S.near = S.hang = false; kit.ui.arrow(null); for (const b of ['power', 'flap', 'slow']) kit.ui.pulse(b, false); fly.anchor = fly.stage = null; kit.phase(NAMES_[r]); if (!quiet) tell({ e: 'go', r }); if (REACH[r]) kit.reach(REACH[r]); STAGE[r].begin(); }
   /* nobody is torn out of a film, off the river or out of the search because the other one is quicker: these end by themselves. And whoever is quicker waits for a while */

@@ -10,11 +10,7 @@ Everything is in `dragons/src/edge.js`. With the common state of 02:40 (book, st
    old: `ok = await L.run(330, end)`   new: `ok = await L.run(n === 12 ? 620 : 330, end)`
    and for the child who goes on alone, in the line above it: old `280, () => o.T.state ==`   new `n === 12 ? 620 : 280, () => o.T.state ==`
 
-3. **help.js** (IMPORTANT, a clash of names). `kit.wave(place)` was there before: a ring of light that runs over the land (story.js). Its new meaning `kit.wave(dt)` has taken the old one away. m4.js still calls it with a place (`kit.wave(A)`, `kit.wave(M)`): alone the ring of light is missing, and with two children `told` becomes NaN, so that 'Help your friend! Press!' is never said again. The winter tale calls `kit.ripple` if it is there and does without if not.
-   old: `  Object.defineProperty(kit, 'hint', { get: () => hintT > 0 });`
-   new: `  Object.defineProperty(kit, 'hint', { get: () => hintT > 0 }); kit.ripple = kit.wave;`
-   old: `    if (!kit.mate) return; if (on <= 0)`
-   new: `    if (dt && dt.length) { kit.ripple(dt); return; } if (!kit.mate) return; if (on <= 0)`
+3. help.js: `kit.wave(place)` works again beside `kit.wave(dt)` (done by the main session); the chapter uses it for its rings of light.
 
 ## What this file does to the common parts (all of it by itself)
 * The grey world: when it is loaded it puts a few lines into the shared shader text (`SPK.GLSL_FS`: `ring` and `finish`) and hands its numbers over in `SPK.use`. As long as nothing is grey that is one comparison for each dot. If core.js changes these two functions, look for `cut(` in edge.js: it changes nothing when it does not find its places (then the world without you simply keeps its colours).
