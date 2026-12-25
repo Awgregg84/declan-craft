@@ -12,6 +12,8 @@
     seer: { get: () => S.tribe === 'night' },   // (a NightWing sees everything)
   });
 
+  /* what is made behind the curtain is made once for the life of the page, however often the chapter is opened. (9end.js, the last lines of this file, puts this round every step) */
+  A.first = SPK.chapters[5].prepare.length; const once = f => { let done = false; return () => { if (done) return; f(); done = true; }; }; A.once = () => { const l = SPK.chapters[5].prepare; for (let i = A.first; i < l.length; i++) l[i] = once(l[i]); l.push(once(() => { A.warm = 8; })); };
   /* ================================================= an act ================================================= */
   /* A.add('cloud', { secs, from: 1, base: [x, y, z], floor(x, z), prepare: [...], start(), step(dt, t), look(dt, aspect) -> A.cam(...), ready(dt), draw() (solid; also in the shadow pass), clear() (see-through), stop(), news(m), alone() }) */
   A.add = function (id, a) {
@@ -25,7 +27,7 @@
       },
       stop() { if (!A.now) return; if (a.stop) a.stop(); if (A.bonks === 0 && A.t > a.secs - 1) A.clean(['cloud', 'fall', 'gorge'].indexOf(id) + 1); A.now = null; T.view = null; stage(null); zoo(false); A.goats.length = 0; A.cues.length = 0; T.hideArrow(); T.label(''); T.cover(0, 0); kit.ui.pulse('power', false); kit.ui.pulse('flap', false); kit.ui.pulse('slow', false); kit.ui.arrow(null); want0(); if (A.friend && A.friend.own) kit.leave(A.friend.d); A.friend = null; wigs.length = 0; for (const k of T.kids) if (k.at === 'free') { k.at = 'back'; k.t = 0; } SPK.rocks.more = null; fly.cam.snap = true; },
       share: () => ({ s: Math.round(A.t * 100) / 100 }), heard(w) { if (typeof w.s === 'number' && w.s >= 0 && w.s < 999) { A.host.t = w.s; A.host.at = S.t; } },
-      news(m) { if (m.t === 'call') { const c = A.cues[m.i | 0]; if (c && !c.said) hear(c, 'Your friend'); } else if (m.t === 'bonk') { let n = 0; for (const k of T.kids) if (k.on === 'mate' && k.at === 'back') { k.at = 'toss'; k.t = -0.05 * n++; } } else if (a.news) a.news(m); },
+      news(m) { if (m.t === 'call') { const c = A.cues[m.i | 0]; if (!c || c.said) return; if (A.t > c.at) c.said = true; else if (A.t < c.at - c.lead - 0.3 || before(c)) c.early = true; else hear(c, 'Your friend'); /* (too soon: it is kept until its turn comes) */ } else if (m.t === 'bonk') { let n = 0; for (const k of T.kids) if (k.on === 'mate' && k.at === 'back') { k.at = 'toss'; k.t = -0.05 * n++; } } else if (a.news) a.news(m); },
       alone() { R.gone = true; T.hire(); friend(); if (a.alone) a.alone(); },
     });
   };
@@ -60,14 +62,17 @@
   A.cue = (go, at, to, o) => { const c = Object.assign({ go, at, to: to === undefined ? 2 : to, lead: 3.6, said: false, sent: false, i: A.cues.length }, o || {}); A.cues.push(c); return c; };
   function hear(c, name) { c.said = true; const g = c.go, left = clamp(c.at - A.t, 1.0, 4); T.hint = left; T.show(g, left, 0); tmp[0] = S.x; tmp[1] = S.y + 3; tmp[2] = S.z; if (g === 'down') A.snd.down(); else sound.play(g, { at: tmp, n: 0, loud: 1 }); if (SPK.scene.hush) SPK.scene.hush(); SPK.scene.voice.say(T.WORD[g], name); A.arrow = g; A.till = c.at; }
   A.hear = hear;
+  /* is something else, for the same child, still to come before it? Then it waits: two arrows at once would be wrong */
+  const before = c => { for (const d of A.cues) if (d !== c && (d.to === c.to || d.to === 2) && !d.silent && d.at < c.at && d.at > A.t - 0.05) return true; return false; };
   let held = false; function shouts(dt) {
     let see = null; const t = A.t, I = fly.input; if (A.till && t > A.till + 0.1) { A.till = 0; A.arrow = ''; }
     for (const c of A.cues) {
       if (c.moved && t > c.at + 0.25 && !c.shaved) { c.shaved = true; if (c.at - c.moved < 0.95 && A.hurt > 2) A.close(); }
-      if (t > c.at || t < c.at - c.lead) continue;
+      if (t > c.at || t < c.at - c.lead || before(c)) continue;
+      if (c.early && !c.said) hear(c, 'Your friend');
       if (A.mine(c) && !c.said && !c.silent) { if (A.duo ? t > c.at - LATE() : t > c.at - (kit.brave ? c.late || 1.9 : 2.7)) hear(c, c.by || (A.friend ? A.friend.name : 'Pip')); }
       if (c.said && kit.brave && A.mine(c) && !c.moved && (c.go === 'left' ? I.x < -0.5 : c.go === 'right' ? I.x > 0.5 : c.go === 'up' ? I.y > 0.5 : I.y < -0.5)) c.moved = t;
-      if (A.duo && c.to !== A.side && c.to !== 2 && !c.sent && t < c.at - 0.7 && !see) see = c;
+      if (A.duo && c.to !== A.side && c.to !== 2 && !c.sent && t < c.at - 0.7 && (!see || c.at < see.at)) see = c;
     }
     if (see) { T.label(see.go); fly.gift = 'none'; kit.ui.pulse('power', true); if (I.power && !held) { see.sent = true; kit.tell({ t: 'call', i: see.i }); if (see.go === 'down') A.snd.down(); else sound.play(see.go, { n: 0 }); T.hint = 0.8; T.show(see.go, 0.8); SPK.scene.voice.say(T.WORD[see.go], 'You'); tmp[0] = S.x; tmp[1] = S.y + 3; tmp[2] = S.z; fx.burst('wind', tmp, { size: 1.4, dir: [0, 0.3, 0] }); } }
     else if (T.plate) { T.label(''); kit.ui.pulse('power', false); } held = I.power; A.busy = !!see;   // (busy: the big button is an arrow just now)
@@ -137,6 +142,7 @@
     for (let k = 0; k < 3; k++) { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); [[pb, 3], [nb, 3], [cb, 4]].forEach(([q, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); }); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.d.byteLength, gl.DYNAMIC_DRAW); for (let e = 0; e < 4; e++) { gl.enableVertexAttribArray(3 + e); gl.vertexAttribPointer(3 + e, 4, gl.FLOAT, false, PER * 4, e * 16); gl.vertexAttribDivisor(3 + e, 1); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, xb); m.va.push(v); m.ib.push(b); }
     gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); all.push(m); m.put = (x, y, z, s, yaw, pitch, roll, st, col, glow) => { if (m.n >= most) return; const D = m.d; let i = m.n++ * PER; D[i++] = x; D[i++] = y; D[i++] = z; D[i++] = s; D[i++] = yaw || 0; D[i++] = pitch || 0; D[i++] = roll || 0; D[i++] = 0; D[i++] = col ? col[0] : 1; D[i++] = col ? col[1] : 1; D[i++] = col ? col[2] : 1; D[i++] = glow || 0; D[i++] = st ? st[0] : 1; D[i++] = st ? st[1] : 1; D[i++] = st ? st[2] : 1; D[i] = 0; }; return m;
   };
+  function warm(pass) { if (!(A.warm > 0)) return; if (pass !== 'clear' && all.length) { const m = all[0]; SPK.use(pass === 'shadow' ? PS : P); gl.bindVertexArray(m.va[0]); gl.drawElementsInstanced(gl.TRIANGLES, 3, m.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0, 1); gl.bindVertexArray(null); } for (const k in list) if (list[k].warm) list[k].warm(pass); }
   function drawMany() { let on = false; const sh = SPK.pass === 'shadow'; for (const m of all) { if (!m.shown || (sh && !m.shade)) continue; if (!on) { SPK.use(sh ? PS : P); on = true; } gl.bindVertexArray(m.va[m.k]); gl.drawElementsInstanced(gl.TRIANGLES, m.count, m.wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0, m.shown); } if (on) gl.bindVertexArray(null); }
 
   /* ---------- a wig of cloud, or a hat of snow: A.wig(d, secs, kind) puts one on dragon d; it comes off by itself ---------- */
@@ -155,9 +161,10 @@
   /* ================================================= sounds of its own ================================================= */
   let noise = null, noiseX = null; const instrument = () => (SPK.sound.on && SPK.sound.share ? SPK.sound.share() : null);
   /* a tone that glides from f0 to f1. o: { type, wait, attack, at: [x, y, z], to: a filter's height }  and a rush of air through a filter that glides */
-  const hall = (X, out, vol, at) => { const g = X.createGain(); let k = vol, pan = 0; if (at) { const dx = at[0] - SPK.cam[0], dy = at[1] - SPK.cam[1], dz = at[2] - SPK.cam[2], d = Math.hypot(dx, dy, dz); k *= 1 / (1 + d * 0.022); pan = clamp((dx * Math.cos(SPK.yaw) - dz * Math.sin(SPK.yaw)) / Math.max(d, 8), -0.8, 0.8); } if (X.createStereoPanner && pan) { const p = X.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); } else g.connect(out); return [g, k]; };
-  A.tone = function (f0, f1, secs, vol, o) { const s = instrument(); if (!s) return; o = o || {}; try { const X = s.X, t = X.currentTime + (o.wait || 0), n = X.createOscillator(), [g, k] = hall(X, s.out, vol, o.at); n.type = o.type || 'sine'; n.frequency.setValueAtTime(Math.max(20, f0), t); n.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + secs); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.attack || 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + secs); if (o.to) { const f = X.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.to; n.connect(f); f.connect(g); } else n.connect(g); n.start(t); n.stop(t + secs + 0.03); } catch (e) { /* silent, then */ } };
-  A.rush = function (f0, f1, secs, vol, o) { const s = instrument(); if (!s) return; o = o || {}; try { const X = s.X, t = X.currentTime + (o.wait || 0); if (noiseX !== X) { noiseX = X; noise = X.createBuffer(1, X.sampleRate, X.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = X.createBufferSource(), f = X.createBiquadFilter(), [g, k] = hall(X, s.out, vol, o.at); n.buffer = noise; n.loop = true; f.type = o.type || 'bandpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(Math.max(30, f0), t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + secs); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.attack || 0.02)); g.gain.exponentialRampToValueAtTime(0.0001, t + secs); n.connect(f); f.connect(g); n.start(t); n.stop(t + secs + 0.03); } catch (e) { /* silent, then */ } };
+  const hall = (X, out, vol, at) => { const g = X.createGain(); let k = vol, pan = 0; if (at) { const dx = at[0] - SPK.cam[0], dy = at[1] - SPK.cam[1], dz = at[2] - SPK.cam[2], d = Math.hypot(dx, dy, dz); k *= 1 / (1 + d * 0.022); pan = clamp((dx * Math.cos(SPK.yaw) - dz * Math.sin(SPK.yaw)) / Math.max(d, 8), -0.8, 0.8); } if (X.createStereoPanner && pan) { const p = X.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); g.last = p; } else g.connect(out); return [g, k]; }, tidy = (n, f, g) => { n.onended = () => { try { n.disconnect(); if (f) f.disconnect(); g.disconnect(); if (g.last) g.last.disconnect(); } catch (e) { /* gone already */ } }; };
+  const hiss = X => { if (noiseX === X) return; noiseX = X; noise = X.createBuffer(1, X.sampleRate, X.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; };   // (made at the beginning of the chapter, in the opening film)
+  A.tone = function (f0, f1, secs, vol, o) { const s = instrument(); if (!s) return; o = o || {}; try { const X = s.X, t = X.currentTime + (o.wait || 0), n = X.createOscillator(), [g, k] = hall(X, s.out, vol, o.at); n.type = o.type || 'sine'; n.frequency.setValueAtTime(Math.max(20, f0), t); n.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + secs); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.attack || 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + secs); let F = null; if (o.to) { const f = F = X.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.to; n.connect(f); f.connect(g); } else n.connect(g); tidy(n, F, g); n.start(t); n.stop(t + secs + 0.03); } catch (e) { /* silent, then */ } };
+  A.rush = function (f0, f1, secs, vol, o) { const s = instrument(); if (!s) return; o = o || {}; try { const X = s.X, t = X.currentTime + (o.wait || 0); hiss(X); const n = X.createBufferSource(), f = X.createBiquadFilter(), [g, k] = hall(X, s.out, vol, o.at); n.buffer = noise; n.loop = true; f.type = o.type || 'bandpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(Math.max(30, f0), t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + secs); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + (o.attack || 0.02)); g.gain.exponentialRampToValueAtTime(0.0001, t + secs); n.connect(f); f.connect(g); tidy(n, f, g); n.start(t); n.stop(t + secs + 0.03); } catch (e) { /* silent, then */ } };
   A.snd = {
     bell(at) { for (const [w, f] of [[0, 1318], [0.16, 1046], [0.42, 1318], [0.58, 1046]]) { A.tone(f, f * 0.995, 0.7, 0.10, { at, wait: w }); A.tone(f * 2.76, f * 2.75, 0.3, 0.035, { at, wait: w }); } },
     boing(at) { A.tone(150, 520, 0.34, 0.22, { at, type: 'triangle' }); A.tone(300, 760, 0.28, 0.08, { at, wait: 0.05 }); },
@@ -173,9 +180,9 @@
   /* ================================================= put into the picture ================================================= */
   const live = () => SPK.story.which === 5;
   SPK.extras.push({ id: 'a5',
-    step(dt) { if (!live()) { if (A.wasOn) { A.wasOn = false; A.home(); pawFor = 0; if (paws) { paws.remove(); paws = null; } A.goats.length = 0; wigs.length = 0; zoo(false); T.view = null; stage(null); } return; } A.wasOn = true; stepPaws(dt); },
-    ready(dt) { if (!live()) { for (const m of all) m.shown = 0; return; } for (const m of all) m.n = 0; const a = A.now; putWigs(dt); putGoats(); if (a && a.ready) a.ready(dt); else if (A.ready) A.ready(dt); for (const m of all) { m.shown = m.n; if (!m.n) continue; m.k = (m.k + 1) % 3; gl.bindBuffer(gl.ARRAY_BUFFER, m.ib[m.k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.d, 0, m.n * PER); } gl.bindBuffer(gl.ARRAY_BUFFER, null); },
-    draw() { if (!live()) return; drawMany(); const a = A.now; if (a && a.draw) a.draw(); }, cast() { if (!live()) return; drawMany(); const a = A.now; if (a && a.draw && a.casts !== false) a.draw(); }, clear() { if (!live()) return; const a = A.now; if (a && a.clear) a.clear(); },
+    step(dt) { if (!live()) { if (A.wasOn) { A.wasOn = false; A.home(); pawFor = 0; if (paws) { paws.remove(); paws = null; } A.goats.length = 0; wigs.length = 0; zoo(false); T.view = null; stage(null); } return; } if (!A.wasOn) { A.wasOn = true; const s = instrument(); if (s) try { hiss(s.X); } catch (e) { /* later */ } } stepPaws(dt); },
+    ready(dt) { if (!live()) { for (const m of all) m.shown = 0; if (A.warm > 0) A.warm--; return; } for (const m of all) m.n = 0; const a = A.now; putWigs(dt); putGoats(); if (a && a.ready) a.ready(dt); else if (A.ready) A.ready(dt); for (const m of all) { m.shown = m.n; if (!m.n) continue; m.k = (m.k + 1) % 3; gl.bindBuffer(gl.ARRAY_BUFFER, m.ib[m.k]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.d, 0, m.n * PER); } gl.bindBuffer(gl.ARRAY_BUFFER, null); },
+    draw() { if (!live()) { warm('main'); return; } drawMany(); const a = A.now; if (a && a.draw) a.draw(); }, cast() { if (!live()) { warm('shadow'); return; } drawMany(); const a = A.now; if (a && a.draw && a.casts !== false) a.draw(); }, clear() { if (!live()) { warm('clear'); return; } const a = A.now; if (a && a.clear) a.clear(); },
   });
   SPK.acts.about[5] = { feat: ['bell', "Ring the goat's bell four times"], brave: ['stars', 'Every part without one bonk'] };
 })();
@@ -1027,3 +1034,5 @@
   }
   A.sparkGorge = () => p3(LIST[1].u, 0, 18.2, [0, 0, 0]); A.sparkFork = () => p3(UF + 1, 13, 9, [0, 0, 0]); A.gorge = { U, at, PX, PZ, N0, NP, LIST, WALLS, rockAt, G, RK, END, MID, UF, BX, BZ, mesh: () => M };
 })();
+/* everything above is made only once */
+if (window.SPK.a5) window.SPK.a5.once();
