@@ -5,8 +5,9 @@ function impulse(ctx, secs, decay) {
   for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
   return buf;
 }
+/* (Safari on an iPad also has the state 'interrupted', after a call or Siri) */
 function initAudio() {
-  if (AUDIO.ctx) { if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {}); return; }
+  if (AUDIO.ctx) { if (AUDIO.ctx.state !== 'running' && AUDIO.ctx.state !== 'closed') AUDIO.ctx.resume().catch(() => {}); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
