@@ -257,6 +257,7 @@ function planTurn(d) { PLANUI.page = clamp(PLANUI.page + d, 0, PLANS.length - 1)
 function planHere(all) {
   const pl = game.player, plan = PLANS[PLANUI.page], rot = ((Math.round(pl.yaw / (Math.PI / 2)) % 4) + 4) % 4, f = [[0, -1], [-1, 0], [0, 1], [1, 0]][rot];
   const p = { key: plan.key, x: Math.floor(pl.x) + f[0] * 2, y: Math.floor(pl.y + 0.01), z: Math.floor(pl.z) + f[1] * 2, rot, dim: game.dim };
+  if (planAt(p).some(b => b[3] !== B.AIR && b[1] >= WH)) { closePlans(); toast('It is too high up here for this one. Try lower down.', 4); return; }   // (its top would be above the top of the world)
   setPlan(p);
   closePlans();
   if (all) {   // (Creative) build the lot at once

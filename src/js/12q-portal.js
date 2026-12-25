@@ -130,6 +130,7 @@ function usePortalKit(game, pl, x, y, z) {
   const a = Math.abs(Math.sin(pl.yaw)) > Math.abs(Math.cos(pl.yaw)) ? 1 : 0, [hx, hz] = portalAxis(a), px = hz, pz = hx;   // (across the way you are facing)
   const safe = b => b !== B.UNLOADED && b !== B.BEDROCK && b !== B.NETHER_PORTAL && (solidGround(b) || roomy(b) || LIQUID[b]);
   const fits = sp => {
+    if (sp.y + 3 >= WH) return false;   // (its top would be above the top of the world)
     for (let i = -1; i <= 2; i++) {
       const bx = sp.x + hx * i, bz = sp.z + hz * i;
       if (!safe(w.getBlock(bx, sp.y - 1, bz)) || w.getTile(bx, sp.y - 1, bz)) return false;   // (never where a chest or the like is)
