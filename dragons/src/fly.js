@@ -23,8 +23,10 @@
 
   /* with two players each has its own place on the grass, side by side, and the camera on the ground looks at the middle. who: 0 alone, 1 the one who opened the room, 2 the other */
   fly.place = function (who) { const p = who ? PAIR[who - 1] : MIDDLE; HOME[0] = p[0]; HOME[1] = p[1]; };
-  fly.stand = function () {
-    const y = fly.floor(HOME[0], HOME[1]); Object.assign(S, { mode: 'stand', x: HOME[0], z: HOME[1], y, yaw: Math.PI - 0.62, pitch: 0, roll: 0, turn: 0, speed: 0, slow: 0, flap: 0, glide: 0, fold: 1, legs: 0, clock: 0, windy: 0, lift: 0, push: 0, breath: 0, jaw: 0, hide: 0, aim: null, aimYaw: 0, aimPitch: 0, park: 0, spin: 0, near: false, brake: 0, admire: 0, hang: false, air: 1, dip: 0, whirl: 0, whirlT: 9 }); fly.wet = false; C.shake = C.side = C.p = C.q = 0; S.round = S.side = S.idle = 0; fly.anchor = fly.stage = fly.goal = null; upT = 0;
+  /* front: behind the open book your dragon stands before the village the child has built (V.door), as soon as there is one. title: for the book. Everything else begins on the meadow, as always */
+  fly.front = null; const door = () => { try { return SPK.village && SPK.village.door ? SPK.village.door() : null; } catch (e) { return null; } }; fly.astray = () => { const p = door() || HOME; return Math.hypot(S.x - p[0], S.z - p[1]) > 12; };
+  fly.stand = function (title) {
+    fly.front = title ? door() : null; const [hx, hz] = fly.front || HOME, y = fly.floor(hx, hz); Object.assign(S, { mode: 'stand', x: hx, z: hz, y, yaw: Math.PI - 0.62, pitch: 0, roll: 0, turn: 0, speed: 0, slow: 0, flap: 0, glide: 0, fold: 1, legs: 0, clock: 0, windy: 0, lift: 0, push: 0, breath: 0, jaw: 0, hide: 0, aim: null, aimYaw: 0, aimPitch: 0, park: 0, spin: 0, near: false, brake: 0, admire: 0, hang: false, air: 1, dip: 0, whirl: 0, whirlT: 9 }); fly.wet = false; C.shake = C.side = C.p = C.q = 0; S.round = S.side = S.idle = 0; fly.anchor = fly.stage = fly.goal = null; upT = 0;
     const f = SPK.land.H(S.x, S.z), a = ahead(S.yaw, 0), b = SPK.land.H(S.x - a[0] * 2.2, S.z - a[2] * 2.2); S.pitch = Math.atan2(f - b, 2.2) * 0.8; O.yaw = O.pitch = 0; C.snap = true;
   };
   fly.takeOff = function () { S.mode = 'rise'; S.clock = 0; S.from = { y: S.y, yaw: S.yaw, pitch: S.pitch, x: S.x, z: S.z, fold: S.fold, look: D.lookYaw || 0 }; O.yaw = O.pitch = 0; };
@@ -159,7 +161,7 @@
   fly.look = function (dt, aspect) {
     const tall = clamp(1.25 / aspect, 0.8, 1.7), slim = clamp(1.05 / aspect, 1, 1.5);   // (on an iPad held upright the views from the side step back, so that nobody is cut off)
     /* on the ground you see the dragon from the front. (wide: 0..1, further back, when there are friends beside it) */
-    const front = () => { const a = 0.30 * Math.sin(S.t * 0.13) + O.yaw, R = 12.8 * Math.max(1, Math.pow(tall, 0.75)) * (1 + 0.42 * fly.wide), g = fly.floor(MIDDLE[0], MIDDLE[1]), k = [MIDDLE[0] - 0.8, g + 2.35, MIDDLE[1]], pos = [k[0] + Math.sin(a) * R, g + 2.7 + O.pitch * 6 + 0.8 * fly.wide, k[2] + Math.cos(a) * R]; pos[1] = Math.max(pos[1], fly.floor(pos[0], pos[2]) + 0.8); return { pos, at: [k[0], k[1] + (aspect > 1 ? -1.15 : -1.9) - fly.low, k[2]], fov: 41 * Math.min(1.5, Math.pow(tall, 0.5)) }; };
+    const front = () => { const F = fly.front, M = F || MIDDLE, a = 0.30 * Math.sin(S.t * 0.13) + (F ? 0 : O.yaw); if (F) S.yaw = Math.PI - 0.62 - O.yaw; /* (before the village a finger turns the dragon, not the camera: that would fly through the houses) */ const R = 12.8 * Math.max(1, Math.pow(tall, 0.75)) * (1 + 0.42 * fly.wide), g = fly.floor(M[0], M[1]), k = [M[0] - 0.8, g + 2.35, M[1]], pos = [k[0] + Math.sin(a) * R, g + 2.7 + O.pitch * 6 + 0.8 * fly.wide, k[2] + Math.cos(a) * R]; pos[1] = Math.max(pos[1], fly.floor(pos[0], pos[2]) + 0.8); return { pos, at: [k[0], k[1] + (aspect > 1 ? -1.15 : -1.9) - fly.low, k[2]], fov: 41 * Math.min(1.5, Math.pow(tall, 0.5)) }; };
     if (S.mode === 'stand') { const v = front(); C.pos = v.pos; C.at = v.at; C.fov = v.fov; C.roll = 0; C.snap = true; C.k = 0; return C; }
     const base = 2 * Math.atan(Math.tan(25 * Math.PI / 180) * Math.max(1.06, 1 / aspect)) * 180 / Math.PI;
     if (!O.held) { O.idle += dt; if (O.idle > 0.9) { O.yaw = ease(turnTo(0, O.yaw), 0, 2.2, dt); O.pitch = ease(O.pitch, 0, 2.2, dt); } }
