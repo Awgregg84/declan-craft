@@ -30,8 +30,17 @@ function questMend(q) {
   toast('There are none of those left to find here, so your quest is now: ' + questTask(q).replace('bring me', 'bring') + '.', 5);
   if (MP.role === 'guest') MP.sendSave();
 }
-const QUEST_WHY = { villager: ['My roof needs mending.', 'I am baking for the whole village.', 'The winter is coming.', 'My workshop has run out.'], martian: ['We have none of those on Mars!', 'It is for my collection.', 'My dome needs brightening up.'], student: ['It is for my homework.', 'Professor will be cross if I forget.', 'It is for a potion.'] };
-const plural = (id, n) => n + ' ' + itemName(id) + (n > 1 && !/s$/.test(itemName(id)) ? 's' : '');
+/* why they ask: [what they say, the things it fits (none given: any thing), it fits digging and the rest as well] */
+const QUEST_WHY = () => ({
+  villager: [['My roof needs mending.', [B.OAK_LOG, B.COBBLE]], ['I am baking for the whole village.', [I.APPLE, I.BREAD, B.PUMPKIN, B.SUGAR_CANE]], ['The winter is coming.', null, true], ['My workshop has run out.', [B.OAK_LOG, B.COBBLE, I.COAL, I.IRON_INGOT, I.LEATHER, I.FEATHER, B.WOOL]]],
+  martian: [['We have none of those on Mars!', [B.OAK_LOG, I.BOOK, I.COAL, B.TORCH, B.OAK_SAPLING]], ['It is for my collection.'], ['My dome needs brightening up.', [B.GLASS, B.WOOL, B.TORCH, I.MARS_CRYSTAL, B.OAK_SAPLING]]],
+  student: [['It is for my homework.', null, true], ['Professor will be cross if I forget.', null, true], ['It is for a potion.', [I.FEATHER, I.GLASS_BOTTLE, I.APPLE, B.POPPY]]],
+});
+function questWhy(q) {
+  const l = QUEST_WHY()[q.g].filter(w => (q.k === 'fetch' ? !w[1] || w[1].includes(q.id) : w[2]));
+  return l.length ? l[randInt(0, l.length - 1)][0] : '';
+}
+const plural = (id, n) => { const t = itemName(id); return n + ' ' + (n < 2 || /(s|Coal|Bread|Leather|Paper|Wool|Cod|Cobblestone)$/.test(t) ? t : /[^aeiou]y$/.test(t) ? t.slice(0, -1) + 'ies' : t + (/(ch|sh|x)$/.test(t) ? 'es' : 's')); };
 const questBits = n => { let c = 0; for (let v = n | 0; v; v >>= 1) c += v & 1; return c; };
 /* who can give quests (and take them back): 'villager', 'martian', 'student', or null */
 function questGiver(e) {
@@ -53,7 +62,7 @@ function questOffer(e) {
   if (difficulty() > 0 && game.mode === 'survival' && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
   if (g === 'martian') { if (ruinsLeft()) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
   const q = Object.assign({ g }, opts[randInt(0, opts.length - 1)]);
-  q.why = QUEST_WHY[g][randInt(0, QUEST_WHY[g].length - 1)];
+  q.why = questWhy(q);
   q.r = questReward(done + 1);
   return (e.questOffer = q);
 }
@@ -135,7 +144,7 @@ function questTalk(e, also) {
   box.appendChild(h('h3', { text: who + ' says:' }));
   if (!q) {
     const o = questOffer(e);
-    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'Hello, ' + playerName() + '! Could you help me? Please ' + questTask(o) + '. ' + o.why }));
+    box.appendChild(h('p', { class: 'race-info', id: 'quest-text', text: 'Hello, ' + playerName() + '! Could you help me? Please ' + questTask(o) + '.' + (o.why ? ' ' + o.why : '') }));
     box.appendChild(h('p', { class: 'race-info', id: 'quest-reward', text: 'Your reward: ' + questRewardText(o.r) + '.' }));
     btn("I'll do it!", 'planet-btn race-go', 'quest-yes', () => { questTake(o); e.questOffer = null; });
     btn('Not now', 'planet-cancel', 'quest-no');
