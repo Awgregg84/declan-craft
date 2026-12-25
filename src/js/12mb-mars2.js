@@ -142,9 +142,11 @@ function petTap(game, pl, e, hid, creative) {
   if (!robotMine(e)) { toast("That's someone else's Blip.", 2); sfx('blipSay', e.x, e.y + 0.5, e.z); return; }
   const food = MARS_FOOD().includes(hid);
   if (food && !creative) pl.consumeHeld(1);
+  const was = e.stage;
   if (e.proxy) MP.send({ t: 'pet', e: e.nid, a: food ? 'feed' : 'sit' });
   else petDo(game, e, food ? 'feed' : 'sit');
-  if (food) toast(e.stage === 1 ? 'Yum! Your Blip is growing (' + Math.min(3, (e.fed | 0) + (e.proxy ? 1 : 0)) + ' of 3 meals).' : 'Yum! Your Blip is happy.', 2.5);
+  if (e.stage !== was) { /* (it grew up: petDo has said so, and that is the news) */ }
+  else if (food) toast(e.stage === 1 ? 'Yum! Your Blip is growing (' + Math.min(3, (e.fed | 0) + (e.proxy ? 1 : 0)) + ' of 3 meals).' : 'Yum! Your Blip is happy.', 2.5);
   else toast((e.proxy ? !e.sit : e.sit) ? 'Your Blip sits down to wait.' : 'Your Blip follows you again!', 2);
   ui.dirty = true;
 }
