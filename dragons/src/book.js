@@ -435,7 +435,7 @@
   }
   /* a tap on one of those pages. Says true when it was for the book */
   book.tapped = function (d, b) { if (!/^t-/.test(d || '')) return false; book.flip(d.slice(2)); if (d === 't-count') b.textContent = counts(); else if (d === 't-gentle') b.textContent = bolts(); else if (d === 't-sofa') b.textContent = sofa(); else if (d === 't-ipad') { b.textContent = reader(); const v = SPK.scene.voice; if (v && v.stop) v.stop(); if (opt.voice) speak(NUDGE[4]); } return true; };
-  book.button = (d, n) => icon(/^m\d+$/.test(d) ? (+d.slice(1) === SPK.story.which ? 'again' : 'next') : d === 'title' ? 'book' : d === 'on' ? 'wing' : 'undo') + `<span>${n}</span>`;
+  book.button = (d, n) => (d === 'm18' && SPK.village && SPK.village.home ? `<i class="ic">${SPK.village.home.icon}</i>` : icon(/^m\d+$/.test(d) ? (+d.slice(1) === SPK.story.which ? 'again' : 'next') : d === 'title' ? 'book' : d === 'on' ? 'wing' : 'undo')) + `<span>${n}</span>`;
 
   /* is your dragon somewhere else than on its meadow? Then a page turns before the book is shown again */
   book.far = () => byHand && S.mode !== 'stand';

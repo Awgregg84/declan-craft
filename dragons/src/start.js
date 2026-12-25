@@ -192,6 +192,7 @@
   /* the end of a mission: a few words and what to do next. The world goes on behind it */
   let cardAt = 0; function card(head, text, buttons) {
     const c = $('card'); c.hidden = !head; if (!head) return; ui.quiet(false); release(); if (T.state !== 'menu') T.state = 'card'; for (const id of ['stick', 'slow', 'flap', 'power']) $(id).hidden = true; hush(); cardAt = performance.now(); c.innerHTML = '<h2></h2><p></p><div class="row"></div>' + book.crest(story.which); c.children[0].textContent = head; c.children[1].textContent = text;
+    if (SPK.village && SPK.village.card) buttons = SPK.village.card(buttons);   /* (a friend waits at home with a parcel) */
     for (const [d, n] of buttons) { const b = document.createElement('button'); b.dataset.do = d; b.innerHTML = book.button(d, n); c.children[2].appendChild(b); } if (SPK.stars) SPK.stars.card(c, story.which);
     { const v = SPK.scene.voice, my = cardAt, V = SPK.voices || {}, who = { name: '', ipad: !!text && !!V[head] !== !!V[text] }, still = () => T.state === 'card' && cardAt === my, say_ = n => { if (!still()) return; if (SPK.scene.talking && n < 30) { setTimeout(say_, 250, n + 1); return; } const t = v.say(head, who) || 0; if (text) setTimeout(() => { if (still()) v.say(text, who); }, t * 1000 + 500); }; say_(0); }   // (read aloud: the last sentence of a chapter is often its best one, and not everybody can read. An object, because with '' nothing is read while the last picture of a film stays behind the card)
   }

@@ -41,5 +41,18 @@ Old: `free = () => !SPK.story.which &&`   New: `free = () => (!SPK.story.which |
 ## 8. `dragons/test/village.mjs`: a test of its own
 `node dragons/test/village.mjs` (about 10 seconds): pretend children do thousands of things, saving and loading, two pretend iPads with late, doubled and lost messages.
 
+## 9. THE HOME, `dragons/src/start.js`, `card()`: the golden button "Home!" on an end card
+Before the line `for (const [d, n] of buttons) { const b = document.createElement('button'); b.dataset.do = d;` one new line:
+`    if (SPK.village && SPK.village.card) buttons = SPK.village.card(buttons);   /* (a friend waits at home with a parcel) */`
+Why: `V.card` puts `['m18', 'Home!']` first when this chapter is finished and a parcel waits, and gives the buttons back as they are otherwise. The click needs nothing new (m18 opens chapter 18).
+
+## 10. THE HOME, `dragons/src/book.js`, `book.button`: a little house for it
+Old: `book.button = (d, n) => icon(`
+New: `` book.button = (d, n) => (d === 'm18' && SPK.village && SPK.village.home ? `<i class="ic">${SPK.village.home.icon}</i>` : icon( ``
+and at the end of the same line, old: `: d === 'on' ? 'wing' : 'undo') +`   New: `: d === 'on' ? 'wing' : 'undo')) +`
+
+## 11. THE HOME: what is remembered, and what the other chapters need
+`box.build.o`: a bit for each chapter whose present has been put down (written in the same moment as the piece itself). It stays when the book starts from the beginning, because `box.build` stays: nothing comes twice. A parcel waits when `SPK.book.done[n]` is set (for the moon, 11, also when `box.moonfire` is) and the bit is not. So 11 and 12 bring their friends by themselves as soon as those chapters exist.
+
 ## What it is measured against, and what nobody has tried yet
 Drawn without a graphics chip, against plain forest flight in the same run: 80 pieces 101 to 109 %, a completely full village (248 pieces) 101 to 124 %. Not tried on a real iPad: speed, sound, the two iPads over a real Wi-Fi. The residents' sentences have no recordings yet; the iPad's own voice reads them.
