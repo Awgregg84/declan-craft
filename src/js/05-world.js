@@ -684,11 +684,13 @@ class World {
       if (!this.growTree(x, y, z, SAPLING_KIND[b])) { this.setBlock(x, y, z, b, 0, true); this.saplings.set(k, this.clock + 60); }
     }
   }
-  randomTicks(px, pz) {
+  /* seen: chunks already done this time (players standing together don't make things grow twice as fast) */
+  randomTicks(px, pz, seen) {
     const pcx = Math.floor(px) >> 4, pcz = Math.floor(pz) >> 4;
     for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
       const c = this.getChunk(pcx + dx, pcz + dz);
-      if (!c) continue;
+      if (!c || seen.has(c.key)) continue;
+      seen.add(c.key);
       for (let k = 0; k < 24; k++) {
         const i = (Math.random() * CVOL) | 0, b = c.blocks[i];
         if (b === B.SUGAR_CANE) { this.growCane(c.cx * 16 + (i & 15), i >> 8, c.cz * 16 + ((i >> 4) & 15)); continue; }
@@ -760,7 +762,7 @@ class World {
     this.tickGravity();
     this.tickPortals();
     this.randT += dt;
-    if (this.randT > 0.25) { this.randT = 0; this.randomTicks(px, pz); this.tickSaplings(); }
+    if (this.randT > 0.25) { this.randT = 0; const seen = new Set(); this.randomTicks(px, pz, seen); for (const [ex, ez] of this.extraCenters) this.randomTicks(ex, ez, seen); this.tickSaplings(); }
     this.tickFurnaces(dt);
   }
 
