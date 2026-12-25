@@ -36,7 +36,7 @@ function wandHeld(pl, id) {
   el('tb-spell').hidden = id !== I.WAND && id !== I.LASER;
   if (id === I.WAND) showSpell(pl, false);
   if (id === I.LASER) showLaserColor(pl, false);
-  else if (pl.lumos) { pl.lumos = false; sfx('lumosOff', pl.x, pl.y + 1.5, pl.z); }
+  if (id !== I.WAND && pl.lumos) { pl.lumos = false; sfx('lumosOff', pl.x, pl.y + 1.5, pl.z); }
 }
 /* tap with the wand: cast the spell (returns how long until the next one) */
 function castSpell(game, pl) {
