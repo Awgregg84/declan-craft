@@ -25,7 +25,9 @@ Why: `land.mown(x, z)` is put there by village.js only while a village is to be 
 
 ## 5. `dragons/src/start.js`, `two.event`, message 'go': nobody is thrown out of building
 Old: `T.fixed = false; } toFly(n, true); }`
-New: `T.fixed = false; } if (n === 8 && story.which === 8 && (T.state === 'fly' || T.state === 'menu')) { two.send({ t: 'set', n }); return; } toFly(n, true); }`
+New: `T.fixed = false; } if (n === 8 && story.which === 8 && (T.state === 'fly' || T.state === 'menu')) { story.company(); two.send({ t: 'set', n }); return; } toFly(n, true); }`
+And in the row of the message 'tribe', old: `if (!story.which || T.state === 'title') story.company();`
+New: `if (!story.which || story.which === 8 || T.state === 'title') story.company();`
 Why: when a child comes back to the village from the book, the friend who is building there simply goes on (before, it was sent behind the curtain and began anew).
 
 ## 6. `dragons/src/photo.js`: the camera also works when one flies through the village (chapter 8)
@@ -34,3 +36,9 @@ Three places, each `!SPK.story.which` becomes `(!SPK.story.which || SPK.story.wh
 ## 7. `dragons/src/together.js`: friends can hug over the village
 Old: `free = () => !SPK.story.which &&`
 New: `free = () => (!SPK.story.which || SPK.story.which === 8) &&`
+
+## 8. `dragons/test/village.mjs`: a test of its own
+`node dragons/test/village.mjs` (about 10 seconds): pretend children do thousands of things, saving and loading, two pretend iPads with late, doubled and lost messages.
+
+## What it is measured against, and what nobody has tried yet
+Drawn without a graphics chip, against plain forest flight in the same run: 80 pieces 101 to 109 %, a completely full village (248 pieces) 101 to 124 %. Not tried on a real iPad: speed, sound, the two iPads over a real Wi-Fi. The residents' sentences have no recordings yet; the iPad's own voice reads them.
