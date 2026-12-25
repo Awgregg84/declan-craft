@@ -131,7 +131,7 @@
   let lit = false; const flashAt = [0, 0, 0];
   const UP = [0, 1, 0]; function stripes(dt) {
     const on = S.tribe === 'sea' && S.breath > 0 && fly.wet, n = their(); if (on) { SPK.light(set(flashAt, S.x, S.y + 2, S.z), 52, SPK.gear ? SPK.gear.glow(SPK.me, TEAL) : TEAL, 1.7 * S.breath); if (SPK.deep.puff) SPK.deep.puff(flashAt, UP, dt, 'flash'); if (!lit) for (const j of J) if (!j.own && j.i < HERE2 && from(BED[j.i]) < 95) tune.push([time + 0.25 + from(BED[j.i]) / 70, j.i]); } lit = on;
-    if (n && mate().tribe === 'sea' && n.breath > 0 && under(n)) SPK.light(set(tmp2, n.x, n.y + 2, n.z), 52, TEAL, 1.7 * n.breath);
+    if (n && mate().tribe === 'sea' && n.breath > 0 && under(n)) SPK.light(set(tmp2, n.x, n.y + 2, n.z), 52, SPK.gear ? SPK.gear.glow(mate().d, TEAL) : TEAL, 1.7 * n.breath);
   }
 
   /* ================================================= the way ================================================= */
