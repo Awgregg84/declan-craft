@@ -4,7 +4,7 @@
   'use strict';
   const SPK = window.SPK, PI = Math.PI, TAU = PI * 2, SEA = 28.9, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), sst = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
   /* the place: C its middle, R how far from it one can build. MAX: how many pieces */
-  const V = SPK.village = { C: [138, 58], R: 40, MAX: 250, SEA, N: 8, all: [], kinds: {}, order: [], chests: ['home', 'light', 'way', 'garden', 'fun', 'land'], steps: [], building: false, ghost: null, theirs: null, picked: null, guest: false, ears: [], rev: 0, dusk: 0 };
+  const V = SPK.village = { C: [138, 58], R: 40, MAX: 250, SEA, N: 18, all: [], kinds: {}, order: [], chests: ['home', 'light', 'way', 'garden', 'fun', 'land'], steps: [], building: false, ghost: null, theirs: null, picked: null, guest: false, ears: [], rev: 0, dusk: 0 };
   V.on = f => { V.ears.push(f); }; const tell = (what, p, mine) => { V.rev++; for (const f of V.ears) f(what, p, mine); };
 
   /* ---------- the kinds. V.kind('nest', { code, chest, name, r, top, ... make(Y) }); see the list at the pieces ---------- */
@@ -182,6 +182,7 @@
     vRp = iA.xyz - uCam + p; vN = n; vC = vec4(mix(aC.rgb, aC.rgb * iC.rgb, dye), m); vT = vec4(aT / 256.0, max(aN.w, 0.0), iC.w); gl_Position = uVP * vec4(vRp, 1.0);
   }`;
   const FS = `${SPK.GLSL_NZ} in vec3 vRp, vN, vO; in vec4 vC, vT; out vec4 outColor; uniform float uDusk, uGhost; uniform highp sampler2DArray uA, uN; const mat2 TW = mat2(0.8, 0.6, -0.6, 0.8);
+  void whiten(inout vec3 alb, vec3 n, inout float rough, inout float f0) { float k = smoothstep(1.06 - 0.84 * uSnow, 1.36 - 0.80 * uSnow, n.y + 0.11 * sin(n.x * 19.0 + 1.0) * sin(n.z * 15.0)); alb = mix(alb, vec3(0.80, 0.865, 0.95), k); rough = mix(rough, 0.80, k); f0 = mix(f0, 0.03, k); }   // (snow, as core.js puts it on everything else)
   vec4 ground(float l, float s, float far, vec2 p) { return mix(texture(uA, vec3(p / s, l)), texture(uA, vec3(TW * p / (s * 4.3), l)), far); }
   vec4 groundN(float l, float s, float far, vec2 p) { return mix(texture(uN, vec3(p / s, l)), texture(uN, vec3(TW * p / (s * 4.3), l)), far); }
   void main() {
@@ -210,7 +211,7 @@
   /* the same for what is far away, with a simpler light: one look at the shadow instead of four to six, and no mirror of the sky. From there one cannot tell, and in a full village it is most of the picture */
   const FAR = FS.replace('  void main() {', `  float sh1(vec3 rp, vec3 n) { if (uShOn < 0.5) return 1.0; vec4 q = uShMat * vec4(rp + n * 0.09, 1.0); vec3 p = q.xyz / q.w * 0.5 + 0.5; vec2 e = abs(p.xy - 0.5); if (max(e.x, e.y) > 0.495 || p.z > 1.0) return 1.0; return mix(1.0, texture(uShMap, vec3(p.xy, p.z - 0.0006)), smoothstep(0.495, 0.42, max(e.x, e.y))); }
   vec3 plain(vec3 a, vec3 n, vec3 v, vec3 rp, float rough, float f0, float ao, float sh) {
-    if (uSnow > 0.0 && rough > 0.34 && uDeepA.x < 0.5) snowOn(a, n, rough, f0); float nl = max(dot(n, uSun), 0.0); vec3 sc = uSunCol * sh, amb = mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * (0.55 + 0.45 * ao) * ao; if (uDeepA.x > 0.5) inSea(rp, n, sc, amb);
+    if (uSnow > 0.0 && rough > 0.34 && uDeepA.x < 0.5) whiten(a, n, rough, f0); float nl = max(dot(n, uSun), 0.0); vec3 sc = uSunCol * sh, amb = mix(uGnd, mix(uHor, uZen, 0.55), smoothstep(0.0, 1.0, n.y * 0.5 + 0.5)) * (0.55 + 0.45 * ao) * ao; if (uDeepA.x > 0.5) inSea(rp, n, sc, amb);
     vec3 c = a * (sc * nl + amb + lampLight(rp, n)) + mix(uGnd, uHor, 0.6) * f0 * ao * (1.0 - rough * 0.6);
     if (rough < 0.5) { float nh = max(dot(n, normalize(uSun + v + 0.00001)), 0.0), q = rough * rough, d = nh * nh * (q * q - 1.0) + 1.0; c += sc * min(q * q * f0 * nl / (3.14159 * d * d * (4.0 * max(dot(n, v), 0.0) + 0.05)), 6.0); } return c; }
   void main() {`).replace('lit(a, n, v, vRp, rough, f0, ao, shadowAt(vRp, n))', 'plain(a, n, v, vRp, rough, f0, ao, sh1(vRp, n))').replace('shadowAt(vRp, n)) * ao; }   // brass', 'sh1(vRp, n)) * ao; }   // brass');

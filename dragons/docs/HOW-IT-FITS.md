@@ -21,8 +21,8 @@ from the books. Everything else (characters, places, story, look) must be our ow
 
 **Mission 1, "Five Cold Lamps".** Great stone lamps round the bay went out one night. Fly round and breathe fire into five of
 them; dark haze rolls off the land with each one; when the fifth burns, the mountain gives a small, funny cough. "What was THAT?"
-SkyWings, NightWings, SandWings and MudWings breathe fire. RainWings, SeaWings and IceWings have no fire (the boy knows the books and
-will complain otherwise), so they carry a burning branch in their claws and light the lamps with that.
+SkyWings, NightWings, SandWings and MudWings breathe fire. RainWings, SeaWings and IceWings have no fire (that is how it is with these tribes, and
+children notice), so they carry a burning branch in their claws and light the lamps with that.
 
 **Mission 2, "The Show-off and the Sneak".** A baby dragon (his name is Crumb) is caught in a rope net in a nest on top of a tall sea rock. Two
 grumpy guards sit on two rocks beside it and swing lanterns that they hold in their mouths. A RainWing is the sneak: it fades into the
@@ -310,3 +310,14 @@ SPK.extras.push({
 * To remember something: `SPK.book.box.<your id> = small plain data; SPK.book.save()`. It stays on this iPad.
 * Everything else as in BRIEF2.md: light, sound, SPK.kit, budgets (no scene above 110% of forest flight, script well under 1 ms, no new objects per picture, few draw calls), nothing in the way of the story, two children everywhere, no losing, nobody hurt. No DOM at load time without `typeof document` (the simulators have none); buttons of your own are made by script, look like the others (page.html) and stay clear of thumbs and of the other buttons.
 * The storybook page "Just fly" (director d0) shows the hours of the day and below them (or beside them) the cards of SPK.extras.
+
+## Tools and tests that are here (all from the root of the repository, after `node build.mjs`)
+* `cd dragons/tools && npm install` once; pictures need Mesa: `apt-get install -y libegl1 libgles2 libgl1-mesa-dri python3-pil`.
+* `node dragons/tools/pic.mjs <chapter> <tribe> <prefix> "<name>=<condition or seconds> | ..."`: the real page without a browser, played by a pretend child, photographed at these moments (no "|" inside a condition). `node dragons/tools/sheet.py`: pictures side by side. PAGE=<html> takes another page.
+* `dragons/tools/shoot.mjs`: a camera of your own, dragons and light placed by hand (its head explains it).
+* `node dragons/tools/lines.mjs <name> "1sky,2rain"`: the real page without drawing, a whole chapter in seconds, and every sentence that is said.
+* `node dragons/tools/chain.mjs "3:w,4:s" sky rain`: two whole real pages with a pretend line between them, with trouble of every kind (its head explains it).
+* `CH=3 node dragons/test/play.mjs sky3,rain3`, `CH=3 node dragons/test/two.mjs sky-rain3`, `CH=3 node dragons/test/stick.mjs up,flat,down,tap,flap sky,rain`: the rules only (everything that draws is a stand-in, `dragons/test/stand/`), in a second: alone, for two, children who play in their own way.
+* `node dragons/test/pages.mjs "1,5" sky rain`: two real pages in a browser over a real connection (needs `cd tools && npm install`).
+* Parts are joined in the order of the list in `dragons/build.mjs`; files that do not exist yet are left out, so a new part only has to have the right name.
+* Several test runs at once share the processor by group: `echo 9 > /proc/self/autogroup` lets a run step back.

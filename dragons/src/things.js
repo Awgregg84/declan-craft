@@ -341,7 +341,7 @@ void main() {
       } else { float ms = smoothstep(0.50, 0.78, w1 + 0.32 * N.y - 0.10) * smoothstep(-0.1, 0.6, N.y); if (uKind < 0.5) { alb = mix(alb, vec3(0.085, 0.105, 0.030) * (0.6 + 0.9 * a.a), ms * 0.72); alb = mix(alb, vec3(0.46, 0.44, 0.34), smoothstep(0.66, 0.78, w2) * 0.5); } }
     }
     if (isLamp && uV.x > 0.0) {                                            // the light of the fire: straight from the flame, and a warm breath on everything near the bowl
-      vec3 L = uFl.xyz - vRp; float d2 = dot(L, L); L *= inversesqrt(max(d2, 0.01)); float hit = max((dot(n, L) + 0.22) / 1.22, 0.0) * vS.z, near = exp(-max(${f1(BOWL)} - vO.y, 0.0) * 0.34); glow += alb * vec3(1.0, 0.40, 0.095) * uFl.w * (m > 2.5 ? 0.25 : 1.0) * (hit * 34.0 / (1.0 + d2 * 0.16) + near * (0.45 + 0.55 * max(n.y, 0.0)) * 1.5 * ao);
+      vec3 L = uFl.xyz - vRp; float d2 = dot(L, L); L *= inversesqrt(max(d2, 0.01)); float hit = max((dot(n, L) + 0.22) / 1.22, 0.0) * vS.z, near = exp(-max(${f1(BOWL)} - vO.y, 0.0) * 0.34); glow += alb * vec3(1.0, 0.40, 0.095) * uFl.w * min(1.0, 0.45 / uExpo) * (m > 2.5 ? 0.25 : 1.0) * (hit * 34.0 / (1.0 + d2 * 0.16) + near * (0.45 + 0.55 * max(n.y, 0.0)) * 1.5 * ao);
     }
   } else if (m < 4.5) {                                                    // ---- branches: bark that runs along them, black and glowing where they burnt
     vec4 a = texture(uA, vec3(vU.x, vU.y * 0.55, 2.0)), g = texture(uN, vec3(vU.x, vU.y * 0.55, 2.0)); vec3 r = a.rgb * a.rgb * 7.6; alb *= mix(vec3(1.0), r, 0.60) * 1.15; n = normalize(N + (T * (g.x * 2.0 - 1.0) + B * (g.y * 2.0 - 1.0) * 0.4) * 0.9); ao *= mix(1.0, g.z, 0.7); alb = mix(alb, vec3(0.014, 0.012, 0.012), soot * 0.85); glow = alb * uHor * 0.35 * ao;
@@ -364,7 +364,7 @@ void main() {
   } else {                                                                 // ---- ice
     rough = 0.16; f0 = 0.05; glow = alb * (uHor * 0.30 + uSunCol * 0.10 * pow(max(dot(-V, uSun), 0.0), 2.0));
   }
-  vec3 c = lit(alb, n, V, vRp, clamp(rough, 0.08, 1.0), f0, ao, shadowAt(vRp, N)); outColor = vec4(finish(air(c + glow, vRp)), 1.0);
+  vec3 c = lit(alb, n, V, vRp, clamp(rough, 0.08, 1.0), f0, ao, shadowAt(vRp, N)); if (isLamp) c -= alb * lampLight(vRp, n) * 0.85 * smoothstep(0.8, 1.3, uExpo); outColor = vec4(finish(air(c + glow, vRp)), 1.0);
 }`;
 
   /* ================================================= the two armies ================================================= */
@@ -391,11 +391,11 @@ void main() {
   /* ================================================= the list of things ================================================= */
   const KIND = { lamp: 1, perch: 0, nest: 0, net: 2, lantern: 4, branch: 5, crack: 3, flock: 9 }, BIG = { lamp: [5, 11.5], perch: [-2, 7], nest: [0.6, 4.6], net: [0.8, 5.5], lantern: [-0.7, 1.3], branch: [0, 1.7], crack: [0, 6.5] };   // (BIG: height of the middle, and how far it reaches from there: to know whether it can be seen)
   let P = null, PS = null;
-  things.build = function () {
-    paintSigns(); P = SPK.program('out vec3 vRp, vN, vO; out vec4 vT, vU, vS;' + VS, FS); PS = SPK.program(PLACE + '\n}', 'out vec4 outColor; void main() { outColor = vec4(1.0); }');
-    kinds.lamp = toGpu(lampMesh(1), 'lamp'); kinds.lampFar = toGpu(lampMesh(0), 'lampFar'); kinds.perch = toGpu(perchMesh(), 'perch'); kinds.nest = toGpu(nestMesh(), 'nest'); kinds.net = toGpu(netMesh(), 'net'); kinds.lantern = toGpu(lanternMesh(), 'lantern'); kinds.branch = toGpu(branchMesh(), 'branch');
+  /* (in small steps, so that the page never stands still for long while it is being made) */
+  const making = [() => paintSigns(), () => { P = SPK.program('out vec3 vRp, vN, vO; out vec4 vT, vU, vS;' + VS, FS); PS = SPK.program(PLACE + '\n}', 'out vec4 outColor; void main() { outColor = vec4(1.0); }'); },
+    ...Object.entries({ lamp: () => lampMesh(1), lampFar: () => lampMesh(0), perch: perchMesh, nest: nestMesh, net: netMesh, lantern: lanternMesh, branch: branchMesh }).map(([k, f]) => () => { kinds[k] = toGpu(f(), k); }), () => {
     const c = crackMesh(); kinds.crack = toGpu(c, 'crack'); kinds.crack.data = new Float32Array(pack(c)); flockMesh(); for (const k in kinds) if (k !== 'crack') kinds[k].pile = null;
-  };
+  }]; things.build = function () { for (const f of making) f(); }; things.build.steps = making;
   /* besides what every kind has (at, yaw, shown): lamp lit | perch r | net melt, gone, slip (which way it slides off, an angle like yaw) | lantern dir, glow | branch dir, ember (how much its end glows) | crack open, warm (a glow deep down) | flock r, n, scatter (yaw: where they go when they leave; 0 is over the mountains) */
   things.add = function (kind, at, o) {
     const t = Object.assign({ kind, at, yaw: 0, shown: true }, kind === 'lamp' ? { lit: 0 } : kind === 'perch' ? { r: 5 } : kind === 'net' ? { melt: [0, 0, 0, 0], gone: 0, slip: 0.6, since: [0, 0, 0, 0], bounce: [0, 0, 0, 0] } : kind === 'lantern' ? { dir: [0, 0, -1], glow: 0 } : kind === 'branch' ? { dir: [0, 0, -1], ember: 1 } : kind === 'crack' ? { open: 0, warm: 0 } : kind === 'flock' ? { r: 60, n: 14, scatter: 0, left: -1 } : {}, o);
