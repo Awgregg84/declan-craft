@@ -415,6 +415,7 @@ class Player {
     // throw an ender pearl; a fire charge lights a portal frame, or flies off as a little fireball
     if ((hid === I.ENDER_PEARL || hid === I.FIRE_CHARGE || hid === I.XP_BOTTLE) && inp.use && inp.usePressed && this.useCd <= 0 && !interactive) {
       this.useCd = 0.6; inp.usePressed = false;
+      if (hid === I.ENDER_PEARL && (this.riding || CARN.seat)) { toast('Get out first, then throw the pearl!', 3); return; }   // (it can't take you out of a seat, so it isn't used up)
       const t = this.target;
       if (hid === I.FIRE_CHARGE && t && t.face >= 0 && lightPortalAt(game, t.x + DX[t.face], t.y + DY[t.face], t.z + DZ[t.face])) sfx('portalLight', t.x + 0.5, t.y + 1, t.z + 0.5);
       else if (hid === I.ENDER_PEARL || hid === I.XP_BOTTLE) { playerShoot(game, hid === I.ENDER_PEARL ? 'pearl' : 'xpb', hid === I.ENDER_PEARL ? 24 : 16, {}); sfx('pearlThrow', this.x, this.y + 1.5, this.z); if (MP.role === 'host') MP.sfx('pearlThrow', this.x, this.y + 1.5, this.z); }

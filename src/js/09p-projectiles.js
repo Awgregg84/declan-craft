@@ -184,7 +184,7 @@ function pearlLand(game, e, x, y, z, blk) {
   if (fy === null) return;   // nowhere to stand there: the pearl is used up, and you stay put
   if (e.owner === 'me') {
     const pl = game.player;
-    if (!pl.alive || game.state !== 'playing') return;
+    if (!pl.alive || game.state !== 'playing' || pl.riding || CARN.seat) return;   // (you sat down while it flew)
     pl.x = x; pl.y = fy; pl.z = z; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
     pl.damage(3, 'fall');
     return;

@@ -767,7 +767,7 @@ const MP = {
       }
       case 'tele': {   // our ender pearl landed: off we go
         const pl = game.player;
-        if (game.state !== 'playing' || !pl.alive || !okXYZ(m.at) || pl.riding) break;
+        if (game.state !== 'playing' || !pl.alive || !okXYZ(m.at) || pl.riding || CARN.seat) break;
         [pl.x, pl.y, pl.z] = m.at; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0;
         pl.damage(3, 'fall');
         break;
