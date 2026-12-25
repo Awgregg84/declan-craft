@@ -31,7 +31,7 @@ function bayModule() {
   const ISLES = [[70, 74, 24, 11, 0.8], [-34, 128, 34, 19, 0.85], [104, 46, 7.5, 19, 0.42], [119, 60, 5.5, 13, 0.42], [92, 66, 4.5, 9, 0.42], [-120, 190, 60, 24, 0.9],
     [-30, 58, 7.6, 27, 0.42, 25], [-56, 66, 7.8, 17.5, 0.42, 15.5], [-8, 76, 7.8, 19.5, 0.42, 17.5]];   // (the last three are the tall sea rocks of the second mission: cut off flat at the last number, so that a nest and two guards can sit on them)
   /* open places without trees: where you start, the five great lamps, the three sea rocks. [x, z, how far] */
-  const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14]];
+  const CLEAR = [[30, -10, 17], [15, -91, 14], [-95, 6, 13], [-18, 153, 13], [68, 75, 13], [-70, -170, 16], [-30, 58, 15], [-56, 66, 14], [-8, 76, 14], [138, 58, 42]];
   const open = (x, z) => { let o = 0; for (const c of CLEAR) { const d = Math.hypot(x - c[0], z - c[1]); if (d < c[2]) o = Math.max(o, 1 - sst(c[2] * 0.6, c[2], d)); } return o; };
   /* ---- the deep in the south: a reef, a canyon that winds down through it, and a wide dark basin with the sunken lamp at its bottom. Only south of z = 175: not one block north of it is touched ---- */
   const SOUTH = 175, DEEP = -31.5, POOL = [72, 297, 38], FOOT = [71, 300];

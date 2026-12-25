@@ -41,13 +41,13 @@
     /* walk behind its back, and it turns with you: it never wants to miss the picture */
     const over = turnTo(S.yaw, yaw); if (Math.abs(over) > 1.75) S.yaw += (over - Math.sign(over) * 1.75) * (1 - Math.exp(-2.4 * dt));
   }
-  const tip = [0, 0, 0];   // (where the fire ends: near enough that all its colours are in the picture)
+  const TEAL = [0.25, 1.0, 0.85], EMBER = [1.0, 0.52, 0.18], tip = [0, 0, 0];   // (where the fire ends: near enough that all its colours are in the picture)
   /* the fire (or frost, or green drops, or light) for the picture: P.fire goes up and down with it */
   function breath(dt) {
     const go = P.pose === 'roar' && P.puff > 0 ? 1 : 0; P.puff = Math.max(0, (P.puff || 0) - dt); P.turned = ease(P.turned || 0, go, go ? 14 : 4, dt); const ready_ = go && (P.fire > 0.05 || P.aimed || P.puff < 1.15) ? 1 : 0; P.fire = ease(P.fire, ready_, ready_ ? 12 : 4, dt); const kind = SPK.story.GIFTS[S.tribe][0], me = SPK.me; if (P.fire < 0.05) return;
-    me.warm = kind === 'fire' ? P.fire : 0; if (kind === 'flash') { me.flash = P.fire * (0.7 + 0.3 * Math.sin(S.t * 11)); SPK.fx.glow([S.x, S.y + 1.8, S.z], 9, [0.25, 1.0, 0.85], 0.5 * me.flash); return; } if (!ready_) return;
+    me.warm = kind === 'fire' ? P.fire : 0; if (kind === 'flash') { me.flash = P.fire * (0.7 + 0.3 * Math.sin(S.t * 11)); SPK.fx.glow([S.x, S.y + 1.8, S.z], 9, SPK.gear ? SPK.gear.glow(me, TEAL) : TEAL, 0.5 * me.flash); return; } if (!ready_) return;
     const m = SPK.dragon.spot(me, 'mouth', mouth); if (fly.wet && kind !== 'venom') { if (SPK.deep.puff) SPK.deep.puff(m.p, m.f, dt, kind); } else { for (let k = 0; k < 3; k++) tip[k] = m.p[k] + m.f[k] * 8.4; SPK.fx.stream(kind, m.p, m.f, kind === 'venom' ? null : tip, dt, 1); }
-    if (kind === 'fire') { lens[0] = m.p[0] + m.f[0] * 4; lens[1] = m.p[1] + m.f[1] * 4; lens[2] = m.p[2] + m.f[2] * 4; SPK.light(lens, 24, [1.0, 0.52, 0.18], 1.2 * P.fire); }
+    if (kind === 'fire') { lens[0] = m.p[0] + m.f[0] * 4; lens[1] = m.p[1] + m.f[1] * 4; lens[2] = m.p[2] + m.f[2] * 4; SPK.light(lens, 24, SPK.gear ? SPK.gear.glow(me, EMBER) : EMBER, 1.2 * P.fire); }
   }
   function act(dt) {
     const q = POSES[P.pose], w = want(), k = P.in < 1 ? 5 : 6.5; for (const n of KEYS) Z[n] = ease(Z[n], n === 'cloud' && fly.wet ? 0 : w[n] || 0, k, dt); Z.mood = P.wow > 0 ? 'surprised' : q.mood; Z.k = ease(Z.k, P.wow > 0 ? 1 : q.k, 7, dt); P.wow = Math.max(0, (P.wow || 0) - dt);
@@ -103,7 +103,7 @@
   function best() { const w = want(), f = w.off === undefined ? 0.62 : w.off; P.free1 = P.pose === 'roar' ? freeSide() : P.land ? -1 : 1; P.goYaw = P.az + P.swing + PI + P.free1 * f; P.goEl = w.up === undefined ? 0.09 : w.up; P.turnT = 1.3; }
 
   /* ---------- opening and closing ---------- */
-  const state = () => page().state, can = () => { const s = state(); return !P.on && !!plainOk() && !SPK.scene.on && (s === 'title' ? S.mode === 'stand' && !(fly.pose.hug > 0.02) : s === 'fly' ? !SPK.story.which && S.mode === 'fly' && !(fly.pose.hug > 0.02) : s === 'card' ? S.mode === 'stand' || S.mode === 'fly' || S.mode === 'film' : false); }, plainOk = () => doc && doc.body;
+  const state = () => page().state, can = () => { const s = state(); return !P.on && !!plainOk() && !SPK.scene.on && (s === 'title' ? S.mode === 'stand' && !(fly.pose.hug > 0.02) : s === 'fly' ? (!SPK.story.which || SPK.story.which === 18) && S.mode === 'fly' && !(fly.pose.hug > 0.02) : s === 'card' ? S.mode === 'stand' || S.mode === 'fly' || S.mode === 'film' : false); }, plainOk = () => doc && doc.body;
   function open(pose) {
     if (!can()) return false; const T = page(); if (T.fixed0 === undefined) T.fixed0 = !!T.fixed; T.fixed = true; holdFix = 0; build(); measure();
     Object.assign(P, { on: true, stage: 'pose', t: 0, state: state(), which: SPK.story.which, mode: S.mode, land: S.mode === 'stand' || (S.y < fly.floor(S.x, S.z) + 0.6 && !fly.wet), pose: pose || P.pose, since: 0, el: 0.09, far: 1, swing: 0, in: 0, fire: 0, puff: 0, turned: 0, aimed: false, ly: 0, lp: 0, rate: 0, wow: 0.9, still: 0, bob: 0, side: 1, walk: 0, walk0: fly.pose.walkAmt || 0 }); 
@@ -214,7 +214,7 @@
   const plainPage = s => { zoom(s, true); try { SPK.scene.voice.say('Press long on the picture.', ''); } catch (e) { /* it can be read as well */ } };
   /* one picture alone, large: from the album, or to be saved with a long press */
   function zoom(s, save) {
-    build(); const d = ui.big, had = ui.box.hidden, shut = () => { d.hidden = true; d.innerHTML = ''; if (had && !P.on) { ui.box.hidden = true; ui.box.dataset.stage = ''; } play('tap'); }, big = src => {
+    build(); const d = ui.big, had = ui.box.hidden || ui.box.dataset.stage === 'album', shut = () => { d.hidden = true; d.innerHTML = ''; if (had && !P.on) { ui.box.hidden = true; ui.box.dataset.stage = ''; } play('tap'); }, big = src => {
       d.innerHTML = ''; const i = doc.createElement('img'), p = doc.createElement('p'), r = doc.createElement('div'); i.alt = 'Your picture'; i.src = src; i.addEventListener('contextmenu', e => e.stopPropagation()); p.textContent = save ? 'Press long on the picture to save it' : ''; r.className = 'row'; r.innerHTML = (save ? '' : `<button data-do="keep">${icon('check')}<span>Keep it</span></button>`) + `<button class="plain" data-do="off">${icon('back')}<span>Back</span></button>`;
       r.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; wake(); if (b.dataset.do === 'keep') keepIt(s); else shut(); }); d.append(i, p, r); d.hidden = false; if (had) { ui.box.dataset.stage = 'album'; ui.box.hidden = false; } };
     fetchLarge(s, () => { if (s.blob && window.FileReader) { const r = new window.FileReader(), plain = () => big(s.small.toDataURL('image/jpeg', 0.9)); r.onload = () => big(String(r.result)); r.onerror = plain; try { r.readAsDataURL(s.blob); } catch (e) { plain(); } } else big((s === now && ui.pic.width > 8 ? ui.pic : s.small).toDataURL('image/jpeg', 0.92)); });
@@ -341,7 +341,7 @@
   function share(a, more) { const w = SPK.two; if (w && w.on) w.send(Object.assign({ t: 'x', id: 'photo', a }, more || {})); }
   function news(m) {
     const num = (v, most) => typeof v === 'number' && Math.abs(v) < most, xyz = a => Array.isArray(a) && a.length === 3 && a.every(v => num(v, 5000));
-    if (m.a === 'on' && POSES[m.p]) { if (!their.on && !P.on && state() === 'fly' && !SPK.story.which && S.t - their.said > 40) { their.said = S.t; SPK.ui.say('Your friend takes a picture. Fly closer!', 5000); play('chime'); } their.on = true; their.pose = m.p; their.land = !!m.l; } else if (m.a === 'off') their.on = false;
+    if (m.a === 'on' && POSES[m.p]) { if (!their.on && !P.on && state() === 'fly' && (!SPK.story.which || SPK.story.which === 18) && S.t - their.said > 40) { their.said = S.t; SPK.ui.say('Your friend takes a picture. Fly closer!', 5000); play('chime'); } their.on = true; their.pose = m.p; their.land = !!m.l; } else if (m.a === 'off') their.on = false;
     else if (m.a === 'go' && xyz(m.c) && xyz(m.o) && num(m.f, 3)) { their.cam = { pos: m.c, at: m.o, fov: 38, roll: 0 }; their.f0 = Math.max(0.05, m.f); their.tall = !!m.v; their.t = 0; their.n = 4; their.hour = m.h === 'sunset' || m.h === 'night' || m.h === 'noon' ? m.h : ''; their.guest = GUESTS[m.g] ? [m.g, m.s === 1 ? 1 : -1] : null; if (!P.on) { their.mood = [fly.pose.mood, fly.pose.moodK]; hook(); } }
   }
   const hook = () => { if (fly.shape !== shape) { plainShape = fly.shape; fly.shape = shape; } };
@@ -480,7 +480,7 @@ body.snapping #play > *, body.snapping #title > * { opacity: 0 !important; point
   let styled = false; const css = () => { if (styled) return; styled = true; const st = doc.createElement('style'); st.textContent = CSS; doc.head.append(st); };
   function offer() {
     if (!buttons.length) { css(); for (const id of ['play', 'title']) { const b = doc.createElement('button'); b.className = 'snap-go'; b.setAttribute('aria-label', 'Take a picture'); b.innerHTML = icon('camera'); b.hidden = true; const p = $(id); if (!p) continue; p.append(b); let last = 0; const f = e => { if (performance.now() - last < 700) return; last = performance.now(); wake(); if (!open()) asked = 5; }; b.addEventListener('click', f); b.addEventListener('touchend', e => { if (e.touches.length) f(e); }); b.where = id; buttons.push(b); } }
-    const s = state(), b = SPK.book; if (s === 'title' && !P.on) { if (made.arm) remember(); const n = ['cloud', 'gull', 'goat', 'arm'].find(k => !made[k]); if (n) try { make(n); } catch (e) { made[n] = []; note('shape ' + n + ' ' + e.message); } } for (const e of buttons) { const show = e.where === 'title' ? s === 'title' && S.mode === 'stand' && (!b || b.page === 'story' || b.page === 'dragon' || b.page === 'set') : (s === 'fly' && !SPK.story.which) || s === 'card' || P.on; if (e.hidden === show) e.hidden = !show; }
+    const s = state(), b = SPK.book; if (s === 'title' && !P.on) { if (made.arm) remember(); const n = ['cloud', 'gull', 'goat', 'arm'].find(k => !made[k]); if (n) try { make(n); } catch (e) { made[n] = []; note('shape ' + n + ' ' + e.message); } } for (const e of buttons) { const show = e.where === 'title' ? s === 'title' && S.mode === 'stand' && (!b || b.page === 'story' || b.page === 'dragon' || b.page === 'set') : (s === 'fly' && (!SPK.story.which || (SPK.story.which === 18 && S.mode === 'fly'))) || s === 'card' || P.on; if (e.hidden === show) e.hidden = !show; }
   }
 
   /* ---------- the album: a page of the book. The last six pictures, for this visit only ---------- */
