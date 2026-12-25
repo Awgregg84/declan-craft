@@ -63,6 +63,18 @@ function questClean(q) {
   if (q.k === 'fetch' && !itemDef(q.id | 0)) return null;
   return { g: q.g, k: q.k, id: q.id | 0, n, b: q.b | 0, r, why: '' };
 }
+/* a guest's quest, for the host to keep: their counters start again at 0 each time they join, so it is written down
+   as counted from 0 as well (b goes below 0: what has been done so far) */
+const QUEST_COUNT = { mine: 'mined', defeat: 'kills', race: 'races' };
+function questSaved() {
+  const S = game.stats, q = S.quest;
+  return q ? JSON.stringify(QUEST_COUNT[q.k] ? Object.assign({}, q, { b: (q.b | 0) - (S[QUEST_COUNT[q.k]] | 0) }) : q) : '';
+}
+function questBack(text) {
+  const q = questClean(JSON.parse(text || 'null'));
+  if (q && QUEST_COUNT[q.k]) q.b = Math.min(0, q.b);   // (kept by an older version: how far they were is not known, so it counts from now)
+  return q;
+}
 function questTake(q) {
   const S = game.stats;
   q.b = q.k === 'mine' ? S.mined | 0 : q.k === 'defeat' ? S.kills | 0 : q.k === 'ruin' ? questBits(S.ruins) : q.k === 'race' ? S.races | 0 : 0;
