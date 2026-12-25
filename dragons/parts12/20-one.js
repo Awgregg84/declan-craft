@@ -58,7 +58,7 @@
 
   /* ---------- the haze round the mountain: a white sea with a sharp top, thick below, nothing above. (k: how much of it there is) ---------- */
   const WHITE = [0.225, 0.275, 0.365]; let haze = 0, hazeTo = 0; function hazy() {
-    if (haze < 0.004) return; const E = SPK.E, k = haze, y = SPK.cam[1], over = Math.max(0, y - 48), up = sst(SEAY - 4, SEAY + 7, y);
+    if (haze < 0.004) return; const E = SPK.E, k = haze, y = SPK.cam[1], over = Math.max(0, y - 48), up = sst(SEAY + 3, SEAY + 10, y);
     const A = 0.044 * k * (1 - up); E.air[0] = E.air[0] * (1 - k * (1 - up)) + A * Math.exp(over * 0.002); E.air[1] = E.air[1] * (1 - k) + 0.002 * k; E.air[2] = E.air[2] * (1 - k) + (9 + 30 * up) * k; E.air[3] = Math.max(E.air[3], 0.985 * k * (1 - up)); const d = (1 - up) * k; for (let i = 0; i < 3; i++) { E.hor[i] += (WHITE[i] - E.hor[i]) * d * 0.96; E.zen[i] += (WHITE[i] * 0.85 - E.zen[i]) * d * 0.95; E.sunCol[i] *= 1 - 0.72 * d; }
   }
   SPK.extras.push({ id: 'smoke', ready() { if (SPK.place !== 'bay') return; hazy(); if (!prog) return; for (const p of props) { const d = Math.hypot(p.x - SPK.cam[0], p.z - SPK.cam[2]); p.seen = d < 260 && inPicture(p.x, p.y + 4 * p.size, p.z, 7 * p.size); p.casts = d < 200 && Math.hypot(p.x - S.x, p.z - S.z) < SPK.reach + 10; } }, draw(wet) { if (prog && !wet && SPK.place === 'bay') paint(prog, false); }, cast() { if (prog && SPK.place === 'bay' && SPK.deep.under < 0.5) paint(progS, true); }, clear(wet) { if (cloudP && !wet && SPK.place === 'bay') drawClouds(); } });
@@ -105,7 +105,7 @@
   let dressed = ''; function dress(kind) { if (kind === dressed) return; dressed = kind; const b = page && page.getElementById('power'); if (!kind) { if (b && SPK.book && SPK.book.gift) SPK.book.gift(); fly.gift = kit.GIFTS[S.tribe][0]; return; } if (b) { b.innerHTML = FLAME; b.dataset.gift = 'fire'; } fly.gift = 'none'; }
   /* fire on a place, from the mouth or from the branch: true while it really arrives there */
   let pressed = 0; const D = [0, 0, 0]; function blaze(to, dt, reach) {
-    S.aim = to; S.near = true; if (S.mode === 'lift') aimHead(dt, fire() && I.power); if (fire()) return S.breath > 0 && kit.held > 0.18 && Math.hypot(to[0] - S.x, to[1] - S.y - 1.5, to[2] - S.z) < reach; const on = I.power; pressed = on ? pressed + dt : 0; const t = hand.brand(); if (!on || !t) return false; const l = Math.hypot(to[0] - t[0], to[1] - t[1] + 3, to[2] - t[2]) || 1; D[0] = (to[0] - t[0]) / l; D[1] = (to[1] - t[1] + 3) / l; D[2] = (to[2] - t[2]) / l; fx.stream('fire', t, D, to, dt, 0.8, hand.branch); return pressed > 0.18 && l < reach + 3;
+    S.aim = to; S.near = true; if (S.mode === 'lift') aimHead(dt, fire() && I.power); if (fire()) return S.breath > 0 && kit.held > 0.18 && Math.hypot(to[0] - S.x, to[1] - S.y - 1.5, to[2] - S.z) < reach; const on = I.power; pressed = on ? pressed + dt : Math.max(0, pressed - 0.3 * dt); const t = hand.brand(); if (!on || !t) return false; const l = Math.hypot(to[0] - t[0], to[1] - t[1] + 3, to[2] - t[2]) || 1; D[0] = (to[0] - t[0]) / l; D[1] = (to[1] - t[1] + 3) / l; D[2] = (to[2] - t[2]) / l; fx.stream('fire', t, D, to, dt, 0.8, hand.branch); return pressed > 0.18 && l < reach + 3;
   }
 
   /* ================================================= act 2: stop, little thieves! ================================================= */
@@ -141,7 +141,7 @@
     chase(dt, t) {
       low = 1; const br = hard(), m = mateN(), pm = m ? way.near(m.x, m.z, G.pm === undefined ? mine : G.pm, G.pm === undefined ? way.L / 2 : 40) : -1e9, with_ = m && way.d < 50; G.pm = with_ ? pm : undefined; hold(dt, br ? 15 : 12, br ? 0.55 : 1); const front = with_ ? Math.max(mine, pm) : mine; G.since += dt; G.tT += dt;
       /* how far ahead they run: first well ahead, then little by little the one with the flame gets tired */
-      const busy = riders.length > 0 || (theirs.length > 0 && !G.mateFree), lead = busy ? 13 : br ? Math.max(-6, 17 - 1.3 * Math.max(0, G.since - 4)) : Math.max(-8, 13 - 2.0 * Math.max(0, G.since - 4)); let v = clamp(S.speed * 0.9 + (front + lead - G.u) * 1.7, 0, G.tT < 1.2 ? 34 : br ? 21.5 : 17); if (busy) v = Math.min(v, 5); if (G.u - front > 42) v = 0; G.v = ease(G.v, v, 5, dt); G.u += G.v * dt; if (G.hu !== undefined && !two.host) { G.hu += G.v * dt; G.u += clamp(G.hu - G.u, -12, 12) * Math.min(1, dt * 1.5); }
+      const busy = riders.length > 0 || (theirs.length > 0 && !G.mateFree), lead = busy ? 13 : br ? Math.max(-6, 17 - 1.3 * Math.max(0, G.since - 4)) : Math.max(-5, 14 - 1.9 * Math.max(0, G.since - 4)); let v = clamp(S.speed * 0.9 + (front + lead - G.u) * 1.7, 0, G.tT < 1.2 ? 34 : br ? 21.5 : 17); if (busy) v = Math.min(v, 5); if (G.u - front > 42) v = 0; G.v = ease(G.v, v, 5, dt); G.u += G.v * dt; if (G.hu !== undefined && !two.host) { G.hu += G.v * dt; G.u += clamp(G.hu - G.u, -12, 12) * Math.min(1, dt * 1.5); }
       runGang(dt); const s = gang[G.h]; if (G.tT < 1.1) { const u = G.tT / 1.1; flame[0] = G.from[0] + (s.x - G.from[0]) * u; flame[2] = G.from[2] + (s.z - G.from[2]) * u; flame[1] = G.from[1] + (s.y + 2.4 * s.size - G.from[1]) * u + 22 * u * (1 - u); } else { flame[0] = s.x; flame[1] = s.y + 2.4 * s.size + 0.2 * Math.sin(S.t * 9); flame[2] = s.z; } glowFlame(1);
       kit.ui.arrow(flame); if (riders.length) cling(dt); for (let i = 0; i < theirs.length; i++) if (kit.mate) sitOn(theirs[i], i, kit.mate.d);
       const d = Math.hypot(S.x - s.x, (S.y - s.y - 3) * 0.7, S.z - s.z); if (!busy && G.tT > 1.5 && S.mode === 'fly' && (d < (br ? 6.5 : 8.5) || G.since > (br ? 40 : 18))) { const n = G.n + 1; caught(true); kit.tell({ k: 'catch', n }); }
@@ -184,8 +184,8 @@
   }
   function shaken(quiet) {
     const first = !G.again; kit.ui.pulse('flap', false); throwOff(riders, S); if (!quiet) kit.tell({ k: 'off', all: 1 }); fly.cam.shake = Math.max(fly.cam.shake, 0.4);
-    if (hard() && first) { G.again = 1; G.side = Math.random() < 0.5 ? -1 : 1; G.clT = 0.4; for (let i = 0; i < 3; i++) { const s = sm.add({ x: S.x, y: S.y + 9, z: S.z, size: 1.35, mood: 'happy', idle: false }); s.i = [G.side > 0 ? 1 : 2, 0, 3][i]; s.wait = 0.5 + i * 0.2; s.on_ = 0; riders.push(s); } SPK.scene.say({ name: 'Smudges', tribe: 'smudge', pitch: 1.9 }, 'Again! Again!'); return; }
-    if (first && !quiet) SPK.scene.say({ name: 'Smudges', tribe: 'smudge', pitch: 1.9 }, 'Again! Again!'); G.since = 0;
+    if (hard() && first) { G.again = 1; G.side = Math.random() < 0.5 ? -1 : 1; G.clT = 0.4; for (let i = 0; i < 3; i++) { const s = sm.add({ x: S.x, y: S.y + 9, z: S.z, size: 1.35, mood: 'happy', idle: false }); s.i = [G.side > 0 ? 1 : 2, 0, 3][i]; s.wait = 0.5 + i * 0.2; s.on_ = 0; riders.push(s); } SPK.scene.say('Smudges', 'Again! Again!'); return; }
+    if (first && !quiet) SPK.scene.say('Smudges', 'Again! Again!'); G.since = 0;
   }
   function throwOff(L, p) { let i = 0; for (const s of L.splice(0)) { const a = i++ / 5 * TAU + 0.6; s.mood = 'wow'; gang.push(s); s.ran = 0; s.down = 1e9; s.off = 0; s.side = 0; sm.fling(s, Math.cos(a) * 11 - Math.sin(p.yaw) * 6, 9 + 3 * Math.sin(a), Math.sin(a) * 11 - Math.cos(p.yaw) * 6, q => { q.mood = 'happy'; }); } if (i) { sm.say('whee', [p.x, p.y, p.z], 0); sm.say('whee', [p.x, p.y, p.z], 3); fx.burst('star', [p.x, p.y + 2, p.z], { size: 1.1, n: 12 }); fx.burst('smoke', [p.x, p.y + 1.5, p.z], { size: 1.2, n: 6 }); } }
   function take(who) { G.who = who; go('home'); low = 0; sound.play('catch', { n: 1, at: flame, loud: 0.5 }); sm.say('note', flame, 12); fx.burst('catch', flame, { size: 0.5 }); kit.ui.say('You have it! Back to the lamp', 3200); }
@@ -205,7 +205,7 @@
 
   /* ================================================= act 3: pfffff! ================================================= */
   /* two torches on tall posts beside the bowl; whoever gets both to burn at the same moment has won a round. Nine Smudges on the rim blow them out again, but they have to breathe in first, and then they are out of breath */
-  const at3 = [0, 0, 0]; let H = null, choir = []; const torches = [], T_IN = 1.5, T_HOLD = 0.35, T_BLOW = 1.1, FACE = -PI / 2 - 0.35;   // (FACE: the side from which you look at it)
+  const at3 = [0, 0, 0]; let H = null, choir = []; const torches = [], T_IN = 1.5, T_HOLD = 0.35, T_BLOW = 1.1, FACE = 0.12;   // (FACE: the side from which you look at it)
   const pause = () => (hard() ? 3.2 : 5.2 + Math.min(4, H.miss * 0.8));
   const gusts = acts.add(1, { id: 'gusts',
     start() {
@@ -225,7 +225,7 @@
       if (!H) return; { const F = Math.sin(FACE), E = Math.cos(FACE); at3[0] = l.bowl[0] + F * 7; at3[1] = l.bowl[1] + 3; at3[2] = l.bowl[2] + E * 7; SPK.light(at3, 22, [1.0, 0.86, 0.66], 2.2); } for (const s of choir) sing(s, dt);
       /* the torches */
       let to = null, bd = 1e9; for (const q of torches) { q.k = ease(q.k, q.lit ? 1 : 0, q.lit ? 5 : 8, dt); if (q.k > 0.03) { fx.flame(q.at, 2.1 * q.k * (H.step === 'in' ? 0.75 + 0.1 * Math.sin(S.t * 30) : 1), 1); fx.glow(q.at, 4.5, WARM, 0.6 * q.k); SPK.light(q.at, 26, WARM, 1.2 * q.k); } if (!q.lit && here && H.ph === 'play') { const e = Math.hypot(q.at[0] - S.x, q.at[2] - S.z) - Math.abs(turnTo(S.yaw, Math.atan2(S.x - q.at[0], S.z - q.at[2]))) * 2 + (q === H.to ? -4 : 0) + (I.x * (q === torches[0] ? -1 : 1) > 0.3 ? 0 : Math.abs(I.x) > 0.3 ? 25 : 0) + (m && dm < 42 && (q === torches[0]) !== two.host && torches.every(o => !o.lit) ? 30 : 0); if (e < bd) { bd = e; to = q; } } } H.to = to;
-      const open = H.step === 'pant' && H.ph === 'play'; if (to && S.mode === 'lift') { const hit = blaze(to.at, dt, 36), aid = (H.lull > 11 || (H.lull > 6 && H.miss > 3)) && open; H.lull = hit ? 0 : H.lull + dt; if ((hit || aid) && H.step !== 'blow') { to.heat += dt / (aid ? 1.4 : 0.8); if (Math.floor(S.t * 12) !== Math.floor((S.t - dt) * 12)) fx.burst('spark', to.at, { size: 1, n: 3 }); if (to.heat >= 1) { light(torches.indexOf(to), true); } } else to.heat = Math.max(0, to.heat - dt * 0.5); } else if (S.aim) S.aim = null;
+      const open = H.step === 'pant' && H.ph === 'play'; if (to && S.mode === 'lift') { const hit = blaze(to.at, dt, 36), aid = (H.lull > 11 || (H.lull > 6 && H.miss > 3)) && open; H.lull = hit ? 0 : H.lull + dt; if ((hit || aid) && H.step !== 'blow' && H.step !== 'glee') { to.heat += dt / (aid ? 1.4 : 0.8); if (Math.floor(S.t * 12) !== Math.floor((S.t - dt) * 12)) fx.burst('spark', to.at, { size: 1, n: 3 }); if (to.heat >= 1) { light(torches.indexOf(to), true); } } else to.heat = Math.max(0, to.heat - dt * 0.5); } else if (S.aim) S.aim = null;
       kit.ui.pulse('power', !!(to && open && S.mode === 'lift' && !I.power));
     },
     stop() { if (S.mode === 'lift') { S.mode = 'fly'; S.speed = 6; } dress(''); for (const s of choir) if (!s.loose) sm.remove(s); choir = []; for (const q of torches) { const i = props.indexOf(q.p); if (i >= 0) props.splice(i, 1); } torches.length = 0; kit.ui.pulse('power', false); S.aim = null; S.near = S.hang = false; H = null; },
@@ -321,7 +321,7 @@
   let coughs = -1; const COUGH = [0.2, 0.42, 0.55, 0.8, 0.95, 1.05, 1.3, 1.5, 1.75, 2.1];
   story.deep1 = {
     /* from: where to go on; the chapter has already put its lamps in order. Gives back the smallest number of lamps that burn then */
-    begin(from) { haze = hazeTo = 0; low = 0; dot = blot = null; heap = []; coughs = -1; bounces = 0; sm.clear(); plant(); for (const t of stools) { t.hit = 0; t.lit = 0; } if (from > 1) adopt(true); acts.done.chase = acts.done.dot = from > 1 ? 1 : 0; acts.done.gusts = from > 2 ? 1 : 0; acts.done.haze = from > 3 ? 1 : 0; const Y = (x, z, h) => [x, Math.max(tops0(x, z), fly.sea) + h, z]; kit.sparks(kit.brave ? [{ at: [-89, 35.5, 40], r: 6 }, { at: Y(-104, 197, 5), r: 6 }, { at: Y(-104, -170, 6), r: 6 }] : [{ at: Y(-64, 34, 5), r: 6 }, { at: Y(-140, 196, 6), r: 6.5 }, { at: Y(-44, -186, 24), r: 7 }]); },
+    begin(from) { haze = hazeTo = 0; low = 0; dot = blot = null; heap = []; coughs = -1; bounces = 0; sm.clear(); plant(); for (const t of stools) { t.hit = 0; t.lit = 0; } if (from > 1) adopt(true); acts.done.chase = acts.done.dot = from > 1 ? 1 : 0; acts.done.gusts = from > 2 ? 1 : 0; acts.done.haze = from > 3 ? 1 : 0; const over = i => { const t = stools[i]; return { at: [t.x, t.y + 15.5, t.z], r: 4.2 }; }, Y = (x, z, h) => [x, Math.max(tops0(x, z), fly.sea) + h, z]; kit.sparks(kit.brave ? [{ at: [-89, 35.5, 40], r: 6 }, over(2), { at: Y(-104, -170, 6), r: 6 }] : [{ at: Y(-64, 34, 5), r: 6 }, over(4), { at: Y(-44, -186, 24), r: 7 }]); },
     /* a lamp burns: is there an act now? (both iPads come here when their own count gets there) */
     after(dt) { haze = ease(haze, hazeTo, 0.6, dt); stepStools(dt); if (dot) stepDot(); },
     cough(boom) { coughs = boom; }, coughStep(t, dt, at) { if (coughs < 0) return; for (let i = 0; i < COUGH.length; i++) if (tick(t, dt, coughs + 1.0 + COUGH[i])) sm.say('cough', at, i); },
