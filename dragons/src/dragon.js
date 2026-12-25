@@ -780,7 +780,8 @@
 uniform vec4 uWarm; uniform vec3 uWarmCol; uniform vec4 uFlash;
 vec3 warmth(vec3 rp, vec3 n, float wrap) { vec3 d = uWarm.xyz - rp; float q = dot(d, d); return uWarmCol * (uWarm.w * max(dot(n, d) * inversesqrt(q + 0.05) * (1.0 - wrap) + wrap, 0.0) / (1.0 + q * 0.13)); }
 float lamps(float y) { y = clamp(y, 0.0, 1.0) * 3.0; float t = fract(min(y, 2.999)); t = t * t * (3.0 - 2.0 * t); return y < 1.0 ? mix(uFlash.x, uFlash.y, t) : y < 2.0 ? mix(uFlash.y, uFlash.z, t) : mix(uFlash.z, uFlash.w, t); }
-const vec3 DEEP = vec3(0.02, 0.90, 0.78);`;
+uniform vec3 uBlaze;   // the light of its stripes (below 0: all the colours of the rainbow, one after the other down the body)
+vec3 blaze(float y) { return uBlaze.r >= 0.0 ? uBlaze : clamp(abs(fract(y * 1.7 - uTime * 0.7 + vec3(0.0, 0.6667, 0.3333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); }`;
   /* the way the change of colours runs over a dragon, found from where a point is in the shape it was modelled in: 0 at the nose, 1 at the tip of the tail and at the tips of the wings */
   const WAY = `
 float way(vec3 p) { float x = abs(p.x); return mix(clamp((p.z + 4.2) / 9.8, 0.0, 1.0), 0.42 + 0.58 * clamp((x - 0.7) / 5.7, 0.0, 1.0), smoothstep(0.7, 1.3, x)); }`, way = (x, z) => lerp(clamp((z + 4.2) / 9.8, 0, 1), .42 + .58 * clamp((x - .7) / 5.7, 0, 1), sst(.7, 1.3, x));
@@ -799,6 +800,10 @@ vec4 ghost(vec3 N, vec3 V, float line, float soft, float body, float spark, floa
 vec4 veil(vec3 c, float keep, vec4 g) { return vec4(c * keep, keep) + g * (1.0 - keep); }`;
   /* a dragon's own pattern (uPat: its colour, and which: 1 stripes, 2 spots, 3 freckles, 4 flames, 5 stars; uPat2: a second, brighter colour of it). Only programs for dragons that have one know about it */
   const PATTERN = `
+uniform vec4 uScl;   // treasures (gear.js): 1 golden scales, 2 a starry night, 3 wings of light; how much they shine by themselves just now
+/* a night sky full of stars, a few big ones among many small, and each twinkles in its own time */
+float starlet(vec2 p, float aa, float some) { vec2 i = floor(p), g = fract(p) - 0.5; float h = hash21(i + 7.7), k = fract(h * 57.0); vec2 o = (vec2(fract(h * 91.0), fract(h * 173.0)) - 0.5) * 0.62; g -= o; float d = length(g), r = 0.045 + 0.10 * k * k, ray = max(1.0 - abs(g.x) * 26.0, 0.0) * max(1.0 - abs(g.y) * 3.2, 0.0) + max(1.0 - abs(g.y) * 26.0, 0.0) * max(1.0 - abs(g.x) * 3.2, 0.0); return h < some ? (smoothstep(r + aa, r * 0.25, d) + 0.40 * k * k * smoothstep(0.34, 0.0, d) + 0.75 * step(0.72, k) * ray * smoothstep(0.55, 0.10, aa)) * (0.60 + 0.40 * sin(uTime * (1.1 + 2.7 * k) + h * 60.0)) : 0.0; }
+vec3 heaven(vec2 p, float aa) { float a = starlet(p, aa, 0.62), b = starlet(p * 2.3 + 9.1, aa * 2.3, 0.55); return vec3(1.0, 0.93, 0.76) * a * 1.5 + vec3(0.66, 0.80, 1.0) * b * 0.9; }
 uniform vec4 uPat; uniform vec3 uPat2, uFin;   // uFin: the colour of its fins and spines (below 0: as the tribe has them)
 /* in the dark, stars shine softly by themselves (and everything else a very little, so that a child finds its own colours again) */
 float shine() { return (uPat.w > 4.5 ? 0.50 : 0.05) * (1.0 - smoothstep(0.7, 2.6, uSunCol.r + uSunCol.g)); }
@@ -878,7 +883,8 @@ ${h ? `  /* how far the wave has gone past here: up to 0 not yet here, above 1.3
   alb = mix(alb, mix(uBelly, uBelly * uBelly * 1.1, 0.25 + 0.35 * pr), plate);
   alb = mix(alb, uAcc, 0.30 * head * smoothstep(0.50, 0.42, abs(dors - 0.42) * 3.0) * smoothstep(0.02, 0.09, vA.y) * (1.0 - plate));
   if (uFeat.z > 0.0) { float s = vA.y * 7.0 + m1 * 1.2; float q = 0.5 + 0.5 * sin(s * 1.5 + 0.6), q3 = smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(s * 1.5 + 2.7)); vec3 sh = mix(vec3(0.012, 0.20, 0.10), vec3(0.01, 0.16, 0.30), q); sh = mix(sh, vec3(0.22, 0.05, 0.26), q3 * 0.8); alb = mix(alb, sh * (0.45 + 0.9 * smoothstep(0.0, 0.6, dors)), 0.88 * uFeat.z * (1.0 - plate)); }
-${pt ? `  if (uPat.w > 0.5) {   // its own pattern, laid along the body and the limbs as the scales lie: every scale has one colour, so the edges look grown, not painted
+${pt ? `  if (uScl.x > 1.5 && uScl.x < 2.5) { float z = mix(9.0, 6.0, max(head, limb)), q = smoothstep(0.42, 0.74, vnoise(vUv * 0.11 + 3.0)); alb = mix(alb, vec3(0.115, 0.018, 0.150), 0.80 * q * (1.0 - plate)); alb = mix(alb, vec3(0.010, 0.050, 0.150), 0.7 * smoothstep(0.50, 0.80, vnoise(vUv * 0.16 + 11.0))); glow += (heaven(vUv / z, px / z) * (0.75 * (1.0 - 0.8 * plate) * (1.0 - mouth) * smoothstep(0.05, 0.40, min(t2, b2) / max(max(t2, b2), 1e-12)) * smoothstep(0.50, 0.14, px / z)) + vec3(0.12, 0.030, 0.21) * q * 0.40) * uScl.y; }
+  if (uPat.w > 0.5) {   // its own pattern, laid along the body and the limbs as the scales lie: every scale has one colour, so the edges look grown, not painted
     vec2 at = vUv - g * vec2(1.39, 1.0) * near; float s = dot(at, fl), q = dot(at, vec2(-fl.y, fl.x)), aa = px * 0.8, m = 0.0, top = smoothstep(0.80, 0.45, dors), own = (1.0 - plate) * (1.0 - mouth) * (1.0 - smoothstep(0.08, 0.30, vC.z) * smoothstep(0.92, 0.70, vC.z)), face = head * smoothstep(-6.0, -13.0, vUv.x); vec3 k = uPat.rgb;
     if (uPat.w < 1.5) { float x = s / 23.0 + (m1 - 0.5) * 0.30 - dors * 0.55, i = floor(x), h1 = hash21(vec2(i, 7.0)), w = (0.62 - 0.12 * h1) * smoothstep(0.62 + 0.28 * h1, 0.12, dors) * (1.0 - 0.75 * face); m = smoothstep(-aa / 11.0, aa / 11.0, w - abs(fract(x) - 0.5) * 2.0 - 0.10 * (m2 - 0.5)) * step(0.03, w); }
     else if (uPat.w < 2.5) { float z = mix(15.0, 9.0, max(head, limb)); vec2 d = strewn(vec2(s, q) / z + 0.37, 0.86, 0.20, 0.42); float a2 = aa / z; m = smoothstep(a2, -a2, d.x) * smoothstep(0.92, 0.70, dors + 0.1 * d.y); k = mix(k, uPat2, 0.55 * smoothstep(-0.05 + a2, -0.10 - a2, d.x) * (1.0 - 0.6 * smoothstep(-0.14, -0.30, d.x))); m *= 1.0 - 0.8 * face; }
@@ -890,13 +896,16 @@ ${pt ? `  if (uPat.w > 0.5) {   // its own pattern, laid along the body and the 
     if (dot(uFlash, vec4(1.0)) > 0.0) {   // lit up like a deep-sea creature: the skin goes dark, the stripes blaze, and round lights shine in two rows along the back and the flank
       float l = lamps(vA.y), k = max(fwidth(vUv.y), 1e-5) / max(fwidth(dors), 1e-5), x = (fract(vUv.x / 6.0) - 0.5) * 6.0, r = min(length(vec2(x, (dors - 0.18) * k)), length(vec2(x, (dors - 0.60) * k)));
       float spot = smoothstep(1.7, 1.0, r) * (1.0 - smoothstep(0.1, 0.4, limb)) * (1.0 - plate), halo = smoothstep(0.20, 0.0, abs(dors - 0.44)) * smoothstep(0.6, 0.1, limb) + 0.6 * smoothstep(4.0, 1.0, r) * (1.0 - smoothstep(0.1, 0.4, limb)) * (1.0 - plate);
-      dim = 1.0 - 0.62 * l; glow = glow * dim + (DEEP * (3.4 * s + 2.6 * spot + 0.22 * halo * halo) + vec3(1.0) * (s * s * s * 1.6 + 1.2 * smoothstep(1.1, 0.4, r) * spot)) * l; } }
+      dim = 1.0 - 0.62 * l; glow = glow * dim + (blaze(vA.y) * (3.4 * s + 2.6 * spot + 0.22 * halo * halo) + vec3(1.0) * (s * s * s * 1.6 + 1.2 * smoothstep(1.1, 0.4, r) * spot)) * l; } }
   alb *= 1.0 + near * (1.0 - plate) * ((rnd - 0.5) * 0.50 + along * 0.34); alb *= (0.80 + 0.40 * m2) * (0.74 + 0.52 * vnoise(vUv * 0.30 + 9.0));
   alb *= 1.0 - groove * 0.42;
 ${h ? `  float cell = mix(m2, rnd, near * 0.7); if (past > 0.0) { vec3 k = hues(cell * 0.7 + m1 * 0.8 + vGo * 3.0 - uTime * 0.8); float m = smoothstep(0.0, 0.32, past + (cell - 0.5) * 0.3) * (1.0 - mouth); alb = mix(alb, k * k * 0.75 + 0.02, m); glow += k * k * 0.30 * m; }   // quickly shifting colours, scale by scale
 ` : ''}  alb = mix(alb, vec3(0.40, 0.055, 0.04), mouth); rough = mix(mix(0.46, 0.60, rnd * near), 0.38, mouth);
   float sh = shadowAt(vRp, N); vec3 c = lit(alb, n, V, vRp, rough, f0, ao * (1.0 - groove * 0.35), sh);
-  c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * ao * uHor;   // light that soaks into the skin keeps its colour in the shade
+${pt ? `  if (uScl.x > 0.5 && uScl.x < 1.5) {   // gold: it shows the sky and the sun in its own colour, and here and there a scale flashes
+    vec3 r = reflect(-V, n), e = mix(uGnd * 1.6 + 0.012, skyCol(normalize(vec3(r.x, max(r.y, 0.02), r.z))), smoothstep(-0.30, 0.25, r.y)), tint = alb * 1.25 + vec3(0.035, 0.016, 0.0); e = mix(e, vec3(dot(e, vec3(0.3, 0.5, 0.2))), 0.70) * (0.40 + 0.90 * smoothstep(-0.2, 0.6, r.y)); float w = 1.0 - max(dot(N, V), 0.0), h = max(dot(n, normalize(uSun + V + 0.00001)), 0.0), tw = step(0.86, rnd) * near * smoothstep(0.86, 1.0, sin(rnd * 90.0 + dot(V, vec3(31.0, 17.0, 23.0)) + uTime * 1.6)); h *= h; h *= h; h *= h; h *= h;
+    c = c * 0.40 + (tint * (e * (0.80 + 1.1 * w * w) + uSunCol * sh * (h * 0.75 + h * h * h * 2.4) + uHor * 0.10) * ao * (1.0 - groove * 0.45) + vec3(1.0, 0.86, 0.52) * tw * (0.10 + 0.55 * dot(uHor, vec3(0.333)) + 0.16 * uSunCol.r * sh)) * (1.0 - mouth); }
+` : ''}  c += alb * alb / max(max(alb.r, alb.g), max(alb.b, 0.01)) * 0.16 * ao * uHor;   // light that soaks into the skin keeps its colour in the shade
   { float e = 1.0 - max(dot(N, V), 0.0), dk = 1.0 - smoothstep(0.7, 2.6, uSunCol.r + uSunCol.g); c += alb * alb * uSunCol * 0.10 * sh * e * e + (uHor + uZen) * dk * (alb * 0.60 + (alb * 2.4 + 0.08) * e * e * (0.9 + 0.7 * N.y)); }
   c *= dim; if (uWarm.w > 0.0) c += alb * warmth(vRp, n, 0.15) * (0.35 + 0.65 * ao);
   c = mix(c, vec3(0.30, 0.035, 0.025) * (0.25 + dot(c, vec3(0.9))), mouth * 0.75);
@@ -934,6 +943,8 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     else if (uPat.w < 4.5) { float t = tongues(u * (sort < 0.5 ? 2.0 : 5.0) + id * 11.0 + far * 0.10), b = 1.15 + 2.5 * t - far + (w2 - 0.5) * 0.5; m = smoothstep(-0.05 - aa, 0.05 + aa, b); k = mix(k, uPat2, smoothstep(0.05, 1.5, b)); }
     else { vec2 d = stars(e / 0.92 + 0.33, 0.78, 0.22, 0.43), f = strewn(e / 0.40 + 5.1, 0.30, 0.08, 0.16); float a2 = aa / 0.92; m = max(smoothstep(a2, -a2, d.x), 0.8 * smoothstep(aa / 0.4, -aa / 0.4, f.x)) * smoothstep(0.3, 0.8, far); k = mix(k, uPat2, 0.45 * smoothstep(0.0, -0.16, d.x)); }
     alb = mix(alb, k * (0.72 + 0.5 * mot), m * 0.92 * (sort > 2.5 ? 0.5 : 1.0)); lit2 = k * m * shine(); }
+  ` : ''}${pt ? `if (uScl.x > 1.5 && uScl.x < 2.5 && sort < 3.5) { vec2 e = vec2((u - 0.5) * wide + id * 13.0, far); float q = smoothstep(0.35, 0.72, mot), a1 = max(fwidth(far), fwidth(e.x)) / 0.62, band = smoothstep(0.55, 0.0, abs(fract(far * 0.16 + u * 0.30 + id + (w1 - 0.5) * 0.35) - 0.5) * 2.0); alb = mix(vec3(0.007, 0.010, 0.055), vec3(0.070, 0.016, 0.130), q); alb = mix(alb, vec3(0.012, 0.055, 0.160), 0.6 * band); lit2 += (heaven(e / 0.62, a1) * (0.85 * smoothstep(0.42, 0.10, a1)) + (vec3(0.17, 0.045, 0.31) * q + vec3(0.04, 0.12, 0.28) * band) * 0.42 * (0.4 + 0.6 * mid)) * uScl.y; }
+  if (uScl.x > 2.5 && sort < 3.5) { float q = clamp(far / 3.7, 0.0, 1.0), wv = 0.5 + 0.5 * sin(far * 2.4 - uTime * 2.5 + (w1 - 0.5) * 2.0); wv *= wv; vec3 k = mix(vec3(1.0, 0.72, 0.16), vec3(1.0, 0.30, 0.56), smoothstep(0.03, 0.46, q)); k = mix(k, vec3(0.16, 0.60, 1.0), smoothstep(0.40, 0.90, q)); alb = mix(alb, k * k * 0.34 + 0.01, min(1.6 * uScl.y, 0.94)); lit2 += (k * k * (0.20 + 0.36 * mot) * (0.40 + 0.95 * wv) * (0.55 + 0.45 * mid) + mix(k * k, vec3(1.0, 0.80, 0.50), 0.45) * ve * (0.30 + 0.70 * wv) + k * k * 0.42 * edge * edge * edge) * uScl.y; }
   ` : ''}vec3 thin = alb; alb *= 1.0 - 0.42 * ve;
   float sd = dot(vN, uSun) > 0.0 ? 1.0 : -1.0, sh = mix(0.38, 1.0, shadowAt(vRp, normalize(vN) * sd));   // (a wing's own shadow is thin: some light comes through the skin above)
   vec3 c = lit(alb, N, V, vRp, 0.93, 0.010, vA.w, sh * step(0.0, dot(N, uSun)));
@@ -944,7 +955,7 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
   if (uFeat.x > 0.0 && sort < 0.5) c += uAcc * uFeat.x * 0.5 * smoothstep(0.16, 0.03, min(u, 1.0 - u)) * vein(far * 1.3, 0.16) * smoothstep(0.1, 0.5, far);
   if (uFeat.x > 0.0 && dot(uFlash, vec4(1.0)) > 0.0) {
     float l = lamps(0.42 + far * 0.14), b = min(u, 1.0 - u), s = sort < 0.5 ? smoothstep(0.17, 0.05, b) * vein(far * 1.3, 0.18) * smoothstep(0.1, 0.5, far) : 0.0; vec2 g = vec2(u * wide, far) * 2.0; float d = length(fract(g) - 0.5) * 0.5, on = sort < 1.5 ? step(0.62, hash21(floor(g) + floor(id * 20.0 + 0.5) * 1.7)) : 0.0;   // (id is rounded: a number carried across a triangle wobbles in its last digit, and that would make every dot another cell)
-    c = c * (1.0 - 0.72 * l) + (DEEP * (2.6 * s + on * (2.4 * smoothstep(0.075, 0.045, d) + 0.30 * smoothstep(0.24, 0.05, d)) + 0.30 * edge * edge) + vec3(1.0) * (0.9 * s * s * s + on * 1.2 * smoothstep(0.045, 0.02, d))) * l; }
+    c = c * (1.0 - 0.72 * l) + (blaze(0.42 + far * 0.14) * (2.6 * s + on * (2.4 * smoothstep(0.075, 0.045, d) + 0.30 * smoothstep(0.24, 0.05, d)) + 0.30 * edge * edge) + vec3(1.0) * (0.9 * s * s * s + on * 1.2 * smoothstep(0.045, 0.02, d))) * l; }
   ${pt ? 'c += lit2; ' : ''}if (uWarm.w > 0.0) c += (thin * 0.7 + 0.03) * warmth(vRp, N, 0.35);
   ${h ? `if (past > 0.0) { vec3 k = hues(w1 * 0.9 + w2 * 0.4 + vGo * 3.0 - uTime * 0.8); c = mix(c, k * k * (0.35 + 0.65 * dot(c, vec3(0.4))) * 1.6, smoothstep(0.0, 0.32, past + (w2 - 0.5) * 0.3)); }
   outColor = veil(finish(air(c, vRp)), 1.0 - smoothstep(0.50, 0.95, past + (w2 - 0.5) * 0.5), ghost(N, V, line, soft, 0.10, 0.035, tone));` : 'outColor = vec4(finish(air(c, vRp)), 1.0);'}
@@ -1127,19 +1138,22 @@ ${h ? `  float past = (uHide.x * 1.39 - vGo) / 0.30, nv = abs(dot(N, V)), x = so
     if (n) { const p = second || (body ? soft(body, .3) : T0.accent), A = apart(p, T.side), B = apart(p, T.gold); D.pat = A[0]; D.pat2 = hot(A[0]); D.wpat = B[0]; D.wpat2 = hot(B[0]); if (A[1] !== T.side) { T.side = A[1]; T.mid = soft(T.side, .62); T.back = soft(T.side, .30); } if (B[1] !== T.gold) { T.gold = B[1]; T.deep = soft(T.gold, .40); T.membEdge = soft(T.gold, .20); } }
     return D;
   }
+  /* the treasures of gear.js: golden scales and a starry night are colours of their own (golden ones keep the child's pattern, in a darker gold); wings of light leave the colours as they are */
+  const SUITS = { gold: { body: C('#d8921a'), second: C('#8a4a0a'), belly: C('#f2cc6a'), wing: C('#e2a02a'), horn: C('#7a4210'), pattern: 0 }, night: { body: C('#232a78'), second: C('#5a3ab8'), belly: C('#5b4f9e'), wing: C('#1c1f66'), horn: C('#8f93d8'), pattern: 0 } }, SCALES = { gold: 1, night: 2, light: 3 };
+  function suited(d, o) { const S = SUITS[d.scales]; if (!S) return d.look; const L = o.suit && o.suit.of === d.scales ? o.suit : (o.suit = Object.assign({ of: d.scales }, S)); L.pattern = d.scales === 'gold' && d.look ? d.look.pattern : 0; return L; }
   /* its colours, and the light of its own fire and stripes */
   function look(P, o, d, sheet) {
-    const L = d.look, own = L ? dress(o, L) : null, T = own ? own.T : o.G.T, w = clamp(+d.warm || 0, 0, 1); gl.uniform4f(P.u('uFeat'), T.stripes || 0, T.stars || 0, T.shift || 0, o.baby ? 1 : 0); c3(P, 'uAcc', T.accent); if (T.stripes) gl.uniform4fv(P.u('uFlash'), o.lamp.q); else gl.uniform4f(P.u('uFlash'), 0, 0, 0, 0);
+    const L = suited(d, o), own = L ? dress(o, L) : null, T = own ? own.T : o.G.T, w = clamp(+d.warm || 0, 0, 1); gl.uniform4f(P.u('uFeat'), T.stripes || 0, T.stars || 0, T.shift || 0, o.baby ? 1 : 0); c3(P, 'uAcc', T.accent); if (T.stripes) { gl.uniform4fv(P.u('uFlash'), o.lamp.q); c3(P, 'uBlaze', SPK.gear ? SPK.gear.blaze(d) : SEALIGHT); } else gl.uniform4f(P.u('uFlash'), 0, 0, 0, 0);
     if (w > 0) { spot(d, d.warmAt || 'mouth', here); const k = d.warmAt ? .3 : 1.3, c = SPK.cam; gl.uniform4f(P.u('uWarm'), here.p[0] + here.f[0] * k - c[0], here.p[1] + here.f[1] * k - c[1], here.p[2] + here.f[2] * k - c[2], w * 9); c3(P, 'uWarmCol', d.warmColor || FIRE); } else gl.uniform4f(P.u('uWarm'), 0, 0, 0, 0);
-    if (P.pat) { const n = own ? own.n : 0; if (n) { const a = sheet ? own.wpat : own.pat; gl.uniform4f(P.u('uPat'), a[0], a[1], a[2], n); c3(P, 'uPat2', sheet ? own.wpat2 : own.pat2); } else gl.uniform4f(P.u('uPat'), 0, 0, 0, 0); if (own && L.second) c3(P, 'uFin', T.accent); else gl.uniform3f(P.u('uFin'), -1, -1, -1); }
+    if (P.pat) { const n = own ? own.n : 0, z = SCALES[d.scales] || 0; gl.uniform4f(P.u('uScl'), z, z && SPK.gear ? SPK.gear.shine(d) : 0, 0, 0); if (n) { const a = sheet ? own.wpat : own.pat; gl.uniform4f(P.u('uPat'), a[0], a[1], a[2], n); c3(P, 'uPat2', sheet ? own.wpat2 : own.pat2); } else gl.uniform4f(P.u('uPat'), 0, 0, 0, 0); if (own && L.second) c3(P, 'uFin', T.accent); else gl.uniform3f(P.u('uFin'), -1, -1, -1); }
     if (sheet) { c3(P, 'uDeep', T.deep); c3(P, 'uGold', T.gold); c3(P, 'uEdge', T.membEdge); } else { c3(P, 'uBack', T.back); c3(P, 'uMid', T.mid); c3(P, 'uSide', T.side); c3(P, 'uBelly', T.belly); c3(P, 'uHorn', T.horn); c3(P, 'uHornTip', T.hornTip); c3(P, 'uEye', T.eye); c3(P, 'uEye2', T.eye2); const a = o.at; gl.uniform3f(P.u('uBlink'), a[16], a[21], a[24]); gl.uniform2f(P.u('uGaze'), a[22], a[23]); gl.uniform4f(P.u('uEyeK'), a[17], a[18], a[19], a[20]); }
   }
-  const FIRE = [1.0, .42, .10], here = { p: [0, 0, 0], f: [0, 0, 0], u: [0, 0, 0] };
+  const SEALIGHT = [.02, .90, .78], FIRE = [1.0, .42, .10], here = { p: [0, 0, 0], f: [0, 0, 0], u: [0, 0, 0] };
   const bodyOf = o => { gl.bindVertexArray(o.G.body.vao); gl.drawElements(gl.TRIANGLES, o.G.body.n, gl.UNSIGNED_SHORT, 0); }, skinOf = o => { gl.disable(gl.CULL_FACE); gl.bindVertexArray(o.sets[o.turn].v); gl.drawElements(gl.TRIANGLES, o.G.memb.n, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE); };
   function draw(d) {
     let o = d.own; if (!o || !o.ever) { ready(d); o = d.own; }
     if (SPK.pass === 'shadow') { const h = clamp(+d.hide || 0, 0, 1), thin = h >= .02 && veiled[0] ? 1 : 0, S = thin ? veiled : prog; start(S[2], o, 0); if (thin) gl.uniform1f(S[2].u('uThin'), h * .62); bodyOf(o); start(S[3], o, 1); if (thin) gl.uniform1f(S[3].u('uThin'), h * .62); skinOf(o); if (d.mask || d.ribbon) wear(d, o, 1); gl.bindVertexArray(null); return; }
-    const S = d.look && (+d.look.pattern > .5 || d.look.second) ? deco : prog; if (S === deco) patterns(); start(S[0], o, 0); look(S[0], o, d, 0); bodyOf(o); start(S[1], o, 1); look(S[1], o, d, 1); skinOf(o); if (d.mask || d.ribbon) wear(d, o, 0); if (fresh) { fresh = false; if (lost.length) strays(); } gl.bindVertexArray(null);
+    const S = d.scales || (d.look && (+d.look.pattern > .5 || d.look.second)) ? deco : prog; if (S === deco) patterns(); start(S[0], o, 0); look(S[0], o, d, 0); bodyOf(o); start(S[1], o, 1); look(S[1], o, d, 1); skinOf(o); if (d.mask || d.ribbon) wear(d, o, 0); if (fresh) { fresh = false; if (lost.length) strays(); } gl.bindVertexArray(null);
   }
   /* one that is (partly) hidden: first only how far away it is, so that its inner parts do not show through each other, then its colours, with whatever is behind it shining through */
   function drawHidden(d) {
