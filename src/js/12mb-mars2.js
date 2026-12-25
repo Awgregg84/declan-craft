@@ -168,7 +168,7 @@ function petSteer(game, e, dt) {
   if (od > 26 || Math.abs(own.y - e.y) > 12) { robotHop(game, e, own); return [0, 0, 0]; }   // (left far behind: it pops up beside you)
   if (e.stage === 2 && (e.digT -= dt) <= 0) {   // a grown Blip digs up a crystal now and then
     e.digT = randRange(150, 260); e.happy = 2;
-    dropItem(game, e.x, e.y + 0.4, e.z, I.MARS_CRYSTAL, 1);
+    if (own === game.player) dropItem(game, e.x, e.y + 0.4, e.z, I.MARS_CRYSTAL, 1); else MP.sendDrops(own, [dropEntry(I.MARS_CRYSTAL, 1)], e.x, e.y + 0.4, e.z);   // (on its owner's iPad)
     blockParticles(e.x - 0.5, e.y - 0.5, e.z - 0.5, B.MARS_DUST, 8, true);
     sfx('blipHappy', e.x, e.y + 0.5, e.z); MP.sfx('blipHappy', e.x, e.y + 0.5, e.z);
     petTell(game, e, 'Your Blip dug up a Mars Crystal!');
