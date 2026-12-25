@@ -8,7 +8,7 @@
     36  Button shouts so much, flying backwards, that he hits a wall. "I found a wall."          40  "UP!"
     45  third ledge: this one sleeps. ROAR! It shoots up, turns over twice, lands the wrong way round, and flies the rest of the way backwards
     51  a gust: the acts of a5.js: (2) the thundercloud, (3) the free fall. Then back onto the way (4); the seconds go on as if there had been nothing in between
-    51  "RIGHT!", a group of three          56  fourth ledge: this one sits down on your head. "I can see everything!" - "I can not see at all!"
+    51  "RIGHT!", a group of three          56  fourth ledge: this one sits down on your head. "I can see everything!" - "I cannot see at all!"
     62  "LEFT!" and at once "RIGHT!"          69  fifth ledge: your back is full, so it holds on to your tail
     73  close to the wall: "LEFT! LEFT! LEEEFT!", each rock further over, until your wing nearly touches the stone
     78  (5) the gorge with the rock as big as a house (a5.js), then (6):
