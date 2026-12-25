@@ -50,7 +50,7 @@ function questOffer(e) {
   const g = questGiver(e), S = game.stats, done = S.quests | 0, opts = [];
   for (const f of QUEST_FETCH()[g]) if (!questNever(f[0])) opts.push({ k: 'fetch', id: f[0], n: f[1] });
   opts.push({ k: 'mine', n: 20 + 10 * randInt(0, 2) });
-  if (difficulty() > 0 && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
+  if (difficulty() > 0 && game.mode === 'survival' && MP.role !== 'guest' && game.mapId !== 'marsworld' && game.mapId !== 'ghost' && game.mapId !== 'life') opts.push({ k: 'defeat', n: randInt(2, 4) }, { k: 'defeat', n: randInt(3, 5) });
   if (g === 'martian') { if (ruinsLeft()) opts.push({ k: 'ruin', n: 1 }, { k: 'ruin', n: 1 }); opts.push({ k: 'race', n: 1 }, { k: 'race', n: 1 }); }
   const q = Object.assign({ g }, opts[randInt(0, opts.length - 1)]);
   q.why = QUEST_WHY[g][randInt(0, QUEST_WHY[g].length - 1)];
@@ -77,6 +77,9 @@ function questProgress(q) {
   return [clamp(v, 0, q.n), q.n];
 }
 const questDone = q => { const p = questProgress(q); return p[0] >= p[1]; };
+/* something went that was no monster, or not your doing: the quest's count starts one later, so it makes no difference
+   (counted this way round, a quest saved by an older version goes on just as it was) */
+function questNoFoe() { const q = game.stats.quest; if (q && q.k === 'defeat') q.b = (q.b | 0) + 1; }
 /* a quest read back from a save: only what a quest can be */
 function questClean(q) {
   if (!q || typeof q !== 'object' || !QUEST_KINDS[q.g] || !['fetch', 'mine', 'defeat', 'ruin', 'race'].includes(q.k)) return null;

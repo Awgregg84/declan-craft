@@ -275,7 +275,7 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
   dx /= l; dz /= l;
   if (!(o && o.nokb)) { const heavy = d.guard ? 0.12 : 1; e.vx = dx * 7 * kb * heavy; e.vz = dz * 7 * kb * heavy; e.vy = (5 + (kb - 1) * 1.5) * heavy; }   // (poison and potions don't push; golems hardly budge)
   if (o && o.fire > 0 && !d.fireproof) e.fireT = Math.max(e.fireT || 0, o.fire);
-  if (cause === 'player') e.playerHitT = e.age;
+  if (cause === 'player') { e.playerHitT = e.age; e.playerHitBy = by || null; }
   if (!d.hostile && !d.guard) { e.panic = d.villager ? 2.5 : 4; e.yaw = Math.atan2(-dx, -dz); }
   if (d.villager) { sfx('villagerHurt', e.x, e.y + 1.5, e.z); return; }   // villagers are never harmed
   if (d.unhurt) { e.hurt = 0; e.panic = 2; sfx(d.sound + 'Hurt', e.x, e.y + 0.5, e.z); return; }   // (nor are snorks: they just swim off)
@@ -306,7 +306,12 @@ function hurtMob(game, e, dmg, fx, fz, cause, by, o) {
       else if (mine) for (const [id, n] of loot) dropItem(game, e.x, e.y + 0.5, e.z, id, n);
       else for (const [id, n] of loot) dropForNearest(game, e.x, e.y + 0.5, e.z, id, n, null, cause !== 'explosion');
     }
-    if (game.stats && !killer) game.stats.kills = (game.stats.kills || 0) + 1;
+    if (game.stats && !killer) {
+      game.stats.kills = (game.stats.kills || 0) + 1;
+      // only a monster that this player saw off (with TNT, ice or a potion as well) counts for a quest
+      const own = mine || (!e.playerHitBy && e.playerHitT !== undefined && e.age - e.playerHitT < 5) || ['explosion', 'ice', 'magic', 'thorns'].includes(cause);
+      if (!own || !(d.hostile || (d.neutral && !d.guard))) questNoFoe();
+    }
   }
 }
 function explode(game, x, y, z, power) {
