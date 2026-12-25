@@ -2,14 +2,14 @@
    For an ordinary child, second by second:
      0  film: through a crack into the huge dark hall, breath like mist. Far inside something beats, very slowly: the heart of the mountain, the seventh
         lamp, almost out. Old Grumbler is not angry, he is cold. A tiny sneeze: the roof sinks. Seven little lamps stand round the hall
-    25  play: the first lamp is straight ahead. Fire (or the burning branch) wakes it: chime, crystals in the tribe's colour, a call, and a friend comes
-        flying over your shoulder and holds up the roof in its tribe's own way (seven pillars: melted gold, black glass with stars, sandstone, boulders
-        on Rumble's back, sticky glue, a jet of water, ice). The camera glides past you and watches; whoever wants to fly on simply does. Snowball is
-        the first, because Crumb comes with him, licks the ice and sticks to it until the very end. A joke with each friend. The little lights lead to the
-        nearest lamp, round every rock. A small quake after the second, fourth and sixth
-   107  all seven stand. The roof lurches, everybody groans, everybody looks at the heart: "Together! NOW!"
-   114  hover before the heart, hold the button: one breath after the other joins in, brighter and brighter, three seconds. (Let go: it only waits)
-   122  film, the moment nobody forgets: a short silence, one beat, and light runs through every crystal of the hall, faster than the camera can fly.
+    25  play: each little lamp has shut itself up in a globe, big as a house (a6.js). The first is straight ahead: fly in, and you are in a small world of its own, seven worlds,
+        seven quite different things to do; at the end of each stands the lamp. The globe bursts, a friend comes flying over your shoulder and holds up the roof in its
+        tribe's own way (seven pillars: melted gold, black glass with stars, sandstone, boulders on Rumble's back, sticky glue, a jet of water, ice). Snowball is the first,
+        because Crumb comes with him, licks the ice and sticks to it until the very end. A joke with each friend. After the second, fourth and sixth lamp the roof really sinks
+        and a rock as big as a house falls into the lake. (Brave: the heart glows in the colour of the lamp that comes next)
+   240  all seven stand. The roof lurches, everybody groans, everybody looks at the heart: "Together! NOW!"
+   248  hover before the heart and breathe in time with its beat: a ring of light closes in, PUFF, and one friend after the other joins in; then all together, three seconds
+   265  film, the moment nobody forgets: a short silence, one beat, and light runs through every crystal of the hall, faster than the camera can fly.
         Rumble may let go at last. The mountain sighs, is warm, falls asleep, and snores so that everybody hops in the warm bath
    160  two crystals grow beside the heart, a picture in each: "a home for everybody" and "a light for everybody". The child flies to one (or taps it)
    175  Old Grumbler sneezes in his sleep and blows everybody out of the mountain, into the dawn (behind that white cloud the place is changed)
