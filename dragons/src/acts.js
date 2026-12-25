@@ -23,7 +23,7 @@
   acts.heard = function (w, c) { if (!w || typeof w.a !== 'string') return false; if (!acts.now && !acts.done[w.a] && list[story.which] && list[story.which][w.a]) open(w.a, false); const a = acts.now; if (a && a.id === w.a && w.w && a.heard) a.heard(w.w, c); return true; };
   acts.news = function (m) {
     if (m.t === 'act') { if (m.k === 1) { if (!acts.now && !acts.done[m.id]) open(m.id, false); } else if (acts.now && acts.now.id === m.id) kit.actDone(true); else acts.done[m.id] = 1; return true; }
-    if (m.t === 'spark') { found(m.i | 0, true); return true; } if (m.t === 'brave') { acts.theirs = !!m.v; return true; } if (m.t === 'feat') { kit.feat(true); return true; }
+    if (m.t === 'spark') { if (m.b === undefined || !!m.b === acts.brave) found(m.i | 0, true); return true; } if (m.t === 'brave') { acts.theirs = !!m.v; if (!m.again) two.send({ t: 'brave', v: acts.brave ? 1 : 0, again: 1 }); return true; } if (m.t === 'feat') { if (m.b === undefined || !!m.b === acts.brave) kit.feat(true); return true; }
     const a = acts.now; if (a && m.a === a.id) { if (a.news) a.news(m); return true; } return false;
   };
   /* from inside an act to the same act on the other iPad */
@@ -43,7 +43,7 @@
   };
   const bitsOf = () => { let b = 0; for (const q of acts.sparks) if (q.got) b |= 1 << q.i; return b; };
   function found(i, theirs) {
-    const q = acts.sparks[i]; if (!q || q.got) return; q.got = true; const left = kit.sparksLeft, at = q.pos; fx.burst('catch', at, { size: 0.6 }); fx.burst('star', at, { size: 1.3, n: 14 }); fx.burst('spark', at, { size: 1.2, n: 12 }); sound.play('crystal', { n: 4 + (3 - left) * 3, loud: 0.6 }); if (!theirs) two.send({ t: 'spark', i });
+    const q = acts.sparks[i]; if (!q || q.got) return; q.got = true; const left = kit.sparksLeft, at = q.pos; fx.burst('catch', at, { size: 0.6 }); fx.burst('star', at, { size: 1.3, n: 14 }); fx.burst('spark', at, { size: 1.2, n: 12 }); sound.play('crystal', { n: 4 + (3 - left) * 3, loud: 0.6 }); if (!theirs) two.send({ t: 'spark', i, b: acts.brave ? 1 : 0 });
     const b = box(); if (b && b.at && b.at.n === story.which && !!b.at.b === acts.brave) { b.at.s = bitsOf(); SPK.book.save(); } if (pages().giggle) pages().giggle(acts.brave ? 1 : 0, 1); if (pages().flew) pages().flew(at);
     kit.ui.say(left ? (told++ ? (left > 1 ? 'Two more sparks!' : 'One more spark!') : 'You found a lost spark!') : 'All three sparks!', 2600); if (acts.onSpark) acts.onSpark(3 - left); if (!left && over && over === story.which) acts.finish(over, true);   // (whoever flies on after the end and finds the last one gets its star all the same)
   }
@@ -97,7 +97,7 @@
   if (story.prepare) story.prepare.push(build); (SPK.extras || (SPK.extras = [])).push({ id: 'sparks', clear: paint });
 
   /* ---------- stars. Three golden ones for every chapter (finished; all three sparks; its feat), and three blue ones for the same on the brave way. Kept in book.box.stars = { 1: bits, ... } ---------- */
-  kit.feat = theirs => { if (feat) return; feat = true; if (theirs !== true) two.send({ t: 'feat' }); if (over && over === story.which) acts.finish(over, true); };   // (the chapter's special feat has been done; say it whenever it is certain, at the end or even after it)
+  kit.feat = theirs => { if (feat) return; feat = true; if (theirs !== true) two.send({ t: 'feat', b: acts.brave ? 1 : 0 }); if (over && over === story.which) acts.finish(over, true); };   // (the chapter's special feat has been done; say it whenever it is certain, at the end or even after it)
   const bitsIn = v => (typeof v === 'number' && v > 0 ? v & 63 : 0);
   acts.stars = n => { const b = box(); return n > 0 && n < 7 ? bitsIn(b && b.stars && b.stars[n]) | (SPK.book && SPK.book.done[n] ? 1 : 0) : 0; };   // (a chapter that was finished before there were any stars has the first one all the same)
   acts.total = () => { let t = 0; for (let n = 1; n < 7; n++) for (let b = acts.stars(n); b; b >>= 1) t += b & 1; return t; };

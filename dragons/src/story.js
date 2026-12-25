@@ -26,7 +26,7 @@
     const n = mate.g.show(S.t), d = mate.d, kind = GIFTS[mate.tribe][0], on = n.seen && n.breath > 0.02; wear(d, n); if (!n.seen) return; d.warm = ease(d.warm, on && kind === 'fire' ? n.breath : 0, on ? 12 : 5, dt); d.flash = kind === 'flash' && on ? 0.55 + 0.45 * Math.sin(S.t * 11) : ease(d.flash, kind === 'flash' ? 0.12 : 0, 3, dt); d.warmAt = undefined;
     if ((n.hide > 0.06) !== mate.hid) { mate.hid = !mate.hid; if (mate.hid) fx.burst('poof', [n.x, n.y + 1.6, n.z], { size: 0.75, n: 8 }); }
     if (on) { const m = dragon.spot(d, 'mouth'); if (!mate.blew) { if (kind === 'flash') sound.play('flash', { at: m.p }); if (kind !== 'venom' && S.t - mate.roar > 2.6) { mate.roar = S.t; sound.play('roar', { n: VOICE[mate.tribe], at: m.p }); } } if (kind === 'flash') fx.glow([n.x, n.y + 1.6, n.z], 9, TEAL, 0.5 * d.flash); else fx.stream(kind, m.p, n.aim ? v3.norm(v3.add(v3.mul(m.f, 0.35), v3.mul(v3.norm(v3.sub(n.aim, m.p)), 0.65))) : m.f, n.aim, dt, n.breath, d); } mate.blew = on;
-    if (torch) { carry(torch, d, torchTip, n.mode !== 'stand'); const l = lamps[mate.heats]; if (l && !l.lit) fx.stream('fire', torchTip, v3.norm(v3.add(v3.sub(l.bowl, torchTip), [0, 5, 0])), l.bowl, dt, 0.4, torch); }
+    if (torch) { carry(torch, d, torchTip, n.mode !== 'stand' && !story.out); const l = lamps[mate.heats]; if (l && !l.lit) fx.stream('fire', torchTip, v3.norm(v3.add(v3.sub(l.bowl, torchTip), [0, 5, 0])), l.bowl, dt, 0.4, torch); }
   }
   /* a burning branch in a dragon's claws: its flame, and its light on belly and throat */
   function carry(b, d, end, lit) { const h = dragon.spot(d, 'claws'), r = v3.norm(v3.cross(h.f, h.u)); for (let i = 0; i < 3; i++) { b.at[i] = h.p[i]; b.dir[i] = r[i]; end[i] = h.p[i] + r[i] * 1.35; } d.warmAt = 'claws'; d.warm = lit ? 0.6 + 0.08 * Math.sin(S.t * 13) + 0.05 * Math.sin(S.t * 29) : 0; if (lit) { fx.flame(end, 1, 1); fx.glow(end, 1.3, WARM, 0.5); SPK.light(end, 17, WARM, 0.9); } }
@@ -88,7 +88,7 @@
     /* no target: see whether it reaches the ground or the sea, for a puff of steam or a few sparks. (Nothing that anybody built ever burns) */
     puff += dt; if (held < 0.25 || puff < 0.09) return; for (let s = 5; s < 25; s += 2.5) { const x = m.p[0] + d[0] * s, y = m.p[1] + d[1] * s, z = m.p[2] + d[2] * s, g = ground(x, z); if (y > Math.max(g, fly.sea)) continue; puff = 0; hit[0] = x; hit[1] = Math.max(g, fly.sea) + 0.2; hit[2] = z; const wet = g < fly.sea; if (kind === 'fire') { fx.burst(wet || g > 90 ? 'steam' : 'spark', hit, PUFF); if (!wet && g <= 90) fx.burst('smoke', hit, PUFF); } else if (kind === 'frost') fx.burst('snow', hit, PUFF); else fx.burst(wet ? 'splash' : 'drip', hit, PUFF); break; }
   }
-  const PUFF = { size: 0.8, n: 3 };
+  const PUFF = { size: 0.8, n: 3 }, SMOULDER = { size: 0.5, n: 1 };
   /* the quiet music in the background; remembered, because the menu and a hidden page silence everything */
   function mood(n) { story.tune = n; sound.mood(n); }
 
@@ -127,13 +127,15 @@
     for (const l of lamps) { l.lit = false; l.heat = l.size = l.dip = 0; } flock = things.add('flock', [40, 160, -315], { r: 82, n: 14, scatter: 0 }); if (GIFTS[S.tribe][0] !== 'fire') branch = things.add('branch', [0, -99, 0], { dir: [1, 0, 0] }); if (mate && GIFTS[mate.tribe][0] !== 'fire') torch = things.add('branch', [0, -99, 0], { dir: [1, 0, 0] });
     story.hic = 0; story.weather(1); mood('gloom'); SPK.music.play('lamps'); ui.marks('lamp', 0, 5); goal = null; flameTold = false; lull = 0; since = 9; story.phase = 'play'; perchGulls(true); if (story.deep1) story.deep1.begin(from || 0); if (!from) { lodge(true); lampFilm(); return; }
     /* to go on another day: the lamps of then burn already */
-    const n = [0, 2, 3, 4, 4][Math.min(4, from)]; for (let i = 0; i < n; i++) { const l = lamps[i]; l.lit = true; l.heat = l.size = 1; } story.count = n; ui.marks('lamp', n, 5); murk = murkTo = DIMMER[n]; weather(murk); mood('hope'); flameTold = 2; if (S.mode === 'stand' || S.mode === 'film') { fly.stand(); fly.takeOff(); }
+    const n = [0, 2, 3, 4, 4][Math.min(4, from)]; for (let i = 0; i < n; i++) { const l = lamps[i]; l.lit = true; l.heat = l.size = 1; } story.count = n; ui.marks('lamp', n, 5); murk = murkTo = DIMMER[n]; weather(murk); mood('hope'); flameTold = 2; ui.say('On we go! Follow the little lights', 3600); if (S.mode === 'stand' || S.mode === 'film') { fly.stand(); fly.takeOff(); }
   }
   /* gulls sit on the rims of the cold lamps, as if they were made for that. They flutter up when you come, and later go back to the beach */
   const seats = []; function perchGulls(on) {
     const G = SPK.life.gulls || [], LIP = things.LIP || [3, 13.6]; if (!on) { for (const [g, x, y, z] of seats.splice(0)) { g.sx = x; g.sy = y; g.sz = z; } return; } let k = 0;
-    for (const g of G) if (g.f.sit && k < 8) { const l = lamps[[0, 0, 0, 3, 3, 2, 2, 1][k]], a = [2.75, 3.75, 0.7, 0.4, 1.6, 2.4, 3.3, 1.2][k++], r = LIP[0]; seats.push([g, g.sx, g.sy, g.sz]); g.sx = l.bowl[0] + Math.sin(a) * r; g.sz = l.bowl[2] + Math.cos(a) * r; g.sy = l.bowl[1] - things.BOWL + LIP[1]; g.x = g.sx; g.y = g.sy; g.z = g.sz; g.air = g.vx = g.vy = g.vz = 0; g.fold = 1; g.yaw = a; }
+    for (const g of G) if (g.f.sit && k < 8) { const l = lamps[[0, 0, 0, 3, 3, 2, 2, 1][k]], a = [2.75, 3.75, 0.7, 0.4, 1.6, 2.4, 3.3, 1.2][k++], r = LIP[0]; seats.push([g, g.sx, g.sy, g.sz, l]); g.sx = l.bowl[0] + Math.sin(a) * r; g.sz = l.bowl[2] + Math.cos(a) * r; g.sy = l.bowl[1] - things.BOWL + LIP[1]; g.x = g.sx; g.y = g.sy; g.z = g.sz; g.air = g.vx = g.vy = g.vz = 0; g.fold = 1; g.yaw = a; }
   }
+  /* (when their lamp burns, or somebody else wants to sit there, they fly home to the beach) */
+  const leaveRim = l => { for (let i = seats.length - 1; i >= 0; i--) if (seats[i][4] === l) { const [g, x, y, z] = seats[i]; g.sx = x; g.sy = y; g.sz = z; seats.splice(i, 1); } };
   /* and in the bowl of the second one lives a goat. It has a good look at you, says what it thinks of dragons, and jumps down on the other side. (life.js moves the goats; this one is told that it stands on somebody's back) */
   let billy = null; const POT = 1; function lodge(on) {
     if (!on) { if (billy) { if (billy.w > 0) fly.unwatch(); const b = billy.b; b.top = null; b.act = 'run'; b.t = 0.4; b.v = 1; b.x = billy.x; b.z = billy.z; billy = null; } return; } const L = SPK.life.beasts || [], b = L.find(o => !o.deer && !o.young && !o.top && !L.some(k => k.top === o)); if (!b) return;
@@ -169,7 +171,7 @@
   /* everything that lives near it is glad: the goats hop into the air, the gulls fly up, the dolphins jump higher */
   function stirUp(l) { const L = SPK.life, b = l.bowl; for (const o of L.beasts || []) if (Math.hypot(o.x - b[0], o.z - b[2]) < 110) o.h.scare = Math.max(o.h.scare || 0, 1.65); for (const o of L.flocks || []) if (o.sit && !(o.scare > 0)) o.scare = 3.9; for (const d of L.dolphins || []) d.jump = 1.9; }
   function kindle(l, mine, text) {
-    story.count = lit() - (l.lit ? 1 : 0); since = 0; l.lit = true; l.heat = 1; l.size = 0.15; fx.burst('catch', l.bowl, { size: 1 }); wave(l.bowl); sound.play('catch', { n: story.count, at: l.bowl }); if (mine) { S.admire = 1.9; S.hang = false; two.send({ t: 'lit', i: lamps.indexOf(l) }); } fly.cam.shake = Math.max(fly.cam.shake, mine ? 0.55 : 0.3); stirUp(l); ui.say(text || (story.count === 3 && lamps[4].lit ? 'Four! Just one more.' : ONE[story.count]), 3600); story.count++; ui.marks('lamp', story.count, 5); murkTo = DIMMER[story.count]; murkRate = 0.7; if (story.count === 2) { mood('hope'); if (SPK.acts) SPK.kit.reach(1); }
+    story.count = lit() - (l.lit ? 1 : 0); since = 0; leaveRim(l); l.lit = true; l.heat = 1; l.size = 0.15; fx.burst('catch', l.bowl, { size: 1 }); wave(l.bowl); sound.play('catch', { n: story.count, at: l.bowl }); if (mine) { S.admire = 1.9; S.hang = false; two.send({ t: 'lit', i: lamps.indexOf(l) }); } fly.cam.shake = Math.max(fly.cam.shake, mine ? 0.55 : 0.3); stirUp(l); ui.say(text || (story.count === 3 && lamps[4].lit ? 'Four! Just one more.' : ONE[story.count]), 3600); story.count++; ui.marks('lamp', story.count, 5); murkTo = DIMMER[story.count]; murkRate = 0.7; if (story.count === 2) { mood('hope'); if (SPK.acts) SPK.kit.reach(1); }
     if (story.count === 5) { swing(false); story.phase = 'won'; story.clock = 0; S.aim = null; S.near = S.hang = false; heats = -1; ui.pulse('power', false); ui.arrow(null); goal = null; }
   }
   /* the first two in any order; then the island, the headland and the mountain, each with a story of its own (a12.js). It is always worked out from what burns and what has been played, so both iPads get to the same place whatever they hear first */
@@ -183,7 +185,7 @@
     const fire = GIFTS[S.tribe][0] === 'fire', c = story.clock; if (billy) stepGoat(dt);
     since += dt; if (story.deep1) story.deep1.after(dt); if (story.phase === 'play' && !filming && SPK.acts && SPK.acts.list[1] && next_()) return;
     if (story.phase === 'play') {
-      if (filming) { S.aim = null; S.near = S.hang = false; return; } if (c > 0.6 && c - dt <= 0.6) ui.say(fire ? 'Follow the little lights to the first lamp' : 'You carry the flame. Follow the little lights', 5200);
+      if (filming) { S.aim = null; S.near = S.hang = false; return; } if (c > 0.6 && c - dt <= 0.6 && story.count === 0) ui.say(fire ? 'Follow the little lights to the first lamp' : 'You carry the flame. Follow the little lights', 5200);
       if (S.mode === 'fly' || S.mode === 'tumble') {
         /* the nearest cold lamp comes next; the one on the mountain waits until the others burn */
         let best = null, bd = 1e9; for (let i = 0; i < 5; i++) { const l = lamps[i]; if (l.lit || !open_(i)) continue; const d = Math.hypot(l.bowl[0] - S.x, l.bowl[2] - S.z) * (l === goal ? 0.6 : 1) + (mate && !two.host && i === mate.goal && story.count < 4 ? 130 : 0); if (d < bd) { bd = d; best = l; } } goal = best; if (goal) { lead(goal.bowl, dt, COLD, 78); drift(goal.bowl, dt); if (goal === lamps[4] && story.hic < 2 && Math.hypot(goal.bowl[0] - S.x, goal.bowl[2] - S.z) < 215 - 80 * story.hic) { story.hic++; const y = ground(CRACK[0], CRACK[1]); fx.burst('smoke', [CRACK[0], y + 9, CRACK[1]], { size: 8, n: 10 }); sound.play('sneeze', { loud: 0.5 }); } }   // (the way to the fifth lamp is long. Somebody in there has the hiccups: hic, hic, and at the end the big cough)
@@ -439,7 +441,7 @@
   };
 
   /* what the acts of chapters 1 and 2 (a12.js) need from here. brand(dt): whoever has no fire carries the burning branch (gives back the place of its flame, or null). snuff(l): a lamp goes out again. film(on): the chapter holds still */
-  story.hand = { kindle, burnt: l => { l.lit = true; l.heat = 1; }, snuff(l) { l.lit = false; l.heat = 0; }, brand() { if (branch) carry(branch, SPK.me, tip, S.mode !== 'stand'); return branch ? tip : null; }, get branch() { return branch; }, pose: pose_, feel, tallOf, smooth, drift, shine, get filming() { return filming; }, set filming(v) { filming = v; },
+  story.hand = { kindle, burnt: l => { l.lit = true; l.heat = 1; }, snuff(l) { l.lit = false; l.heat = 0; }, brand() { if (branch) { carry(branch, SPK.me, tip, S.mode !== 'stand' && !story.out); if (story.out && (story.smoulder = (story.smoulder || 0) - 0.016) < 0) { story.smoulder = 0.25; fx.burst('smoke', tip, SMOULDER); } } return branch && !story.out ? tip : null; }, get mateTip() { return torch ? torchTip : null; }, get mateBranch() { return torch; }, shoo: i => leaveRim(lamps[i]), get branch() { return branch; }, pose: pose_, feel, tallOf, smooth, drift, shine, get filming() { return filming; }, set filming(v) { filming = v; },
     get guards() { return guards; }, get crumb() { return crumb; }, get friend() { return friend; }, get net() { return net; }, get nest() { return nest; }, get theirs() { return theirs; }, get tries() { return tries; }, NEST, POSTS, get top() { return top; }, baby, pal, guard, hop, inBeam, once };
   /* ---------- starting and stopping ---------- */
   story.start = function (n) { story.stop(); if (SPK.acts) SPK.acts.begin(n); const from = SPK.acts ? SPK.acts.from : 0; story.on = n > 0; story.which = n; story.clock = 0; story.count = 0; story.told = false; story.knot = -1; for (const k in said) delete said[k]; fly.gift = GIFTS[S.tribe][0]; if (n === 1) startLamps(from); else if (n === 2) startNet(from); else if (SPK.chapters[n]) { story.phase = 'play'; chapter = SPK.chapters[n]; chapter.start(from); } else { story.phase = ''; mood('hope'); SPK.music.play('bay'); if (SPK.chapters[6] && SPK.chapters[6].after) SPK.chapters[6].after(); } };
