@@ -83,7 +83,7 @@
       if (c.moved && t > c.at + 0.25 && !c.shaved) { c.shaved = true; if (c.at - c.moved < 0.95 && A.hurt > 2) A.close(); }
       if (t > c.at || t < c.at - c.lead || before(c)) continue;
       if (c.early && !c.said) hear(c, 'Your friend');
-      if (A.mine(c) && !c.said && !c.silent) { if (A.duo ? t > c.at - LATE() : t > c.at - (kit.brave ? c.late || 1.9 : 2.7)) hear(c, c.by || (A.friend ? A.friend.name : 'Pip')); }
+      if (A.mine(c) && !c.said && !c.silent) { if (A.duo ? t > c.at - LATE() : t > c.at - (kit.brave ? c.late || 1.9 : 3.1)) hear(c, c.by || (A.friend ? A.friend.name : 'Pip')); }
       if (c.said && kit.brave && A.mine(c) && !c.moved && (c.go === 'left' ? I.x < -0.5 : c.go === 'right' ? I.x > 0.5 : c.go === 'up' ? I.y > 0.5 : I.y < -0.5)) c.moved = t;
       if (A.duo && c.to !== A.side && c.to !== 2 && !c.sent && t < c.at - 0.7 && (!see || c.at < see.at)) see = c;
     }
