@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 const dir = path.dirname(new URL(import.meta.url).pathname);
-export const PARTS = ['core.js', 'bay.js', 'land.js', 'dragon.js', 'breath.js', 'things.js', 'sound.js', 'net.js', 'sky.js', 'deep.js', 'army.js', 'rocks.js', 'cave.js', 'life.js', 'music.js', 'fly.js', 'together.js', 'voices.js', 'scene.js', 'story.js', 'm3.js', 'm4.js', 'm5.js', 'm6.js', 'rings.js', 'finds.js', 'photo.js', 'snow.js', 'book.js', 'start.js'];
+export const PARTS = ['core.js', 'bay.js', 'land.js', 'dragon.js', 'breath.js', 'things.js', 'sound.js', 'net.js', 'sky.js', 'deep.js', 'army.js', 'rocks.js', 'cave.js', 'life.js', 'music.js', 'fly.js', 'together.js', 'voices.js', 'scene.js', 'story.js', 'm3.js', 'm4.js', 'm5.js', 'm6.js', 'rings.js', 'finds.js', 'photo.js', 'snow.js', 'village.js', 'book.js', 'start.js'];
 const ICONS = ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 /* the connection between two iPads is the game's own (src/js/12n-net.js), word for word; only a few names come out of it */
 const net = () => `/* ===== The connection between two iPads: Declan-craft's own src/js/12n-net.js ===== */
