@@ -5,6 +5,7 @@ What was changed on the way from this paper to the game (a5.js, m5.js), after ch
 * No white flashes: lightning swells and fades (SPK.sky.gentle: softer still). In the fall both children look down, so left is the same for both; only what is announced differs. In the gorge only UP and DOWN are shouted across.
 * In the old ride any two children see every other rock each (violet eyes, the big button is the arrow) and shout it to the other one.
 * Every act runs by its clock (A.t, the same on both iPads); a call that is not made comes by itself, in time (`late` in A.cue, LATE in the core). Whoever does what is shouted within 0.75 seconds is never hit, also on the brave way; `node dragons/test/five.mjs obey` proves it.
+* The best thing in every act waits for the child's own hand (A.gate in the core: slow motion, then the nodding stick or the pulsing button, after 5 seconds soft help, after 8 it goes on by itself): the holes in the clouds, SNAP - catching Pip with the big button -, ducking under the rock, the bell. At the ledges a heart on the big button calls the little ones.
 * Feats: easy: the goat's bell four times (kept in book.box.m5.g; then your dragon gets a red scarf on the meadow). Brave: five parts without a bonk (box.m5.c), not necessarily in one flight.
 * a5.js is one file made of five blocks: the shared core (SPK.a5), cloud, fall, gorge, and two last lines. To begin at a part: `SPK.acts.next = 1..5` (tests: NEXT=2, BRAVE=1).
 
