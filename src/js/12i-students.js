@@ -174,7 +174,17 @@ function updateQuaffle(game, e, dt) {
     else if (p && p.alive) { const [x, y, z] = playerPos(p), yaw = p === game.player ? p.yaw : p.yaw || 0; e.x = x - Math.sin(yaw) * 0.5; e.y = y + 1.1; e.z = z - Math.cos(yaw) * 0.5; }
     else e.holder = '';   // (they've gone: it drops)
     e.vx = e.vy = e.vz = 0;
+    // a player who flies through a hoop with it scores too (the same hoop their cheer is for: see quidditchTick)
+    const at = p && p.alive && e.holder ? playerPos(p) : null, was = e.heldAt;
+    e.heldAt = at ? [at[0], at[1], at[2], e.holder] : null;
+    if (at && was && was[3] === e.holder && at[0] !== was[0] && Math.abs(at[0] - was[0]) < 8) for (const [hx, hy, hz] of qHoops(0)) {
+      const mx = hx + 0.5, t = (mx - was[0]) / (at[0] - was[0]);
+      if (t < 0 || t > 1 || Math.hypot(was[1] + (at[1] - was[1]) * t + 0.9 - (hy + 0.5), was[2] + (at[2] - was[2]) * t - (hz + 0.5)) > 2.3) continue;
+      qGoal(game, 0, p === game.player ? 'me' : p.id, mx, hy + 0.5, hz + 0.5);
+      return;
+    }
   } else {
+    e.heldAt = null;
     const px = e.x;
     e.vy -= QUAFFLE_G * dt;
     moveEntity(w, e, e.vx * dt, e.vy * dt, e.vz * dt);
