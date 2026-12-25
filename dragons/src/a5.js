@@ -19,18 +19,31 @@
   A.add = function (id, a) {
     list[id] = a; a.id = id; if (a.prepare) SPK.chapters[5].prepare.push(...a.prepare);
     SPK.acts.add(5, { id,
-      start() { A.now = a; A.t = 0; A.till = 0; A.arrow = ''; A.host = { t: 0, at: -9 }; A.cues.length = 0; A.goats.length = 0; A.bonks = 0; A.hurt = 9; want0(); S.mode = 'fly'; S.whirl = 0; R.hurt = 9; R.duck = R.dip = 0; T.hideArrow(); T.label(''); kit.ui.pulse('power', false); kit.ui.pulse('flap', false); kit.ui.arrow(null); kit.ui.quiet(false); SPK.rocks.seer = false; SPK.rocks.quake = 0; SPK.sky.auto = false; T.view = a.look ? (dt, as) => a.look(dt, as) : null; stage(a.floor); zoo(true); if (a.from) kit.reach(a.from); friend(); fly.cam.snap = true; A.pawed = false; A.paws(0); a.start(); a.step(0.001, 0); fly.shape(); },
+      start() { A.now = a; A.t = 0; A.till = 0; A.arrow = ''; A.host = { t: 0, at: -9 }; A.cues.length = 0; A.gates.length = 0; A.waits = 0; A.goats.length = 0; A.bonks = 0; A.hurt = 9; want0(); S.mode = 'fly'; S.whirl = 0; R.hurt = 9; R.duck = R.dip = 0; T.hideArrow(); T.label(''); kit.ui.pulse('power', false); kit.ui.pulse('flap', false); kit.ui.arrow(null); kit.ui.quiet(false); SPK.rocks.seer = false; SPK.rocks.quake = 0; SPK.sky.auto = false; T.view = a.look ? (dt, as) => a.look(dt, as) : null; stage(a.floor); zoo(true); if (a.from) kit.reach(a.from); friend(); fly.cam.snap = true; A.pawed = false; A.paws(0); a.start(); a.step(0.001, 0); fly.shape(); },
       step(dt) {
-        const l = A.lead, h = A.host; if (l) { A.t += dt; if (S.t - h.at < 1.5 && h.t - A.t > 1.5) A.t = h.t; } /* (whoever stood still for a while catches up: the friend does not wait in slow motion) */ else { const age = S.t - h.at, off = age < 2 ? h.t + age + 0.05 - A.t : 0; if (off > 4) A.t += off; else A.t += dt * clamp(1 + off * 1.2, 0.35, 2); }
+        const l = A.lead, h = A.host, rate = gates(dt); if (l) { A.t += dt * rate; if (S.t - h.at < 1.5 && h.t - A.t > 1.5) A.t = h.t; } /* (whoever stood still for a while catches up: the friend does not wait in slow motion) */ else { const age = S.t - h.at, off = age < 2 ? h.t + age + 0.05 - A.t : 0; if (off > 4) A.t += off; else A.t += dt * (rate < 1 && off < 0.6 ? rate : clamp(1 + off * 1.2, off < -3 ? 0.8 : 0.06, 2)); }
         A.hurt += dt; R.hurt = A.hurt; S.mode = 'fly'; S.lift = S.brake = S.slow = S.windy = 0; S.hang = false; S.legs = 1; S.aim = null; fly.gift = GIFTS[S.tribe][0]; if (T.hint > 0 && (T.hint -= dt) <= 0) T.hideArrow();
         a.step(dt, A.t); if (A.now !== a) return; if (id === 'gorge' && !A.pawed && A.t > 28.7) { A.pawed = true; const b = T.kids[3]; if (A.t < 29 && b && b.on === 'me') A.paws(1.15); }   /* (just before the wall bursts Bubble plays "guess who") */ shouts(dt); fly.shape(); herd(dt); T.company(dt); if (A.t >= a.secs + (l ? 0 : 2.5)) kit.actDone();
       },
-      stop() { if (!A.now) return; if (a.stop) a.stop(); if (A.bonks === 0 && A.t > a.secs - 1) A.clean(['cloud', 'fall', 'gorge'].indexOf(id) + 1); A.now = null; T.view = null; stage(null); zoo(false); A.goats.length = 0; A.cues.length = 0; T.hideArrow(); T.label(''); T.cover(0, 0); kit.ui.pulse('power', false); kit.ui.pulse('flap', false); kit.ui.pulse('slow', false); kit.ui.arrow(null); want0(); if (A.friend && A.friend.own) kit.leave(A.friend.d); A.friend = null; wigs.length = 0; for (const k of T.kids) if (k.at === 'free') { k.at = 'back'; k.t = 0; } SPK.rocks.more = null; fly.cam.snap = true; },
-      share: () => ({ s: Math.round(A.t * 100) / 100 }), heard(w) { if (typeof w.s === 'number' && w.s >= 0 && w.s < 999) { A.host.t = w.s; A.host.at = S.t; } },
+      stop() { if (!A.now) return; if (a.stop) a.stop(); if (A.bonks === 0 && A.t > a.secs - 1) A.clean(['cloud', 'fall', 'gorge'].indexOf(id) + 1); A.now = null; T.view = null; stage(null); zoo(false); A.goats.length = 0; A.cues.length = 0; A.gates.length = 0; A.waits = 0; nod = ''; if (kit.nudge) kit.nudge(''); T.hideArrow(); T.label(''); T.cover(0, 0); kit.ui.pulse('power', false); kit.ui.pulse('flap', false); kit.ui.pulse('slow', false); kit.ui.arrow(null); want0(); if (A.friend && A.friend.own) kit.leave(A.friend.d); A.friend = null; wigs.length = 0; for (const k of T.kids) if (k.at === 'free') { k.at = 'back'; k.t = 0; } SPK.rocks.more = null; fly.cam.snap = true; },
+      share: () => { let b = 0; for (const g of A.gates) if (g.mine) b |= 1 << g.i; return { s: Math.round(A.t * 100) / 100, g: b }; }, heard(w) { if (typeof w.g === 'number') for (const g of A.gates) if (w.g >> g.i & 1) g.theirs = true; if (typeof w.s === 'number' && w.s >= 0 && w.s < 999) { A.host.t = w.s; A.host.at = S.t; } },
       news(m) { if (m.t === 'call') { const c = A.cues[m.i | 0]; if (!c || c.said) return; if (A.t > c.at) c.said = true; else if (A.t < c.at - c.lead - 0.3 || before(c)) c.early = true; else hear(c, 'Your friend'); /* (too soon: it is kept until its turn comes) */ } else if (m.t === 'bonk') { let n = 0; for (const k of T.kids) if (k.on === 'mate' && k.at === 'back') { k.at = 'toss'; k.t = -0.05 * n++; } } else if (a.news) a.news(m); },
       alone() { R.gone = true; T.hire(); friend(); if (a.alone) a.alone(); },
     });
   };
+  /* ---------- the best thing in an act waits for the child's own hand. A.gate({ at, ready: () => true when this child has done it, max: 8, go: 'left' | 'right' | 'up' | 'down' | 'power' }): at that second the act goes on
+     in slow motion (everything still moves a little, and your own dragon as quickly as always) until it is done. A.waits: for how long it has been waiting (0: it is not waiting). After 1.2 s the sign: the stick nods, or the big
+     button pulses. After 5 s the act may help softly (A.helps). After `max` it goes on by itself. Nobody waits for a brave child; with two it goes on when both have done it, or 3 s after the first ---------- */
+  A.gates = []; A.waits = 0; Object.defineProperty(A, 'helps', { get: () => A.waits > 5 });
+  A.gate = o => { const g = Object.assign({ at: 0, ready: null, max: 8, go: '', wait: 0, open: false, mine: false, theirs: false, one: 0, i: A.gates.length }, o); A.gates.push(g); return g; };
+  let nod = ''; function gates(dt) {   // (how fast the clock runs: 1, or 0.1 while it waits)
+    let k = 1, n = ''; A.waits = 0; for (const g of A.gates) {
+      if (g.open || A.t < g.at) continue; if (!g.mine && (kit.brave || g.ready())) g.mine = true; g.wait += dt; if (g.mine) g.one += dt;
+      if (A.lead) { const both = g.mine && (!A.duo || g.theirs || kit.braveMate); if (g.theirs && !g.mine) g.one += dt; if (both || g.wait > g.max || (A.duo && g.one > 3)) { g.open = true; continue; } } else if (A.host.t > g.at + 0.8 && S.t - A.host.at < 1) { g.open = true; continue; }
+      if (!g.mine) { A.waits = g.wait; if (g.wait > 1.2) n = g.go; } k = 0.1; break;
+    }
+    if (n !== nod) { if (nod === 'power') kit.ui.pulse('power', false); if (kit.nudge) kit.nudge(n === 'power' ? '' : n); nod = n; } if (nod === 'power') kit.ui.pulse('power', true); return k;
+  }
   /* the chapter comes to the place where an act belongs */
   A.play = (id, next) => { if (list[id]) kit.act(id, next); else next(); };
   const want0 = () => { const w = A.want; w.x = w.y = 0; w.power = w.slow = w.flap = false; };
@@ -75,7 +88,7 @@
       if (A.duo && c.to !== A.side && c.to !== 2 && !c.sent && t < c.at - 0.7 && (!see || c.at < see.at)) see = c;
     }
     if (see) { T.label(see.go); fly.gift = 'none'; kit.ui.pulse('power', true); if (I.power && !held) { see.sent = true; kit.tell({ t: 'call', i: see.i }); if (see.go === 'down') A.snd.down(); else sound.play(see.go, { n: 0 }); T.hint = 0.8; T.show(see.go, 0.8); SPK.scene.voice.say(T.WORD[see.go], 'You'); tmp[0] = S.x; tmp[1] = S.y + 3; tmp[2] = S.z; fx.burst('wind', tmp, { size: 1.4, dir: [0, 0.3, 0] }); } }
-    else if (T.plate) { T.label(''); kit.ui.pulse('power', false); } held = I.power; A.busy = !!see;   // (busy: the big button is an arrow just now)
+    else if (T.plate) { T.label(''); if (nod !== 'power') kit.ui.pulse('power', false); } held = I.power; A.busy = !!see;   // (busy: the big button is an arrow just now)
   }
 
   /* ================================================= bonk =================================================
@@ -95,8 +108,8 @@
      A.goats = [{ x, y, z, yaw, size, id, r (how near rings its bell), shown, side, head, lift, act }]: set by the act, drawn by the page's own animals. Nobody ever explains how it got there. id 0 to 3: on the ledges, in the cloud, in the fall, on the rock */
   const box = () => { const b = SPK.book && SPK.book.box; if (!b) return NONE; if (!b.m5 || typeof b.m5 !== 'object') b.m5 = { g: 0, c: 0 }; b.m5.g &= 15; b.m5.c &= 31; return b.m5; }, NONE = { g: 0, c: 0 }, bits = n => { let k = 0; for (; n; n >>= 1) k += n & 1; return k; };
   A.bells = () => bits(box().g & 15);
-  A.ring = function (g) {
-    if (g.rung) return; g.rung = 3; tmp[0] = g.x; tmp[1] = g.y + 1.6 * g.size; tmp[2] = g.z; A.snd.bell(tmp); sound.play('goat', { at: tmp, n: 1 }); fx.burst('star', tmp, { size: 0.8, n: 6 }); const b = box(), was = b.g; if (g.id !== undefined) b.g |= 1 << g.id; if (b.g !== was) SPK.book.save(); const n = A.bells(); kit.ui.say(n > 3 ? 'All four bells!' : 'Ding-dong! ' + n + (n > 1 ? ' bells!' : ' bell!'), 2200); if (n > 3 && !kit.brave) kit.feat();
+  A.ring = function (g, quiet) {
+    if (g.rung) return; g.rung = 3; tmp[0] = g.x; tmp[1] = g.y + 1.6 * g.size; tmp[2] = g.z; A.snd.bell(tmp); sound.play('goat', { at: tmp, n: 1 }); fx.burst('star', tmp, { size: 0.8, n: 6 }); const b = box(), was = b.g; if (g.id !== undefined) b.g |= 1 << g.id; if (b.g !== was) SPK.book.save(); const n = A.bells(); if (!quiet) kit.ui.say(n > 3 ? 'All four bells!' : 'Ding-dong! ' + n + (n > 1 ? ' bells!' : ' bell!'), 2200); if (n > 3 && !kit.brave) kit.feat();
   };
   /* an act without one bonk (0: the ledges, 1 cloud, 2 fall, 3 gorge, 4 the rest). All five on the brave way: the brave feat. They are remembered */
   A.clean = function (k) { if (!kit.brave || k < 0) return; const b = box(); if (b.c >> k & 1) return; b.c |= 1 << k; SPK.book.save(); tmp[0] = S.x; tmp[1] = S.y + 4; tmp[2] = S.z; fx.burst('star', tmp, { size: 1.4, n: 10 }); const n = bits(b.c & 31); kit.ui.say(n > 4 ? 'Five parts, not one bonk!' : 'Not one bonk! ' + n + ' of 5', 2400); if (n > 4) kit.feat(); };
