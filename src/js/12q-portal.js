@@ -56,6 +56,15 @@ const portalYaw = p => (p.a === 0 ? Math.PI : -Math.PI / 2);   // looking out of
 
 const LEAFY = new Set([B.OAK_LEAVES, B.BIRCH_LEAVES, B.SPRUCE_LEAVES]);
 const solidGround = b => SOLID[b] && !LIQUID[b] && !LEAFY.has(b) && b !== B.UNLOADED && b !== B.NETHER_PORTAL;   // not on a treetop
+/* firm ground to stand on near x, z and about as high as y: tried at each of these distances, all round, starting
+   towards angle a (null if there is none: on the edge of a sky island, say) */
+function landNear(w, x, y, z, a, dists) {
+  for (const d of dists) for (let k = 0; k < 8; k++) {
+    const b = a + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * TAU / 8, sx = x + Math.cos(b) * d, sz = z + Math.sin(b) * d, bx = Math.floor(sx), bz = Math.floor(sz), top = w.topSolid(bx, bz);
+    if (top >= 0 && Math.abs(top + 1 - y) <= 4 && solidGround(w.getBlock(bx, top, bz)) && roomy(w.getBlock(bx, top + 1, bz))) return [sx, top + 1, sz];
+  }
+  return null;
+}
 const roomy = b => b === B.AIR || (BLOCKS[b] && BLOCKS[b].replaceable && !LIQUID[b]);
 /* a place for a new 2x3 portal: its frame's bottom row sits in the ground, with room to step out on both sides */
 function portalFits(w, x, y, z, a) {

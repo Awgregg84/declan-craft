@@ -349,7 +349,7 @@ const game = {
     if (a.rocket) {   // the rocket comes down out of the sky (with you in it, if you were) and everyone else waits beside the landing spot
       const top = w.topSolid(a.tx, a.tz), gy = (top >= 0 ? top : 60) + 1, r = spawnVehicle(this, 'rocket', a.tx + 0.5, gy + 24, a.tz + 0.5, pl.yaw);
       r.landing = true; r.vy = -14;
-      const st = w.topSolid(a.tx + 2, a.tz), spot = [a.tx + 2.5, (st >= 0 ? st + 1 : gy), a.tz + 0.5];
+      const st = w.topSolid(a.tx + 2, a.tz), spot = landNear(w, a.tx + 0.5, gy, a.tz + 0.5, 0, [2, 2.8, 3.6, 5]) || (st >= 0 ? [a.tx + 2.5, st + 1, a.tz + 0.5] : [a.tx + 0.5, gy, a.tz + 0.5]);
       if (a.ride) { this.viewBefore = this.viewBefore === undefined ? 0 : this.viewBefore; boardVehicle(this, r); this.view = 1; }
       else { [pl.x, pl.y, pl.z] = spot; pl.yaw = pl.bodyYaw = Math.PI / 2; pl.pitch = 0.3; }
       if (isSpace(this.dim)) this.setSpaceSpawn(this.dim, spot.slice());

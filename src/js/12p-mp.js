@@ -1192,9 +1192,9 @@ const MP = {
     let i = 0;
     for (const l of this.links.values()) {
       const a = Math.PI * 0.6 + i * 0.9, sx = x + Math.cos(a) * 2.8, sz = z + Math.sin(a) * 2.8, top = w.topSolid(Math.floor(sx), Math.floor(sz));
-      const at = [r2(sx), top >= 0 ? top + 1 : y, r2(sz)];
+      const at = (landNear(w, x, y, z, a, [2.8, 2.2, 3.6, 5]) || (top >= 0 ? [sx, top + 1, sz] : [x, y, z])).map(r2);   // (never over nothing, beside a sky island)
       if (l.player) { const r = l.player; r.tx = r.x = at[0]; r.ty = r.y = at[1]; r.tz = r.z = at[2]; }
-      l.send({ t: 'tp', we: this.we, at, yaw: r2(Math.atan2(sx - x, sz - z)) });   // (facing the rocket)
+      l.send({ t: 'tp', we: this.we, at, yaw: r2(Math.atan2(at[0] - x, at[2] - z)) });   // (facing the rocket)
       i++;
     }
   },
