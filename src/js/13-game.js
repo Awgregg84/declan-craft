@@ -237,7 +237,7 @@ const game = {
     if (this.world) this.world.destroy();
     this.pool.cancelAll();
     this.entities = []; PARTICLES.length = 0;
-    CARN.key = null;   // (nor does a ride or a game at the carnival go on: you were put down beside it)
+    CARN.key = CARN.seat = CARN.game = null;   // (nor does a ride or a game at the carnival go on: you were put down beside it)
     this.qm = null;   // (a Quidditch match stays behind with its players: the next one starts fresh)
     const w = this.world = new World(this.dim === 'over' ? this.mapId : this.dim, this.seed);
     w.remote = !!remote;
