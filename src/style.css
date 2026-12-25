@@ -23,7 +23,8 @@
   --stone-img: none;
   --dirt-img: none;
 }
-html { height: 100%; box-sizing: border-box; overflow: hidden; }
+html { height: 100%; box-sizing: border-box; overflow: hidden; touch-action: pan-x pan-y; }   /* (fingers may scroll lists, but never zoom the page: once zoomed there is no way back) */
+.planet-pick, .life-end, .dialog, .shop-list, .buddy-panel, .carn-prizes, textarea { touch-action: pan-y; }   /* (Safari asks every list that scrolls by itself) */
 body { height: 100%; margin: 0; overflow: hidden; background: var(--night); color: var(--ink); font-family: var(--font); }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
