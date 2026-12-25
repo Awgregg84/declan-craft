@@ -184,7 +184,7 @@
   const friendAt = [0, 0, 0]; function pointer() { const n = two.on && two.mate ? two.mate.now : null; if (n && n.seen) { friendAt[0] = n.x; friendAt[1] = n.y + 1.5; friendAt[2] = n.z; } point(PAL, n && n.seen && Math.hypot(n.x - fly.s.x, n.z - fly.s.z) > 14 ? friendAt : null); point(WAY, target); }
   const WAY = { id: 'way', dir: 0, on: false, side: 54 }, PAL = { id: 'pal', dir: 0, on: false, side: 40 };
   function point(A, target) {
-    let on = false; if (target && T.state === 'fly' && fly.s.mode === 'fly') {
+    let on = false; if (target && T.state === 'fly' && (fly.s.mode === 'fly' || fly.s.mode === 'hop' || fly.s.mode === 'surf')) {
       const m = SPK.vp, x = target[0] - SPK.cam[0], y = target[1] - SPK.cam[1], z = target[2] - SPK.cam[2], w = m[3] * x + m[7] * y + m[11] * z + m[15], a = m[0] * x + m[4] * y + m[8] * z + m[12], b = m[1] * x + m[5] * y + m[9] * z + m[13]; on = w <= 0.1 || Math.abs(a) > w * 0.94 || Math.abs(b) > w * 0.92;
       if (on) { const W = cssW(), H = cssH(), l = Math.hypot(a, b) || 1, ux = a / l, uy = -b / l, to = Math.atan2(uy, ux); let d = to - A.dir; d -= Math.round(d / 6.28319) * 6.28319; A.dir += A.on ? d * 0.18 : d; const c = Math.cos(A.dir), s = Math.sin(A.dir), k = Math.min((W / 2 - A.side) / Math.max(Math.abs(c), 0.001), (H * 0.33 + (54 - A.side)) / Math.max(Math.abs(s), 0.001)); $(A.id).style.transform = `translate(${(W / 2 + c * k).toFixed(1)}px, ${(H * 0.46 + s * k).toFixed(1)}px) rotate(${A.dir.toFixed(3)}rad)`; }
     } if (on !== A.on) { A.on = on; $(A.id).hidden = !on; }
