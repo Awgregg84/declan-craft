@@ -105,7 +105,7 @@ const game = {
   useDragLook() {
     if (this.dragLook) return;
     this.dragLook = true;
-    el('click-hint').hidden = true;
+    el('click-hint').hidden = true; setTimeout(() => { el('click-hint').hidden = true; }, 0);   // (whoever asked for the mouse puts the hint up right after this)
     toast('Drag with the mouse to look around. Click without dragging to break, right-click to place.', 5);
   },
   releasePointer() { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); },
@@ -457,7 +457,7 @@ const game = {
   wireWorld() {
     const w = this.world;
     // (w.byHand: true while this player is digging, or the guest whose digging is being done here: things fall for them)
-    w.onBreak = (x, y, z, id) => { const by = w.byHand; if (!by || (by === true ? this : by).mode === 'survival') for (const [d, n] of blockDrops(id, 0)) { if (by === true) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n, true); else if (by) MP.sendDrops(by, [dropEntry(d, n)], x + 0.5, y + 0.3, z + 0.5); else dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n, null, true); } blockParticles(x, y, z, id, 6, true); };
+    w.onBreak = (x, y, z, id) => { const by = w.byHand; if (!by || (by === true ? this : by).mode === 'survival') for (const [d, n] of blockDrops(id, 0)) { if (by === true) dropItem(this, x + 0.5, y + 0.3, z + 0.5, d, n); else if (by) MP.sendDrops(by, [dropEntry(d, n)], x + 0.5, y + 0.3, z + 0.5); else dropForNearest(this, x + 0.5, y + 0.3, z + 0.5, d, n, null, true); } blockParticles(x, y, z, id, 6, true); };
     w.onFall = (x, y, z, id) => { const e = new Entity('falling', x + 0.5, y, z + 0.5); e.id = id; e.w = 0.49; e.h = 0.98; this.entities.push(e); };
     w.onDrop = (x, y, z, st) => { if (w.byHand === true) dropItem(this, x, y, z, st.id, st.count, true, st); else if (w.byHand) MP.sendDrops(w.byHand, [dropEntry(st.id, st.count, st)], x, y, z); else dropForNearest(this, x, y, z, st.id, st.count, st); };
     w.onSound = (n, x, y, z) => sfx(n, x, y, z);
@@ -786,7 +786,7 @@ const game = {
         const v = (a[1] || '').toLowerCase();
         const k = ['clear', 'sun', 'sunny'].includes(v) ? 'clear' : v === 'rain' ? 'rain' : ['thunder', 'storm'].includes(v) ? 'thunder' : v === 'snow' ? 'snow' : null;
         if (!k) { say('Try /weather clear, rain, thunder or snow'); break; }
-        if (atMars()) { say('There is no weather on Mars.'); break; }
+        if (atMars()) { say('No rain or snow on Mars: only dust storms!'); break; }
         wxSet(k);
         say({ clear: 'The sun is coming out.', rain: 'Here comes the rain! (It snows where it is cold.)', thunder: 'A thunderstorm is coming!', snow: 'Let it snow!' }[k] + (this.dim === 'nether' ? ' (Not in the Nether, though.)' : isSpace(this.dim) ? ' (Not on ' + PLANETS[this.dim].name + ', though: back home.)' : ''));
         break;

@@ -197,7 +197,7 @@ function joinItems(game) {
     let to = null;
     for (const o of list) {
       const dx = o.x - e.x, dy = o.y - e.y, dz = o.z - e.z, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > 4 || o.count + e.count > maxStack(e.id) || !stacksWith(o, e)) continue;
+      if (d2 > 4 || !o.thrown !== !e.thrown || o.count + e.count > maxStack(e.id) || !stacksWith(o, e)) continue;   // (what was thrown away on purpose stays by itself: your helper lets it lie)
       const d = Math.sqrt(d2);
       if (d > 0.1 && raycast(w, e.x, e.y + 0.15, e.z, dx / d, dy / d, dz / d, d, true)) continue;
       to = o; break;
@@ -687,11 +687,13 @@ function spawnTick(game) {
     if (type === 'villager') { spawnVillagers(game, sp); continue; }
     if (type === 'shop') { spawnShop(game, sp); continue; }
     if (!game.settings.animals) continue;
+    const from = [type, x, z].join();
+    if (game.entities.filter(e => e.wild === from && !e.removed && !e.dead).length > 1) continue;   // (the ones that live here are still about: no second lot of them each time someone comes back)
     while (passive >= 36 && dropFarAnimal(game)) passive--;
     if (passive >= 36) continue;
     for (let i = 0; i < count; i++) {
       const sx = x + randRange(-1.5, 1.5), sz = z + randRange(-1.5, 1.5);
-      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { const m = spawnMob(game, type, sx, y, sz); if (m) m.wild = true; passive++; }
+      if (boxFree(world, sx, y, sz, MOB_DEFS[type].w, MOB_DEFS[type].h)) { const m = spawnMob(game, type, sx, y, sz); if (m) m.wild = from; passive++; }
     }
   }
   if (world.map === 'nether') { netherSpawnTick(game); return; }

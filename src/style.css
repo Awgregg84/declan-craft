@@ -486,6 +486,7 @@ textarea.book-page:focus-visible { border-color: #4a6ac8; }
 #carn-hud { position: absolute; left: max(8px, env(safe-area-inset-left, 0px)); top: calc(max(8px, env(safe-area-inset-top, 0px)) + 78px); max-width: min(60vw, 520px); padding: 4px 10px; background: rgba(90, 20, 30, 0.75); color: #fff2c0; border-radius: 8px; font-size: 16px; pointer-events: none; }
 /* (on an iPad the chat reaches up to here: the strip goes to the right, under the small buttons) */
 #hud.topbtns #carn-hud { left: auto; right: max(8px, env(safe-area-inset-right, 0px)); top: calc(max(10px, env(safe-area-inset-top, 0px)) + 58px); max-width: 48vw; }
+@media (min-width: 901px) { #hud.topbtns #plan-hud:not([hidden]) ~ #carn-hud { top: calc(max(10px, env(safe-area-inset-top, 0px)) + 106px); } }   /* (under the line of a building plan, when there is one) */
 #carn-hud[hidden], #carn-meter[hidden] { display: none; }
 #carn-meter { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); top: 50%; width: 30px; height: min(46vh, 300px); transform: translateY(-50%); border: 3px solid #fff; border-radius: 8px; background: rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; }
 #carn-meter::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10%; background: rgba(255, 210, 60, 0.45); border-bottom: 2px dashed #ffd23a; }

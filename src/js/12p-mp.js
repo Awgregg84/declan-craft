@@ -495,7 +495,7 @@ const MP = {
     r.link = l; l.player = r;
     this.links.set(hi.pid, l); this.remotes.set(hi.pid, r);
     const saved = this.guestSaves[hi.pid] || null, here = saved && (saved.dim || 'over') === game.dim;
-    const by = pl.alive ? restPos(pl) : game.spawnPos(), at = here ? [saved.x, saved.y, saved.z] : [r2(by[0]), r2(by[1] + 0.05), r2(by[2])];   // (beside the host, or on the ground below while they fly)
+    const gy = pl.alive && pl.flying && !pl.riding ? groundUnder(w, pl.x, pl.y, pl.z) : -1, by = !pl.alive ? game.spawnPos() : gy >= 0 ? [Math.floor(pl.x) + 0.5, gy, Math.floor(pl.z) + 0.5] : restPos(pl), at = here ? [saved.x, saved.y, saved.z] : [r2(by[0]), r2(by[1] + 0.05), r2(by[2])];   // (beside the host, or on the ground below while they fly)
     const you = saved ? Object.assign({}, saved, { x: at[0], y: at[1], z: at[2] }) : null;
     r.x = r.tx = at[0]; r.y = r.ty = at[1]; r.z = r.tz = at[2]; r.has = true;
     const players = [{ id: 'host', name: playerName(), skin: PROFILE.skin, look: myLook() }];

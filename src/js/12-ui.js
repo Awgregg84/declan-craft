@@ -137,7 +137,10 @@ function slotEl(ref, cls) {
   s._ref = ref;
   const list = ref.kind === 'creative' || ref.kind === 'book';   // (these lists are scrolled with a finger: a finger that scrolls sends no click, so only a real tap counts)
   let tapped = false;
-  s.addEventListener('click', e => { if (!tapped) return; tapped = false; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, 0, e.shiftKey); moveCursorEl(); });
+  const tap = e => { if (!tapped) return; tapped = false; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, 0, e.shiftKey); moveCursorEl(); };
+  s.addEventListener('click', tap);
+  s.addEventListener('pointercancel', () => { tapped = false; });
+  s.addEventListener('pointerup', e => { if (!e.isPrimary && document.elementFromPoint(e.clientX, e.clientY) === s) tap(e); });   // (a second finger, while a thumb still rests on the glass, sends no click)
   s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tapped = list && e.pointerType === 'touch'; if (tapped) return; ui.px = e.clientX; ui.py = e.clientY; clickSlot(ref, e.button === 2 ? 1 : 0, e.shiftKey); moveCursorEl(); });
   s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickSlot(ref, 0, e.shiftKey); } });
   s.addEventListener('pointerenter', e => { ui.hoverRef = ref; if (e.pointerType === 'mouse') showTip(ref, e.clientX, e.clientY); });
@@ -341,7 +344,7 @@ function fillRecipe(r) {
 }
 /* the line under the recipes: what is missing (messages at the top of the screen are hidden behind this window) */
 const BOOK_HINT = 'Green means you have everything. ' + (IS_TOUCH ? 'Tap' : 'Click') + ' one to fill the grid.';
-function bookSay(msg) { const p = el('book-hint'); if (p) { p.textContent = msg || BOOK_HINT; p.classList.toggle('need', !!msg); } }
+function bookSay(msg) { const p = el('book-hint'); if (p) { p.textContent = msg || BOOK_HINT; p.classList.toggle('need', !!msg); const over = msg ? p.getBoundingClientRect().bottom + 14 - window.innerHeight : 0; if (over > 0) el('scr-inv').scrollTop += over; } }   // (on an iPad held upright the recipes are below the bag: scroll until the line can be seen)
 function invGrid(parent, arr, from, to, cols, opts) {
   const g = h('div', { class: 'grid', style: '--cols:' + cols });
   for (let i = from; i < to; i++) g.appendChild(slotEl(Object.assign({ arr, i, kind: 'normal' }, opts || {})));

@@ -45,7 +45,7 @@ function flyStep(game, e, dt) {
     if (e.y > WH + 48) tvy = Math.min(tvy, 0);   // (high enough)
     const race = saucer && me && RACE && RACE.me.in && RACE.state === 'run' ? RACE : null;
     // racing in the saucer: after a jump it sinks back to the track, unless you fly up yourself (or it would meet the hill above the tunnel)
-    if (race && !up && pitch < 0.15 && e.y > race.tr.pts[((Math.floor(race.me.d) % race.tr.N) + race.tr.N) % race.tr.N][2] + 2.5) tvy = Math.min(tvy, -4);
+    if (race && !race.me.fin && !up && pitch < 0.15 && e.y > race.tr.pts[((Math.floor(race.me.d) % race.tr.N) + race.tr.N) % race.tr.N][2] + 2.5) tvy = Math.min(tvy, -4);
     e.vx += (-Math.sin(e.yaw) * cp * sp - e.vx) * k; e.vz += (-Math.cos(e.yaw) * cp * sp - e.vz) * k;
     e.vy += (tvy - e.vy) * Math.min(1, dt * 3);
     const vx = e.vx, vz = e.vz, hv = Math.hypot(vx, vz);
