@@ -14,12 +14,7 @@
    old: `SPK.book.box.brave = 1;` new: `SPK.book.box.brave = 1, SPK.book.done[3] = 1;`
 7. `dragons/test/view3.mjs` is new: is your own dragon in every picture (both ways, both screen shapes)?   `dragons/tools/touch3.mjs` is new: thousands of wild touches on the real page.
 
-## Wishes for acts.js (not done here, because the file belongs to somebody else)
-* The feat is not the same on the two ways (easy: no eel woken, brave: no wrong note), but one child's feat gives the star to the other child too, whatever way it is on.
-  old: `two.send({ t: 'feat' });` new: `two.send({ t: 'feat', b: acts.brave ? 1 : 0 });`
-  old: `if (m.t === 'feat') { kit.feat(true); return true; }` new: `if (m.t === 'feat') { if ((m.b === 1) === acts.brave) kit.feat(true); return true; }`
-* Lost sparks are shared by number (`found(m.i | 0, true)`), although they lie in other places on the two ways. If that is not wanted: send and compare `b` in the same way.
-* `acts.begin` sets `acts.theirs = false`; a `brave` message that comes just before this iPad's own start is then lost. (Chapter 3 does not use `kit.braveMate`.)
+8. `dragons/test/hands3.mjs` is new: seconds for each act, a playing child beside an iPad nobody touches, and a stick that is always held up.
 
 ## What deep.js offers now (used by a3.js, free for others)
 * `deep.place` 0 the open sea, 1 the grotto, 2 the whale road. While it is not 0 nothing of the garden is drawn; `deep.world` (a3.js) says what is.
