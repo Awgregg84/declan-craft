@@ -588,6 +588,7 @@ const game = {
     this.closeTalks();
     this.closeWriting();
     if (this.player.riding) dismountVehicle(this);
+    CARN.seat = null;   // (off the Ferris wheel, or out of the bumper car: you must not be put back in it once you are home)
     this.state = 'dead';
     this.paused = false;   // in a shared world the game keeps going behind the menu, so you can die with it open
     el('fx-portal').style.opacity = 0; this.player.portalT = 0;
