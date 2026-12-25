@@ -26,4 +26,14 @@ if (on('byhand')) {
     T.put(X - 3.5, y + 1, z + 4.5); game.player.breakBlock(X, y + 1, z + 4, true); game.player.breakBlock(X, y + 1, z + 6, true); const n = id => T.count(id) + T.ents('item').filter(e => e.id === id).reduce((a, e) => a + e.count, 0); return { em: n(I.EMERALD), chest: n(B.CHEST), torch: n(B.TORCH) }; }, at);
   check('the host breaks a chest beside the guest: its things fall for the host', r.em === 6 && r.chest === 1 && r.torch === 1, r);
 }
+if (on('ground')) {
+  await G.evaluate(() => { game.player.inv.fill(null); const p = game.player; const e = dropItem(game, p.x + 3, p.y, p.z, I.EMERALD, 7); e.pickup = 1e9; });
+  await sleep(500);
+  await H.evaluate(([x, y, z]) => game.travel(x, y + 1, z), at);
+  const there = await waitFor(G, () => game.dim === 'nether' && game.state === 'playing', 120000) && await waitFor(H, () => game.dim === 'nether' && game.state === 'playing', 120000), n0 = await G.evaluate(() => T.ents('item').filter(e => e.id === I.EMERALD).length);
+  await H.evaluate(() => { const p = game.player; game.travel(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)); });
+  await waitFor(H, () => game.dim === 'over' && game.state === 'playing', 120000); await waitFor(G, () => game.dim === 'over' && game.state === 'playing', 120000);
+  const n1 = await G.evaluate(() => T.ents('item').filter(e => e.id === I.EMERALD).reduce((n, e) => n + e.count, 0) + T.count(I.EMERALD));
+  check('what the guest left on the ground still lies there after a trip to the Nether', there && n0 === 0 && n1 === 7, { n0, n1 });
+}
 await done(H, G);

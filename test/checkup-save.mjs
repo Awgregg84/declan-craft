@@ -1,4 +1,4 @@
-// Check-up: saving and opening worlds. Sections can be picked: node test/checkup-save.mjs full wheel golem items trip water damaged versions
+// Check-up: saving and opening worlds. Sections can be picked: node test/checkup-save.mjs full wheel golem items trip water damaged versions again
 // (versions needs the version before: OLD=/path/to/its/declan-craft.html)
 import { open, solo, check, done, waitFor, on } from './kit.mjs';
 const pages = [];
@@ -129,5 +129,16 @@ if (on('versions')) {
     const d = await look(p);
     check('... and here again after that', same(a, d) && !(await p.evaluate(() => T.bad())).length, d);
   }
+}
+if (on('again')) {   // quit and Continue without closing the app
+  const p = await start({ world: 'valley' });
+  const seat = await p.evaluate(() => { game.setMode('survival'); game.settings.difficulty = 0; game.player.health = 20; carnStart('wheel'); for (let i = 0; i < 60 && game.player.y < carnSite().y + 15; i++) T.fast(0.5); const on = !!CARN.seat; game.pause(); game.quitToTitle(); return on; });
+  await p.evaluate(() => { window.high = -1e9; const u = Player.prototype.update; Player.prototype.update = function (dt) { u.call(this, dt); window.high = Math.max(window.high, this.y); }; });   // (from the very first moment)
+  await go(p, 'valley');
+  const r = await p.evaluate(() => { T.fast(3); const c = carnSite(); return { seat: !!CARN.seat, up: game.player.y - c.y, highest: window.high - c.y, health: game.player.health }; });
+  check('quit on the Ferris wheel and go on: you stand beside it, and never fall from up there', seat && !r.seat && r.up < 3 && r.highest < 3 && r.health === 20, r);
+  const f = await p.evaluate(() => { T.floor(6); const pl = game.player, e = new Entity('falling', pl.x + 3, pl.y + 3, pl.z); e.id = B.GOLD_BLOCK; e.w = 0.49; e.h = 0.98; e.floatT = 4; game.entities.push(e); game.pause(); game.quitToTitle(); return true; });
+  await go(p, 'valley');
+  check('a block still in the air when the world was saved lies there afterwards', f && await p.evaluate(() => T.ents('item').filter(e => e.id === B.GOLD_BLOCK).length + T.count(B.GOLD_BLOCK)) === 1);
 }
 await done(...pages.filter(p => !p.isClosed()));

@@ -219,6 +219,7 @@ const FRONT_FACE_OF = d => [4, 1, 5, 0][d & 3];
     const end = await E(async () => {
       game.snitchT = 0; snitchTick(game);
       const s = T.ents('snitch')[0], pl = game.player;
+      game.spawnT = 3;   // (whoever stays over the pitch gets a new match at the next tick, once a second: not while we look)
       catchSnitch(game, s, pl);
       await new Promise(r => setTimeout(r, 300));
       return { qm: !!game.qm, left: T.ents('qplayer').length + T.ents('quaffle').length };

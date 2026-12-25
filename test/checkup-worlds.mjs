@@ -95,4 +95,9 @@ if (on('kit')) {
   await next(p, 'ghost', 'saved'); const d = await kit();
   check('Ghostbusters: coming back gives you a new pack or trap if you lost it, and never a second one', a.join() === '1,1,1' && b.join() === '1,1,1' && c.join() === '1,1,1' && d[1] === 0, { a, b, c, d });
 }
+if (on('baby')) {
+  const p = await start('life');
+  const r = await p.evaluate(() => { const L = game.gen.life, pl = game.player; T.put(L.home.x + 120.5, 60, L.home.z + 0.5); T.fast(0.3); const [x, y, z] = L.spawn; return { d: Math.hypot(pl.x - x, pl.z - z), y: pl.y - y, free: boxFree(game.world, pl.x, pl.y, pl.z, 0.3, 1.2) }; });
+  check('a baby who ends up far outside the garden, low down, is back on the garden path and not in the ground', r.d < 2 && Math.abs(r.y) < 1 && r.free, r);
+}
 await done(...pages);

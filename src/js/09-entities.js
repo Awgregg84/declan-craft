@@ -209,7 +209,8 @@ function joinItems(game) {
 /* things lying on the ground are kept with the world too (the newest, if there are very many), and go on lying there
    for the rest of their time */
 function saveItems(game) {
-  return game.entities.filter(e => e.type === 'item' && !e.removed && !e.proxy && e.y > -40).slice(-150).map(e => Object.assign(cloneStack(e), { x: r2(e.x), y: r2(e.y), z: r2(e.z), a: Math.round(e.age) }, e.thrown ? { th: 1 } : null));
+  // (a block still in the air, falling or lifted by a spell, is in no part of the world: it lies there afterwards)
+  return game.entities.filter(e => (e.type === 'item' || e.type === 'falling') && !e.removed && !e.proxy && e.y > -40).slice(-150).map(e => Object.assign(e.type === 'falling' ? { id: e.id, count: 1 } : cloneStack(e), { x: r2(e.x), y: r2(e.y), z: r2(e.z), a: Math.round(e.age) }, e.thrown ? { th: 1 } : null));
 }
 function loadItems(game, list) {
   if (!Array.isArray(list)) return;

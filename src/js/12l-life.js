@@ -86,7 +86,8 @@ function lifeTick(game, dt) {
   // babies and toddlers stay inside the garden fence
   if (!lifeCan('leave', true) && !pl.riding) {
     const dx = pl.x - (L.home.x + 0.5), dz = pl.z - (L.home.z + 0.5), r = L.home.r - 0.8, dd = Math.max(Math.abs(dx), Math.abs(dz));
-    if (dd > r) { pl.x = L.home.x + 0.5 + clamp(dx, -r, r); pl.z = L.home.z + 0.5 + clamp(dz, -r, r); pl.vx = pl.vz = 0; lifeCan('leave'); }
+    if (dd > r + 3) { [pl.x, pl.y, pl.z] = L.spawn; pl.vx = pl.vy = pl.vz = 0; pl.fallDist = 0; lifeCan('leave'); }   // (well outside, say out of a portal in a mine: home to the garden path, not into the ground under it)
+    else if (dd > r) { pl.x = L.home.x + 0.5 + clamp(dx, -r, r); pl.z = L.home.z + 0.5 + clamp(dz, -r, r); pl.vx = pl.vz = 0; lifeCan('leave'); }
   }
   // the grown-ups keep a baby or toddler fed
   if (lifeStageIx() <= 1 && pl.food < 14 && game.mode === 'survival') { pl.food = 20; ui.food = -2; toast('A grown-up gives you a bottle of milk. Yum!', 2.5); sfx('eat', pl.x, pl.y + 1, pl.z); }
