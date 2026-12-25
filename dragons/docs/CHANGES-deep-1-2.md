@@ -2,6 +2,37 @@
 
 Each is small enough to be typed in elsewhere: file, why, exact old lines, exact new lines (only the piece of a long line that changes is shown, with a little of what stands round it).
 
+## dragons/src/acts.js
+
+Why: two children on different ways: a feat and a spark only count for the other one when both are on the same way; and whoever hears 'I am brave' answers once, because the first word could come before the other page had begun
+
+Old:
+```
+    if (m.t === 'spark') { found(m.i | 0, true); return true; } if (m.t === 'brave') { acts.theirs = !!m.v; return true; } if (m.t === 'feat') { kit.feat(true); return true; }
+```
+New:
+```
+    if (m.t === 'spark') { if (m.b === undefined || !!m.b === acts.brave) found(m.i | 0, true); return true; } if (m.t === 'brave') { acts.theirs = !!m.v; if (!m.again) two.send({ t: 'brave', v: acts.brave ? 1 : 0, again: 1 }); return true; } if (m.t === 'feat') { if (m.b === undefined || !!m.b === acts.brave) kit.feat(true); return true; }
+```
+
+Old:
+```
+oud: 0.6 }); if (!theirs) two.send({ t: 'spark', i });
+```
+New:
+```
+oud: 0.6 }); if (!theirs) two.send({ t: 'spark', i, b: acts.brave ? 1 : 0 });
+```
+
+Old:
+```
+ = true; if (theirs !== true) two.send({ t: 'feat' }); if (over && over === story.which) acts.finish
+```
+New:
+```
+ = true; if (theirs !== true) two.send({ t: 'feat', b: acts.brave ? 1 : 0 }); if (over && over === story.which) acts.finish
+```
+
 ## dragons/src/bay.js
 
 Why: a lane through the island's wood (no tree stands on it, and it counts as open ground), for the chase in chapter 1. Nothing else of the land changes: the dice are thrown as before
