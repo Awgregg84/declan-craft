@@ -14,7 +14,7 @@
   }
   const near = (w, x, z, a, b) => { let i = a, d = 1e9; for (let k = Math.max(0, a); k < Math.min(w.n, b); k++) { const q = (w.X[k] - x) * (w.X[k] - x) + (w.Z[k] - z) * (w.Z[k] - z); if (q < d) { d = q; i = k; } } return i; };
   /* the flight: from the nest over the open water to the waterfall in the western cliff, along the northern beach, through the great arch into the evening sun, round the island with the lamp, through the old trunks, home */
-  const L = SEA + 7, ROUTE = [[-46, L + 6, 40], [-72, L + 2, 54], [-90, L, 78], [-107, L, 81], [-116, L, 68], [-106, L, 55], [-86.7, L, 41.6], [-64, L, 30], [-36, L, 28], [-8, L, 32], [9, L, 54], [16, L, 92], [20, L, 130], [44, L, 148], [74, L, 130], [100, L, 106], [122, L, 84], [118, L, 60], [104, L, 41], [80, L, 33], [54, L, 26], [28, L, 23], [8, L, 23]];
+  const L = SEA + 7, ROUTE = [[-46, L + 6, 40], [-72, L + 2, 54], [-90, L, 78], [-107, L, 81], [-116, L, 68], [-106, L, 55], [-86.7, L, 41.6], [-64, L, 30], [-36, L, 28], [-8, L, 32], [9, L, 54], [16, L, 92], [20, L, 130], [44, L, 148], [74, L, 130], [100, L, 106], [122, L, 84], [118, L, 60], [104, L, 41], [80, L, 33], [54, L, 26], [28, L, 23], [6, L, 23], [-7, L, 29], [-8, L, 39], [2, L, 46], [16, L, 53]];
   const FALL = [-86.7, 41.6], ARCH = { at: [16, SEA, 92], yaw: Math.atan2(-11, -76), wide: 12, high: 20 }, TRUNKS = { at: [80, SEA, 33], yaw: Math.atan2(48, 13), wide: 12, high: 18 };
 
   /* ---------- where you have been: the guards come after you on your own way, so they come through everything you came through ---------- */
@@ -48,7 +48,8 @@
   /* your friend, when you play alone: comes along beside you, a little higher, and now and then sticks its tongue out at the guards */
   function pal(dt) {
     const f = H.friend; if (!f) return; if (f.film || f.down) { f.film = null; f.down = 0; } const p = f.p, c = Math.cos(S.yaw), s = Math.sin(S.yaw); f.t += dt; f.breath = 0; f.hide = Math.max(0, f.hide - dt * 1.6); f.d.hide = f.hide; f.d.warm = ease(f.d.warm, 0, 5, dt); p.legs = Math.min(1, p.legs + dt * 1.3); p.fold = Math.max(0, p.fold - dt * 2.4); p.spin = 0; p.look = p.lookUp = 0; p.face = null; p.jaw = ease(p.jaw, 0, 8, dt);
-    kit.steer(p, S.x - c * 15 - s * 13, S.y + 5 + 1.4 * Math.sin(f.t * 0.8), S.z + s * 15 - c * 13, Math.max(24, S.speed + 11), 2.2, dt); kit.put(f.d, p, 1); f.d.pose.mood = 'happy'; f.d.pose.moodK = 0.8; f.d.pose.sit = 0;
+    const b = acts.now && acts.now.id === 'net' ? -24 : 13;   // (not in front of the net)
+    kit.steer(p, S.x - c * 15 - s * b, S.y + 5 + 1.4 * Math.sin(f.t * 0.8), S.z + s * 15 - c * b, Math.max(24, S.speed + 11), 2.2, dt); kit.put(f.d, p, 1); f.d.pose.mood = 'happy'; f.d.pose.moodK = 0.8; f.d.pose.sit = 0;
   }
 
   /* ---------- the way holds you. easy: softly from the side and up and down, and a dragon without a thumb on its stick finds the way alone. brave: only just before a narrow place ---------- */
@@ -83,7 +84,7 @@
       const g = A.gates.find(q => !q.done), to = g ? g.i - A.i : 99, close = sst(34, 16, to), y = L + (g && A.i < 40 ? 0 : 0) + (A.i < 40 ? 6 * (1 - A.i / 40) : 0); hold(dt, w, y, brave ? 0.55 * close : 0.7 + 0.8 * close, brave ? 3 : 5 - 3.4 * close); rock(ARCH, dt); rock(TRUNKS, dt);
       if (S.mode === 'fly' || S.mode === 'tumble') lead(w, y); if (g && A.i >= g.i + 2) { g.done = true; passed(g.k); }
       light(dt); for (const k of K) chase(k, dt); joking(dt); swap(dt);
-      if (A.i >= w.n - 8 && !A.done) { A.done = true; kit.tell({ k: 'end' }); } if (A.done) { A.wait += dt; if (!kit.mate || A.theirs || A.wait > 7) kit.actDone(); } else if (t > 130) kit.actDone();   // (somebody who flies wherever it likes: the story goes on all the same)
+      if ((A.i >= w.n - 8 && !A.joke || A.i >= w.n - 1) && !A.done) { A.done = true; kit.tell({ k: 'end' }); } if (A.done) { A.wait += dt; if (!kit.mate || A.theirs || A.wait > 7) kit.actDone(); } else if (t > 130) kit.actDone();   // (somebody who flies wherever it likes: the story goes on all the same)
     },
     stop() { if (A && !home.lit && kit.brave) kit.feat(); tidy(); },
     share: () => ({ c: (H.crumb.on === 'mate') === two.host ? 1 : 0, b: S.breath > 0 ? 1 : 0 }),   // (c: 0 Crumb rides with the host, 1 with the guest)
@@ -143,7 +144,7 @@
   /* ---------- the jokes in front of you: they shoot past, turn round to shine into your face, fly on backwards, and do not look where they are going ---------- */
   function joking(dt) {
     A.can = false; if (!A.joke || A.joke === 'stuck') return; A.jt += dt; const t = A.jt, [a, b] = K; if (A.joke === 'wait') { if (t > 0.9) { A.joke = A.which; A.jt = 0; A.used = false; for (const k of K) { k.mode = 'over'; k.t = 0; k.sweep = 0; k.astray = 0; } sound.play('gust', { at: a.from }); } return; }
-    const there = a.ahead > 9 && b.ahead > 9, J = JOKE[A.joke]; if (there && !A.told) { A.told = 0.001; SPK.scene.say('Crumb', J[0]); } if (!A.told) { if (t > 6) enough(); return; } const was = A.told; A.told += dt; const T = A.told, on = s => T > s && was <= s; if (on(2.3)) SPK.scene.say(A.joke === 'fish' ? 'Thud' : 'Bramble', J[1]);
+    const there = a.ahead > 9 && b.ahead > 9, J = JOKE[A.joke]; if (there && !A.told) { A.told = 0.001; SPK.scene.say('Crumb', J[0]); } if (!A.told) { if (t > 6) enough(); return; } const was = A.told; A.told += dt; const T = A.told, on = s => T > s && was <= s; if (on(2.3) && !A.used) SPK.scene.say(A.joke === 'fish' ? 'Thud' : 'Bramble', J[1]);
     A.can = T > 0.8 && T < 5 && !A.used; if (A.can) { if ((S.breath > 0.4 && (A.held = (A.held || 0) + dt) > 0.22) || (S.tribe === 'rain' && S.hide > 0.7)) react(); } if (T > (A.used ? A.used + 2.6 : 5.6)) enough();
   }
   const SAYS = { fire: ['Thud', 'Oh! Nice and warm!'], frost: ['Bramble', 'Brrr! My nose!'], flash: ['Thud', 'I see stars!'], venom: ['Bramble', 'Eww! Sticky!'], hide: ['Bramble', 'Where did they go?'], mud: ['Thud', 'Oof! Sorry!'] };
@@ -172,7 +173,7 @@
 
   /* ================================================= act 4: whose net is this? =================================================
      They fly ahead, turn round and come towards you with the great net between them: over you, under you, and the third time right in front of you. But it has a hole, exactly where the last knot was melted. Whoever takes the wrong height bounces over it like on a trampoline */
-  const LOOP = [[-7, L, 28], [-9, L, 38], [2, L, 46], [18, L, 55], [36, L, 66], [49, L, 62], [51, L, 46], [39, L, 32], [18, L, 24], [1, L, 27], [-8, L, 36], [-2, L, 46], [14, L, 52], [32, L, 56], [46, L, 50], [47, L, 38], [35, L, 28], [18, L, 23], [2, L, 25]], BEACH = [25, 0, 10], HIGH = 18, HALF = 15, HOLE = 6.6, KINDS = ['under', 'over', 'hole'], TOPS = { under: 28, over: 11, hole: 19 }, LEVEL = { under: 6, over: 18, hole: 10 };
+  const LOOP = [[31, L, 57], [40, L, 68], [43, L, 85], [43, L, 112], [43, L, 140], [43, L, 170], [44, L, 194], [54, L, 210], [67, L, 206], [67, L, 188], [60, L, 165], [53, L, 142], [48, L, 118], [44, L, 92], [43, L, 66], [40, L, 44], [28, L, 28], [10, L, 24]], BEACH = [25, 0, 10], HIGH = 18, HALF = 15, HOLE = 6.6, KINDS = ['under', 'over', 'hole'], TOPS = { under: 28, over: 11, hole: 19 }, LEVEL = { under: 6, over: 18, hole: 10 };
   /* the net, as the picture needs it: two corners, how far it is unrolled, how far it is wrapped round them, how far it has fallen open again */
   const net = home.net = { on: false, l: [0, 0, 0], r: [0, 0, 0], high: 0, bill: [0, 0, 0], sag: 1.2, wrap: 0, mid: [0, 0, 0], spin: 0, open: 0, yaw: 0, ground: SEA, k: 1 };
   let N = null; Object.defineProperty(home, 'N', { get: () => N }); const ball = (dt, t) => {   // the two of them in their net on the sand: side by side, noses together
@@ -185,7 +186,7 @@
     },
     step(dt, t) {
       A.t = t; trace(dt); if (H.crumb.at === 'net') H.hop('me'); if (N.s === 'end') { crumb(dt, false); pal(dt); wobble(dt); after(dt); return; } crumb(dt, false); pal(dt); wobble(dt); if (A.film) return;
-      if (t > 95) { finale(); return; } const w = A.w; A.i = near(w, S.x, S.z, A.i, A.i + 26); if (t > 1.2) once('net', 'Bramble', 'The net! The big one!'); const kind = N.kind || KINDS[Math.min(2, N.n)], come = N.s === 'come', away = N.at - A.i, y = SEA + (come && away < 62 && away > -3 ? LEVEL[kind] : 7), brave = kit.brave; hold(dt, w, y, brave ? 0.35 : 1.15, brave ? 5 : 3);
+      if (t > 95) { finale(); return; } const w = A.w; A.i = near(w, S.x, S.z, A.i, A.i + 26); if (t > 0.8) once('net', 'Bramble', 'The net! The big one!'); const kind = N.kind || KINDS[Math.min(2, N.n)], come = N.s === 'come', away = N.at - A.i, y = SEA + (come && away < 62 && away > -3 ? LEVEL[kind] : 7), brave = kit.brave; hold(dt, w, y, brave ? 0.35 : 1.15, brave ? 5 : 3);
       N.t += dt; steps(dt, come, away, kind, brave); hands(dt, w, kind); if (S.mode !== 'fly' && S.mode !== 'tumble') return; if (come && away > 0) signs(w, kind); else lead(w, SEA + 8);
     },
     stop() { if (home.tumbles === 0 && !kit.brave) kit.feat(); net.on = false; if (N && N.s !== 'end') rest(); tidy(); },
@@ -194,7 +195,8 @@
   /* one after the other: they get ready, they come, you are past them, they turn round too quickly */
   function steps(dt, come, away, kind, brave) {
     const w = A.w, there = K.every(k => Math.hypot(k.p.x - k.gx, k.p.z - k.gz) < 17); if (N.s === 'set') {
-      N.at = Math.min(w.n - 6, A.i + 72); N.unroll = there ? Math.min(1, N.unroll + dt * 1.6) : N.unroll; if ((there && N.t > 1.8 && N.unroll > 0.7) || N.t > 5) { N.s = 'come'; N.t = 0; N.kind = KINDS[Math.min(2, N.n)]; N.trick = brave && N.n < 2; if (N.trick) N.kind = KINDS[1 - N.n]; for (const k of K) { k.jaw = 1; sound.play('hey', { n: k.i, at: k.from }); } if (N.n === 2) { squeak(2); SPK.scene.say('Crumb', 'Look! A hole!'); } else SPK.scene.say(N.n ? 'Thud' : 'Bramble', N.n ? 'Now we are LOW!' : 'Now we have you!'); }
+      N.at = Math.min(w.n - 6, A.i + 64); const j = Math.round(N.at), ahead = Math.abs(turnTo(S.yaw, Math.atan2(S.x - w.X[j], S.z - w.Z[j]))) < 0.42;   // (out in the open, into the evening sun and back: long and straight, so that you see it coming)
+      N.unroll = there ? Math.min(1, N.unroll + dt * 1.6) : N.unroll; if ((there && ahead && N.t > 1.6 && N.unroll > 0.7) || N.t > 6) { N.s = 'come'; N.t = 0; N.kind = KINDS[Math.min(2, N.n)]; N.trick = brave && N.n < 2; if (N.trick) N.kind = KINDS[1 - N.n]; for (const k of K) { k.jaw = 1; sound.play('hey', { n: k.i, at: k.from }); } if (N.n === 2) { squeak(2); SPK.scene.say('Crumb', 'Look! A hole!'); } else if (N.n) SPK.scene.say('Thud', 'Now we are LOW!'); }
     } else if (come) {
       N.at = Math.max(0, N.at - dt * 6.5); if (N.trick && away < 46) { N.trick = false; N.kind = KINDS[N.n]; sound.play('hey', { n: 1, at: K[1].from }); }   // (brave: at the last moment they change their minds)
       if (away <= 0.5) judge(kind, brave);
@@ -256,8 +258,8 @@
   home.sparks = [[-90, SEA + 11, 38.5], [ARCH.at[0] + 5, SEA + 31, ARCH.at[2]], [100, SEA + 27, 60]];
   /* to begin at act 3 or 4: Crumb already sits on your back, the guards are in the air behind you */
   home.late = function (from) {
-    const n = H.net, b = H.crumb, N0 = H.NEST; n.melt = [1, 1, 1, 1]; n.gone = 1; n.shown = false; H.nest.shown = true; b.at = 'back'; b.t = 0; b.on = kit.mate && !two.host ? 'mate' : 'me'; b.squeak = 3; story.count = 4; const x = from > 2 ? 74 : N0[0] + (kit.mate ? (two.host ? -7 : 7) : 0), z = from > 2 ? 32 + (kit.mate && !two.host ? 8 : 0) : N0[1] - 12, y = from > 2 ? SEA + 8 : H.top + 9;
-    Object.assign(S, { mode: 'fly', x, y, z, yaw: from > 2 ? 1.4 : 0.6, pitch: 0, roll: 0, speed: 13, fold: 0, legs: 1, glide: 0.5, slow: 0, lift: 0 }); fly.cam.snap = true; for (const g of H.guards) { g.p = kit.pilot(from > 2 ? x + 26 : g.x, from > 2 ? y + 7 : g.y + 6, from > 2 ? z + (g.i ? 7 : -7) : g.z, g.body); g.gone = true; g.ox = g.oz = 0; } if (H.friend) { const p = H.friend.p; p.x = x + 13; p.y = y + 4; p.z = z + 8; } if (from > 2) acts.done.flight = 1; home.tumbles = from > 2 ? 1 : 0; story.phase = 'home'; story.clock = 0;
+    const n = H.net, b = H.crumb, N0 = H.NEST; n.melt = [1, 1, 1, 1]; n.gone = 1; n.shown = false; H.nest.shown = true; b.at = 'back'; b.t = 0; b.on = kit.mate && !two.host ? 'mate' : 'me'; b.squeak = 3; story.count = 4; const x = from > 2 ? 4 : N0[0] + (kit.mate ? (two.host ? -7 : 7) : 0), z = from > 2 ? 47 + (kit.mate && !two.host ? 8 : 0) : N0[1] - 12, y = from > 2 ? SEA + 8 : H.top + 9;
+    Object.assign(S, { mode: 'fly', x, y, z, yaw: from > 2 ? -1.9 : 0.6, pitch: 0, roll: 0, speed: 13, fold: 0, legs: 1, glide: 0.5, slow: 0, lift: 0 }); fly.cam.snap = true; for (const g of H.guards) { g.p = kit.pilot(from > 2 ? x - 24 : g.x, from > 2 ? y + 7 : g.y + 6, from > 2 ? z + (g.i ? 7 : -7) : g.z, g.body); g.gone = true; g.ox = g.oz = 0; } if (H.friend) { const p = H.friend.p; p.x = x + 13; p.y = y + 4; p.z = z + 8; } if (from > 2) acts.done.flight = 1; home.tumbles = from > 2 ? 1 : 0; story.phase = 'home'; story.clock = 0;
   };
   /* ================================================= what it looks like: the great arch, the old trunks, the net, a fish and a gull ================================================= */
   const SHAPE = [`layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; uniform vec3 uAt; uniform mat3 uTurn; uniform float uSize; out vec3 vRp; out vec3 vN; out vec3 vO; out vec4 vC;
@@ -359,7 +361,7 @@
       const f = home.fish, g = home.gull; f.shown = g.shown = false;
       if (act && K.length) {
         const b = K[1], a = K[0], t = S.t; if (b.fish) { f.shown = true; for (let e = 0; e < 3; e++) f.at[e] = b.g.lamp.at[e]; f.at[1] -= 0.88; f.size = 1.35; turn(f, b.p.yaw + PI / 2 + 0.35 * Math.sin(t * 16), 0.15 * Math.sin(t * 7), 0.25 * Math.sin(t * 11)); fishAt.x = f.at[0]; fishAt.y = f.at[1]; fishAt.z = f.at[2]; fishAt.vx = -Math.sin(S.yaw) * 24 + Math.cos(S.yaw) * 9; fishAt.vz = -Math.cos(S.yaw) * 24 - Math.sin(S.yaw) * 9; fishAt.vy = 8; fishAt.t = 2.2; } else if (fishAt.t > 0 && act) { fishAt.t -= dt; fishAt.vy -= 14 * dt; fishAt.x += fishAt.vx * dt; fishAt.y += fishAt.vy * dt; fishAt.z += fishAt.vz * dt; f.shown = true; f.at[0] = fishAt.x; f.at[1] = fishAt.y; f.at[2] = fishAt.z; turn(f, Math.atan2(-fishAt.vx, -fishAt.vz), clamp(fishAt.vy * 0.09, -1.2, 1), 0.3 * Math.sin(t * 20)); if (fishAt.y < SEA) { fishAt.t = 0; q0[0] = fishAt.x; q0[1] = SEA + 0.3; q0[2] = fishAt.z; fx.burst('splash', q0, { size: 0.8, n: 8 }); } }
-        if (a.gull) { const h = dragon.spot(a.d, 'mouth'); g.shown = true; g.size = 1.7; for (let e = 0; e < 3; e++) g.at[e] = h.p[e] + h.u[e] * 0.55 - h.f[e] * 0.5; turn(g, a.p.yaw + a.p.look + PI + 0.25 * Math.sin(t * 1.7), 0.10 * Math.sin(t * 5), 0.08 * Math.sin(t * 6.3)); } else if (on && !g.shown) { const c = Math.cos(TRUNKS.yaw), s = Math.sin(TRUNKS.yaw); g.shown = A && !A.told && acts.now.id === 'flight'; g.size = 1.25; g.at[0] = TRUNKS.at[0] + 0.8 * c; g.at[1] = SEA + 24.2; g.at[2] = TRUNKS.at[2] - 0.8 * s; turn(g, TRUNKS.yaw + PI + 0.7 * Math.sin(t * 0.4), 0, 0); }
+        if (a.gull) { const h = dragon.spot(a.d, 'mouth'); g.shown = true; g.size = 1.45; for (let e = 0; e < 3; e++) g.at[e] = h.p[e] + h.u[e] * 0.55 - h.f[e] * 0.5; turn(g, a.p.yaw + a.p.look + 0.9 + 0.5 * Math.sin(t * 1.7), 0.10 * Math.sin(t * 5), 0.08 * Math.sin(t * 6.3)); } else if (on && !g.shown) { const c = Math.cos(TRUNKS.yaw), s = Math.sin(TRUNKS.yaw); g.shown = A && !A.told && acts.now.id === 'flight'; g.size = 1.25; g.at[0] = TRUNKS.at[0] + 0.8 * c; g.at[1] = SEA + 24.2; g.at[2] = TRUNKS.at[2] - 0.8 * s; turn(g, TRUNKS.yaw + PI + 0.7 * Math.sin(t * 0.4), 0, 0); }
       }
       for (const o of items) o.seen = loading || (o.shown && seen(o.at[0], o.at[1] + (o.still ? 13 : 0), o.at[2], o.r)); netSeen = loading || (on && net.on && net.k > 0.01);
     },
